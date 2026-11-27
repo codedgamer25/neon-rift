@@ -1,0 +1,27 @@
+{
+  "totalFilesOnDisk": 4234,
+  "pngFiles": 4232,
+  "nonPngFiles": [
+    {
+      "path": "tilesets/thief_basement/colorpalette(bad quality).jpg",
+      "size": 62264
+    }
+  ],
+  "zeroByteFiles": 0,
+  "invalidPngHeaders": 0,
+  "invalidPngFooters": 0,
+  "uniqueHashes": 4164,
+  "manifestTotal": 4231,
+  "missingManifestFiles": 0,
+  "manifestMismatches": 0,
+  "provenanceMatches": 34,
+  "provenanceFails": 0,
+  "categories": {
+    "characters": 507,
+    "monsters": 129,
+    "skills": 1672,
+    "tilesets": 930,
+    "ui": 266,
+    "weapons": 729
+  }
+}

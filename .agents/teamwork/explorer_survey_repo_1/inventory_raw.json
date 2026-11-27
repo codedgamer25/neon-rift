@@ -1,0 +1,180 @@
+{
+  "summary": {
+    "totalFiles": 23,
+    "totalDirs": 10,
+    "byExt": {
+      "": 3,
+      ".zip": 10,
+      ".png": 7,
+      ".py": 1,
+      ".md": 2
+    },
+    "byTopLevel": {
+      "root": 5,
+      ".idea": 1,
+      "Asset_Packs_素材套图": 4,
+      "Buildings_建筑场景": 1,
+      "Characters_角色人物": 1,
+      "Interior_Decoration_室内装饰": 2,
+      "other_其他素材3万多张": 1,
+      "Skill_Icons_技能图标": 3,
+      "Terrain_地形地块": 1,
+      "UI_Elements_界面元素": 2,
+      "Weapons_武器装备": 2
+    },
+    "audioCount": 0
+  },
+  "categories": {
+    "characters": [
+      {
+        "name": "monster.zip",
+        "relPath": "Characters_角色人物/monster.zip",
+        "size": 174754,
+        "ext": ".zip",
+        "dims": null
+      }
+    ],
+    "buildings": [
+      {
+        "name": "Tiles-SandstoneDungeons.zip",
+        "relPath": "Buildings_建筑场景/Tiles-SandstoneDungeons.zip",
+        "size": 396908,
+        "ext": ".zip",
+        "dims": null
+      }
+    ],
+    "terrain": [
+      {
+        "name": "cave.png",
+        "relPath": "Terrain_地形地块/cave.png",
+        "size": 28236,
+        "ext": ".png",
+        "dims": {
+          "width": 704,
+          "height": 544
+        }
+      }
+    ],
+    "ui": [
+      {
+        "name": "IconsPropsMonsters.zip",
+        "relPath": "UI_Elements_界面元素/IconsPropsMonsters.zip",
+        "size": 179120,
+        "ext": ".zip",
+        "dims": null
+      },
+      {
+        "name": "IconsPropsMonsters_preview.png",
+        "relPath": "UI_Elements_界面元素/IconsPropsMonsters_preview.png",
+        "size": 145285,
+        "ext": ".png",
+        "dims": {
+          "width": 9032,
+          "height": 720
+        }
+      }
+    ],
+    "weapons": [
+      {
+        "name": "weapons-MapleStory-preview.png",
+        "relPath": "Weapons_武器装备/weapons-MapleStory-preview.png",
+        "size": 1092041,
+        "ext": ".png",
+        "dims": {
+          "width": 648,
+          "height": 648
+        }
+      },
+      {
+        "name": "weapons-MapleStory.zip",
+        "relPath": "Weapons_武器装备/weapons-MapleStory.zip",
+        "size": 1422373,
+        "ext": ".zip",
+        "dims": null
+      }
+    ],
+    "skillIcons": [
+      {
+        "name": "Skill_Icons-MapleStory-preview.png",
+        "relPath": "Skill_Icons_技能图标/Skill_Icons-MapleStory-preview.png",
+        "size": 2717443,
+        "ext": ".png",
+        "dims": {
+          "width": 984,
+          "height": 984
+        }
+      },
+      {
+        "name": "Skill_Icons-MapleStory-preview_1.png",
+        "relPath": "Skill_Icons_技能图标/Skill_Icons-MapleStory-preview_1.png",
+        "size": 1539045,
+        "ext": ".png",
+        "dims": {
+          "width": 512,
+          "height": 3712
+        }
+      },
+      {
+        "name": "Skill_Icons-MapleStory.zip",
+        "relPath": "Skill_Icons_技能图标/Skill_Icons-MapleStory.zip",
+        "size": 2966411,
+        "ext": ".zip",
+        "dims": null
+      }
+    ],
+    "interior": [
+      {
+        "name": "Interior_1.png",
+        "relPath": "Interior_Decoration_室内装饰/Interior_1.png",
+        "size": 53661,
+        "ext": ".png",
+        "dims": {
+          "width": 675,
+          "height": 672
+        }
+      },
+      {
+        "name": "Interior_2.png",
+        "relPath": "Interior_Decoration_室内装饰/Interior_2.png",
+        "size": 6984,
+        "ext": ".png",
+        "dims": {
+          "width": 160,
+          "height": 160
+        }
+      }
+    ],
+    "assetPacks": [
+      {
+        "name": "2D Pixel Dungeon Asset Pack.zip",
+        "relPath": "Asset_Packs_素材套图/2D Pixel Dungeon Asset Pack.zip",
+        "size": 278105,
+        "ext": ".zip",
+        "dims": null
+      },
+      {
+        "name": "Basement of a Thief.zip",
+        "relPath": "Asset_Packs_素材套图/Basement of a Thief.zip",
+        "size": 137267,
+        "ext": ".zip",
+        "dims": null
+      },
+      {
+        "name": "CleanCity.zip",
+        "relPath": "Asset_Packs_素材套图/CleanCity.zip",
+        "size": 1448203,
+        "ext": ".zip",
+        "dims": null
+      },
+      {
+        "name": "​FarmLife.zip",
+        "relPath": "Asset_Packs_素材套图/​FarmLife.zip",
+        "size": 1889902,
+        "ext": ".zip",
+        "dims": null
+      }
+    ],
+    "audio": []
+  },
+  "otherCount": 1
+}

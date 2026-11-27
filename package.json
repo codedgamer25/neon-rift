@@ -1,0 +1,34 @@
+{
+  "name": "neon-rift",
+  "version": "1.0.0",
+  "description": "Neon Rift - Cyberpunk Roguelike Platformer with PvP Multiplayer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node -e \"const fs=require('fs'); if (!process.env.VERCEL) { require('child_process').execSync('vercel build --prod', { stdio: 'inherit' }); } else { fs.mkdirSync('public', { recursive: true }); fs.copyFileSync('index.html', 'public/index.html'); fs.cpSync('assets', 'public/assets', { recursive: true }); console.log('Static production build compiled to public/'); }\"",
+    "test": "node test_server.js && node test_operative.mjs && node test_double_jump.mjs && node test_operative_customizer.mjs && node test_bosses_and_pvp.mjs && node test_martial_arts.mjs && node test_mastery.mjs && node test_dojo_pvp_modes.mjs && node test_guard_fighters.mjs && node test_anatomy.mjs && node test_pixel_vfx.mjs && node test_combat_overhaul.mjs && npm run test:spritefusion_vfx && node test_katana_combat_and_vfx.mjs && node test_katana_enemies_ai.mjs && node test_skeleton_act_combat.mjs && node test_pixelsrpg_world.mjs && node test_pixelsrpg_combat.mjs && node test_pixelsrpg_ui_audio.mjs",
+    "test:server": "node test_server.js",
+    "test:operative": "node test_operative.mjs",
+    "test:double_jump": "node test_double_jump.mjs",
+    "test:customizer": "node test_operative_customizer.mjs",
+    "test:bosses": "node test_bosses_and_pvp.mjs",
+    "test:martial": "node test_martial_arts.mjs",
+    "test:mastery": "node test_mastery.mjs",
+    "test:dojo": "node test_dojo_pvp_modes.mjs",
+    "test:guard": "node test_guard_fighters.mjs",
+    "test:anatomy": "node test_anatomy.mjs",
+    "test:pixel_vfx": "node test_pixel_vfx.mjs",
+    "test:combat_overhaul": "node test_combat_overhaul.mjs",
+    "test:spritefusion_vfx": "node test_spritefusion_vfx.mjs",
+    "test:katana": "node test_katana_combat_and_vfx.mjs",
+    "test:katana_ai": "node test_katana_enemies_ai.mjs",
+    "test:skeleton": "node test_skeleton_act_combat.mjs",
+    "test:pixelsrpg_world": "node test_pixelsrpg_world.mjs",
+    "test:pixelsrpg_combat": "node test_pixelsrpg_combat.mjs",
+    "test:pixelsrpg_ui_audio": "node test_pixelsrpg_ui_audio.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}

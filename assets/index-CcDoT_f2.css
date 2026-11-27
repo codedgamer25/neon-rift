@@ -1,0 +1,213 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+:root {
+  --hint: 46px;
+}
+html,
+body {
+  color: #c9b8ff;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  background-color: #07040f;
+  background-image:
+    radial-gradient(at 50% 0, #2a0f4d 0%, #0a051400 60%),
+    radial-gradient(at 50% 100%, #3d0b3a 0%, #0a051400 55%);
+  background-position: 0 0;
+  background-repeat: repeat;
+  background-size: auto;
+  background-attachment: scroll;
+  background-origin: padding-box;
+  background-clip: border-box;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  font-family:
+    Consolas,
+    DejaVu Sans Mono,
+    monospace;
+  display: flex;
+  overflow: hidden;
+}
+#frame {
+  width: min(100vw, calc((100vh - var(--hint)) * 16 / 9));
+  aspect-ratio: 16/9;
+  background: #05030c;
+  border: 2px solid #6a2fb8;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px #10081f,
+    0 0 24px #ff3fd04d,
+    0 0 70px #3ff5ff29,
+    inset 0 0 40px #0009;
+}
+@supports (height: 100dvh) {
+  #frame {
+    width: min(100vw, calc((100dvh - var(--hint)) * 16 / 9));
+  }
+}
+#game,
+canvas {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+#game {
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  display: block;
+}
+#hint {
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #7a63b8;
+  text-align: center;
+  padding: 0 8px;
+  font-size: 11px;
+}
+#boot {
+  background: #05030c;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  transition: opacity 0.35s;
+  display: flex;
+  position: absolute;
+  inset: 0;
+}
+#boot.done {
+  opacity: 0;
+  pointer-events: none;
+}
+#boot-title {
+  letter-spacing: 0.16em;
+  color: #fff;
+  text-shadow:
+    0 0 6px #3ff5ff,
+    0 0 18px #21c7ff,
+    3px 3px #ff3fd0,
+    0 0 40px #ff3fd0b3;
+  font-size: clamp(22px, 6vw, 54px);
+  font-weight: 700;
+}
+#boot-bar {
+  background: #150a2a;
+  border: 1px solid #6a2fb8;
+  width: min(48%, 320px);
+  height: 8px;
+  box-shadow: 0 0 10px #6a2fb899;
+}
+#boot-bar i {
+  background: linear-gradient(90deg, #3ff5ff, #ff3fd0);
+  width: 0%;
+  height: 100%;
+  transition: width 0.12s linear;
+  display: block;
+  box-shadow: 0 0 10px #3ff5ff;
+}
+#boot-msg {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8f76d6;
+  font-size: 11px;
+}
+#boot-msg.err {
+  color: #ff6b7d;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+#boot-warn {
+  color: #ffe6a8;
+  text-align: left;
+  background: #281a048c;
+  border: 1px solid #b98a1e;
+  border-left: 3px solid #ffd24a;
+  max-width: min(88%, 460px);
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#boot-warn b {
+  color: #ffd24a;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (height<=420px) {
+  #boot-warn {
+    padding: 6px 8px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+}
+#rotate {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffb0e9;
+  text-align: center;
+  text-shadow: 0 0 8px #ff45c8b3;
+  pointer-events: none;
+  padding: 0 16px;
+  font-size: 12px;
+  display: none;
+  position: fixed;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+}
+#rotate b {
+  color: #d3fdff;
+}
+@media (pointer: coarse) {
+  :root {
+    --hint: 0px;
+  }
+  body {
+    gap: 0;
+  }
+  #hint {
+    display: none;
+  }
+  #frame {
+    border: 0;
+    border-radius: 0;
+    box-shadow:
+      0 0 24px #ff3fd038,
+      0 0 70px #3ff5ff1f;
+  }
+  #game {
+    cursor: none;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #rotate {
+    animation: 6s ease-in forwards nudge;
+    display: block;
+  }
+}
+@keyframes nudge {
+  0%,
+  62% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  body {
+    padding: 0 env(safe-area-inset-left) 0 env(safe-area-inset-right);
+  }
+}

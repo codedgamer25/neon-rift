@@ -1,0 +1,6316 @@
+{
+  "repository": "https://github.com/Huu-Yuu/PixelSRPG-Forge",
+  "name": "Fantasy Pixel Tactics Complete Set (PixelSRPG-Forge)",
+  "license": "MIT (collection structure) / Mixed Pixel Asset Heritage",
+  "total_archives": 10,
+  "total_standalone_files": 12,
+  "categories": {
+    "characters_operatives": {
+      "PixelAdventure": {
+        "Mask Dude": {
+          "Double Jump (32x32)": {
+            "sheet_dims": [
+              192,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 6
+          },
+          "Fall (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Hit (32x32)": {
+            "sheet_dims": [
+              224,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 7
+          },
+          "Idle (32x32)": {
+            "sheet_dims": [
+              352,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 11
+          },
+          "Jump (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Run (32x32)": {
+            "sheet_dims": [
+              384,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 12
+          },
+          "Wall Jump (32x32)": {
+            "sheet_dims": [
+              160,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 5
+          }
+        },
+        "Ninja Frog": {
+          "Double Jump (32x32)": {
+            "sheet_dims": [
+              192,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 6
+          },
+          "Fall (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Hit (32x32)": {
+            "sheet_dims": [
+              224,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 7
+          },
+          "Idle (32x32)": {
+            "sheet_dims": [
+              352,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 11
+          },
+          "Jump (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Run (32x32)": {
+            "sheet_dims": [
+              384,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 12
+          },
+          "Wall Jump (32x32)": {
+            "sheet_dims": [
+              160,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 5
+          }
+        },
+        "Pink Man": {
+          "Double Jump (32x32)": {
+            "sheet_dims": [
+              192,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 6
+          },
+          "Fall (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Hit (32x32)": {
+            "sheet_dims": [
+              224,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 7
+          },
+          "Idle (32x32)": {
+            "sheet_dims": [
+              352,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 11
+          },
+          "Jump (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Run (32x32)": {
+            "sheet_dims": [
+              384,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 12
+          },
+          "Wall Jump (32x32)": {
+            "sheet_dims": [
+              160,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 5
+          }
+        },
+        "Virtual Guy": {
+          "Double Jump (32x32)": {
+            "sheet_dims": [
+              192,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 6
+          },
+          "Fall (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Hit (32x32)": {
+            "sheet_dims": [
+              224,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 7
+          },
+          "Idle (32x32)": {
+            "sheet_dims": [
+              352,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 11
+          },
+          "Jump (32x32)": {
+            "sheet_dims": [
+              32,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 1
+          },
+          "Run (32x32)": {
+            "sheet_dims": [
+              384,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 12
+          },
+          "Wall Jump (32x32)": {
+            "sheet_dims": [
+              160,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 5
+          }
+        }
+      },
+      "FarmLifeStrips": {
+        "total_strips": 266,
+        "actions_sample": {
+          "base_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "base_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "base_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "base_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "base_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "base_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "base_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "base_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "base_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "base_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "base_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "base_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "base_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "base_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "base_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "base_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "base_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "base_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "base_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "base_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "bowlhair_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "bowlhair_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "bowlhair_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "bowlhair_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "bowlhair_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "bowlhair_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "bowlhair_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "bowlhair_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "bowlhair_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "bowlhair_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "bowlhair_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "bowlhair_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "bowlhair_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "bowlhair_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "bowlhair_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "bowlhair_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "bowlhair_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "bowlhair_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "bowlhair_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "bowlhair_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "chimneysmoke_01_strip30.png": {
+            "sheet_dims": [
+              450,
+              37
+            ],
+            "frame_dims": [
+              15,
+              37
+            ],
+            "frame_count": 30
+          },
+          "chimneysmoke_02_strip30.png": {
+            "sheet_dims": [
+              300,
+              30
+            ],
+            "frame_dims": [
+              10,
+              30
+            ],
+            "frame_count": 30
+          },
+          "chimneysmoke_03_strip30.png": {
+            "sheet_dims": [
+              540,
+              21
+            ],
+            "frame_dims": [
+              18,
+              21
+            ],
+            "frame_count": 30
+          },
+          "chimneysmoke_04_strip30.png": {
+            "sheet_dims": [
+              600,
+              32
+            ],
+            "frame_dims": [
+              20,
+              32
+            ],
+            "frame_count": 30
+          },
+          "chimneysmoke_05_strip30.png": {
+            "sheet_dims": [
+              720,
+              19
+            ],
+            "frame_dims": [
+              24,
+              19
+            ],
+            "frame_count": 30
+          },
+          "curlyhair_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "curlyhair_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "curlyhair_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "curlyhair_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "curlyhair_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "curlyhair_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "curlyhair_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "curlyhair_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "curlyhair_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "curlyhair_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "curlyhair_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "curlyhair_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "curlyhair_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "curlyhair_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "curlyhair_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "curlyhair_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "curlyhair_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "curlyhair_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "curlyhair_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "curlyhair_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "dust_general_strip9.png": {
+            "sheet_dims": [
+              192,
+              9
+            ],
+            "frame_dims": [
+              21,
+              9
+            ],
+            "frame_count": 9
+          },
+          "dust_land_sidepuff_strip5.png": {
+            "sheet_dims": [
+              120,
+              9
+            ],
+            "frame_dims": [
+              24,
+              9
+            ],
+            "frame_count": 5
+          },
+          "dust_land_single_A_strip4.png": {
+            "sheet_dims": [
+              96,
+              9
+            ],
+            "frame_dims": [
+              24,
+              9
+            ],
+            "frame_count": 4
+          },
+          "dust_land_single_B_strip3.png": {
+            "sheet_dims": [
+              72,
+              9
+            ],
+            "frame_dims": [
+              24,
+              9
+            ],
+            "frame_count": 3
+          },
+          "dust_land_strip6.png": {
+            "sheet_dims": [
+              144,
+              9
+            ],
+            "frame_dims": [
+              24,
+              9
+            ],
+            "frame_count": 6
+          },
+          "dust_run_strip8.png": {
+            "sheet_dims": [
+              192,
+              9
+            ],
+            "frame_dims": [
+              24,
+              9
+            ],
+            "frame_count": 8
+          },
+          "longhair_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "longhair_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "longhair_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "longhair_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "longhair_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "longhair_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "longhair_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "longhair_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "longhair_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "longhair_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "longhair_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "longhair_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "longhair_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "longhair_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "longhair_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "longhair_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "longhair_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "longhair_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "longhair_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "longhair_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "mophair_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "mophair_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "mophair_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "mophair_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "mophair_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "mophair_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "mophair_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "mophair_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "mophair_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "mophair_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "mophair_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "mophair_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "mophair_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "mophair_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "mophair_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "mophair_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "mophair_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "mophair_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "mophair_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "mophair_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "shorthair_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "shorthair_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "shorthair_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "shorthair_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "shorthair_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "shorthair_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "shorthair_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "shorthair_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "shorthair_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "shorthair_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "shorthair_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "shorthair_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "shorthair_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "shorthair_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "shorthair_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "shorthair_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "shorthair_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "shorthair_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "shorthair_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "shorthair_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "skeleton_attack_strip7.png": {
+            "sheet_dims": [
+              672,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 7
+          },
+          "skeleton_death_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "skeleton_hurt_strip7.png": {
+            "sheet_dims": [
+              672,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 7
+          },
+          "skeleton_idle_strip6.png": {
+            "sheet_dims": [
+              576,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 6
+          },
+          "skeleton_jump_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "skeleton_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spikeyhair_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spikeyhair_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spikeyhair_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spikeyhair_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "spikeyhair_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spikeyhair_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "spikeyhair_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "spikeyhair_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spikeyhair_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "spikeyhair_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spikeyhair_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "spikeyhair_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "spikeyhair_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spikeyhair_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "spikeyhair_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spikeyhair_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spikeyhair_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "spikeyhair_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "spikeyhair_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spikeyhair_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "spr_attack_strip10.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              86,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spr_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spr_axe_strip10_1.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 101
+          },
+          "spr_basecharacter_attack_strip10.png": {
+            "sheet_dims": [
+              490,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 10
+          },
+          "spr_basecharacter_attack_strip10_1.png": {
+            "sheet_dims": [
+              640,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 101
+          },
+          "spr_basecharacter_axe_strip10.png": {
+            "sheet_dims": [
+              490,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 10
+          },
+          "spr_basecharacter_axe_strip10_1.png": {
+            "sheet_dims": [
+              640,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 101
+          },
+          "spr_basecharacter_carry_strip8.png": {
+            "sheet_dims": [
+              392,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 8
+          },
+          "spr_basecharacter_carry_strip8_1.png": {
+            "sheet_dims": [
+              512,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 81
+          },
+          "spr_basecharacter_death_strip13.png": {
+            "sheet_dims": [
+              637,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 13
+          },
+          "spr_basecharacter_death_strip13_1.png": {
+            "sheet_dims": [
+              832,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 131
+          },
+          "spr_basecharacter_dig_strip13.png": {
+            "sheet_dims": [
+              637,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 13
+          },
+          "spr_basecharacter_dig_strip13_1.png": {
+            "sheet_dims": [
+              832,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 131
+          },
+          "spr_basecharacter_doing_strip8.png": {
+            "sheet_dims": [
+              512,
+              34
+            ],
+            "frame_dims": [
+              64,
+              34
+            ],
+            "frame_count": 8
+          },
+          "spr_basecharacter_doing_strip8_1.png": {
+            "sheet_dims": [
+              512,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 81
+          },
+          "spr_basecharacter_fishing_casting_strip15.png": {
+            "sheet_dims": [
+              960,
+              43
+            ],
+            "frame_dims": [
+              64,
+              43
+            ],
+            "frame_count": 15
+          },
+          "spr_basecharacter_fishing_casting_strip15_1.png": {
+            "sheet_dims": [
+              960,
+              56
+            ],
+            "frame_dims": [
+              6,
+              56
+            ],
+            "frame_count": 151
+          },
+          "spr_basecharacter_fishing_caught_strip10.png": {
+            "sheet_dims": [
+              640,
+              43
+            ],
+            "frame_dims": [
+              64,
+              43
+            ],
+            "frame_count": 10
+          },
+          "spr_basecharacter_fishing_caught_strip10_1.png": {
+            "sheet_dims": [
+              640,
+              56
+            ],
+            "frame_dims": [
+              6,
+              56
+            ],
+            "frame_count": 101
+          },
+          "spr_basecharacter_fishing_reeling_strip13.png": {
+            "sheet_dims": [
+              832,
+              43
+            ],
+            "frame_dims": [
+              64,
+              43
+            ],
+            "frame_count": 13
+          },
+          "spr_basecharacter_fishing_reeling_strip13_1.png": {
+            "sheet_dims": [
+              832,
+              56
+            ],
+            "frame_dims": [
+              6,
+              56
+            ],
+            "frame_count": 131
+          },
+          "spr_basecharacter_fishing_waiting_strip9.png": {
+            "sheet_dims": [
+              576,
+              43
+            ],
+            "frame_dims": [
+              64,
+              43
+            ],
+            "frame_count": 9
+          },
+          "spr_basecharacter_fishing_waiting_strip9_1.png": {
+            "sheet_dims": [
+              576,
+              56
+            ],
+            "frame_dims": [
+              6,
+              56
+            ],
+            "frame_count": 91
+          },
+          "spr_basecharacter_hurt_strip8.png": {
+            "sheet_dims": [
+              512,
+              34
+            ],
+            "frame_dims": [
+              64,
+              34
+            ],
+            "frame_count": 8
+          },
+          "spr_basecharacter_hurt_strip8_1.png": {
+            "sheet_dims": [
+              512,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 81
+          },
+          "spr_basecharacter_idle_strip9.png": {
+            "sheet_dims": [
+              441,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 9
+          },
+          "spr_basecharacter_idle_strip9_1.png": {
+            "sheet_dims": [
+              576,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 91
+          },
+          "spr_basecharacter_jump_strip9.png": {
+            "sheet_dims": [
+              441,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 9
+          },
+          "spr_basecharacter_jump_strip9_1.png": {
+            "sheet_dims": [
+              576,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 91
+          },
+          "spr_basecharacter_roll_strip10.png": {
+            "sheet_dims": [
+              490,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 10
+          },
+          "spr_basecharacter_roll_strip10_1.png": {
+            "sheet_dims": [
+              640,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 101
+          },
+          "spr_basecharacter_run_strip8.png": {
+            "sheet_dims": [
+              392,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 8
+          },
+          "spr_basecharacter_run_strip8_1.png": {
+            "sheet_dims": [
+              512,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 81
+          },
+          "spr_basecharacter_walk_strip8.png": {
+            "sheet_dims": [
+              392,
+              34
+            ],
+            "frame_dims": [
+              49,
+              34
+            ],
+            "frame_count": 8
+          },
+          "spr_basecharacter_walk_strip8_1.png": {
+            "sheet_dims": [
+              512,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 81
+          },
+          "spr_basecharacter_watering_strip5.png": {
+            "sheet_dims": [
+              320,
+              34
+            ],
+            "frame_dims": [
+              64,
+              34
+            ],
+            "frame_count": 5
+          },
+          "spr_basecharacter_watering_strip5_1.png": {
+            "sheet_dims": [
+              320,
+              34
+            ],
+            "frame_dims": [
+              6,
+              34
+            ],
+            "frame_count": 51
+          },
+          "spr_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spr_carry_strip8_1.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 81
+          },
+          "spr_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "spr_casting_strip15_1.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 151
+          },
+          "spr_casting_strip15_2.png": {
+            "sheet_dims": [
+              960,
+              128
+            ],
+            "frame_dims": [
+              6,
+              128
+            ],
+            "frame_count": 152
+          },
+          "spr_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spr_caught_strip10_1.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 101
+          },
+          "spr_caught_strip10_2.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 102
+          },
+          "spr_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "spr_death_strip13_1.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 131
+          },
+          "spr_death_strip13_2.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              6,
+              64
+            ],
+            "frame_count": 132
+          },
+          "spr_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "spr_dig_strip13_1.png": {
+            "sheet_dims": [
+              960,
+              128
+            ],
+            "frame_dims": [
+              7,
+              128
+            ],
+            "frame_count": 131
+          },
+          "spr_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spr_doing_strip8_1.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 81
+          },
+          "spr_hammering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "spr_hammering_strip23_1.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 231
+          },
+          "spr_hammering_strip23_2.png": {
+            "sheet_dims": [
+              960,
+              192
+            ],
+            "frame_dims": [
+              4,
+              192
+            ],
+            "frame_count": 232
+          },
+          "spr_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spr_hurt_strip8_1.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 81
+          },
+          "spr_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "spr_idle_strip9_1.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              8,
+              64
+            ],
+            "frame_count": 91
+          },
+          "spr_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "spr_jump_strip9_1.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 91
+          },
+          "spr_jump_strip9_2.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 92
+          },
+          "spr_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spr_mining_strip10_1.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 101
+          },
+          "spr_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "spr_reeling_strip13_1.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 131
+          },
+          "spr_reeling_strip13_2.png": {
+            "sheet_dims": [
+              960,
+              128
+            ],
+            "frame_dims": [
+              7,
+              128
+            ],
+            "frame_count": 132
+          },
+          "spr_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spr_roll_strip10_1.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 101
+          },
+          "spr_roll_strip10_2.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 102
+          },
+          "spr_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spr_run_strip8_1.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 81
+          },
+          "spr_run_strip8_2.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 82
+          },
+          "spr_skeleton_attack_strip7.png": {
+            "sheet_dims": [
+              238,
+              28
+            ],
+            "frame_dims": [
+              34,
+              28
+            ],
+            "frame_count": 7
+          },
+          "spr_skeleton_death_strip10.png": {
+            "sheet_dims": [
+              340,
+              28
+            ],
+            "frame_dims": [
+              34,
+              28
+            ],
+            "frame_count": 10
+          },
+          "spr_skeleton_hurt_strip7.png": {
+            "sheet_dims": [
+              238,
+              28
+            ],
+            "frame_dims": [
+              34,
+              28
+            ],
+            "frame_count": 7
+          },
+          "spr_skeleton_idle_strip6.png": {
+            "sheet_dims": [
+              204,
+              28
+            ],
+            "frame_dims": [
+              34,
+              28
+            ],
+            "frame_count": 6
+          },
+          "spr_skeleton_jump_strip10.png": {
+            "sheet_dims": [
+              340,
+              28
+            ],
+            "frame_dims": [
+              34,
+              28
+            ],
+            "frame_count": 10
+          },
+          "spr_skeleton_walk_strip8.png": {
+            "sheet_dims": [
+              272,
+              28
+            ],
+            "frame_dims": [
+              34,
+              28
+            ],
+            "frame_count": 8
+          },
+          "spr_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "spr_swimming_strip12_1.png": {
+            "sheet_dims": [
+              384,
+              64
+            ],
+            "frame_dims": [
+              3,
+              64
+            ],
+            "frame_count": 121
+          },
+          "spr_sword_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "spr_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "spr_waiting_strip9_1.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 91
+          },
+          "spr_waiting_strip9_2.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              8,
+              64
+            ],
+            "frame_count": 92
+          },
+          "spr_walking_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spr_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "spr_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          },
+          "spr_watering_strip5_1.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              9,
+              64
+            ],
+            "frame_count": 51
+          },
+          "tools_attack_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "tools_axe_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "tools_carry_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "tools_casting_strip15.png": {
+            "sheet_dims": [
+              1440,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 15
+          },
+          "tools_caught_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "tools_death_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "tools_dig_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "tools_doing_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "tools_hamering_strip23.png": {
+            "sheet_dims": [
+              2208,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 23
+          },
+          "tools_hurt_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "tools_idle_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "tools_jump_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "tools_mining_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "tools_reeling_strip13.png": {
+            "sheet_dims": [
+              1248,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 13
+          },
+          "tools_roll_strip10.png": {
+            "sheet_dims": [
+              960,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 10
+          },
+          "tools_run_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "tools_swimming_strip12.png": {
+            "sheet_dims": [
+              1152,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 12
+          },
+          "tools_waiting_strip9.png": {
+            "sheet_dims": [
+              864,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 9
+          },
+          "tools_walk_strip8.png": {
+            "sheet_dims": [
+              768,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 8
+          },
+          "tools_watering_strip5.png": {
+            "sheet_dims": [
+              480,
+              64
+            ],
+            "frame_dims": [
+              96,
+              64
+            ],
+            "frame_count": 5
+          }
+        }
+      },
+      "2DPixelDungeon": {
+        "Dungeon_Character.png": {
+          "dims": [
+            112,
+            64
+          ],
+          "grid": "16x16 modular character & enemy sprites"
+        },
+        "Dungeon_Character_2.png": {
+          "dims": [
+            112,
+            32
+          ],
+          "grid": "16x16 modular character & enemy sprites"
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v1/priest1_v1_1.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v1/priest1_v1_2.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v1/priest1_v1_3.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v1/priest1_v1_4.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v2/priest1_v2_1.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v2/priest1_v2_2.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v2/priest1_v2_3.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest1/v2/priest1_v2_4.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v1/priest2_v1_1.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v1/priest2_v1_2.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v1/priest2_v1_3.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v1/priest2_v1_4.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v2/priest2_v2_1.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v2/priest2_v2_2.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v2/priest2_v2_3.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest2/v2/priest2_v2_4.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v1/priest3_v1_1.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v1/priest3_v1_2.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v1/priest3_v1_3.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v1/priest3_v1_4.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v2/priest3_v2_1.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v2/priest3_v2_2.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v2/priest3_v2_3.png": {
+          "dims": [
+            16,
+            16
+          ]
+        },
+        "2D Pixel Dungeon Asset Pack/Character_animation/priests_idle/priest3/v2/priest3_v2_4.png": {
+          "dims": [
+            16,
+            16
+          ]
+        }
+      }
+    },
+    "monsters": {
+      "PixelPlatformerMonsters": {
+        "AngryPig": {
+          "Hit 1 (36x30)": {
+            "sheet_dims": [
+              180,
+              30
+            ],
+            "frame_dims": [
+              36,
+              30
+            ],
+            "frame_count": 5
+          },
+          "Hit 2 (36x30)": {
+            "sheet_dims": [
+              180,
+              30
+            ],
+            "frame_dims": [
+              36,
+              30
+            ],
+            "frame_count": 5
+          },
+          "Idle (36x30)": {
+            "sheet_dims": [
+              324,
+              30
+            ],
+            "frame_dims": [
+              36,
+              30
+            ],
+            "frame_count": 9
+          },
+          "Run (36x30)": {
+            "sheet_dims": [
+              432,
+              30
+            ],
+            "frame_dims": [
+              36,
+              30
+            ],
+            "frame_count": 12
+          },
+          "Walk (36x30)": {
+            "sheet_dims": [
+              576,
+              30
+            ],
+            "frame_dims": [
+              36,
+              30
+            ],
+            "frame_count": 16
+          }
+        },
+        "Bat": {
+          "Ceiling In (46x30)": {
+            "sheet_dims": [
+              322,
+              30
+            ],
+            "frame_dims": [
+              46,
+              30
+            ],
+            "frame_count": 7
+          },
+          "Ceiling Out (46x30)": {
+            "sheet_dims": [
+              322,
+              30
+            ],
+            "frame_dims": [
+              46,
+              30
+            ],
+            "frame_count": 7
+          },
+          "Flying (46x30)": {
+            "sheet_dims": [
+              322,
+              30
+            ],
+            "frame_dims": [
+              46,
+              30
+            ],
+            "frame_count": 7
+          },
+          "Hit (46x30)": {
+            "sheet_dims": [
+              230,
+              30
+            ],
+            "frame_dims": [
+              46,
+              30
+            ],
+            "frame_count": 5
+          },
+          "Idle (46x30)": {
+            "sheet_dims": [
+              552,
+              30
+            ],
+            "frame_dims": [
+              46,
+              30
+            ],
+            "frame_count": 12
+          }
+        },
+        "Bee": {
+          "Attack (36x34)": {
+            "sheet_dims": [
+              288,
+              34
+            ],
+            "frame_dims": [
+              36,
+              34
+            ],
+            "frame_count": 8
+          },
+          "Bullet Pieces": {
+            "sheet_dims": [
+              32,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 2
+          },
+          "Bullet": {
+            "sheet_dims": [
+              16,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 1
+          },
+          "Hit (36x34)": {
+            "sheet_dims": [
+              180,
+              34
+            ],
+            "frame_dims": [
+              36,
+              34
+            ],
+            "frame_count": 5
+          },
+          "Idle (36x34)": {
+            "sheet_dims": [
+              216,
+              34
+            ],
+            "frame_dims": [
+              36,
+              34
+            ],
+            "frame_count": 6
+          }
+        },
+        "BlueBird": {
+          "Flying (32x32)": {
+            "sheet_dims": [
+              288,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 9
+          },
+          "Hit (32x32)": {
+            "sheet_dims": [
+              160,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 5
+          }
+        },
+        "Bunny": {
+          "Fall": {
+            "sheet_dims": [
+              34,
+              44
+            ],
+            "frame_dims": [
+              44,
+              44
+            ],
+            "frame_count": 0
+          },
+          "Hit (34x44)": {
+            "sheet_dims": [
+              170,
+              44
+            ],
+            "frame_dims": [
+              34,
+              44
+            ],
+            "frame_count": 5
+          },
+          "Idle (34x44)": {
+            "sheet_dims": [
+              272,
+              44
+            ],
+            "frame_dims": [
+              34,
+              44
+            ],
+            "frame_count": 8
+          },
+          "Jump": {
+            "sheet_dims": [
+              34,
+              44
+            ],
+            "frame_dims": [
+              44,
+              44
+            ],
+            "frame_count": 0
+          },
+          "Run (34x44)": {
+            "sheet_dims": [
+              408,
+              44
+            ],
+            "frame_dims": [
+              34,
+              44
+            ],
+            "frame_count": 12
+          }
+        },
+        "Chameleon": {
+          "Attack (84x38)": {
+            "sheet_dims": [
+              840,
+              38
+            ],
+            "frame_dims": [
+              84,
+              38
+            ],
+            "frame_count": 10
+          },
+          "Hit (84x38)": {
+            "sheet_dims": [
+              420,
+              38
+            ],
+            "frame_dims": [
+              84,
+              38
+            ],
+            "frame_count": 5
+          },
+          "Idle (84x38)": {
+            "sheet_dims": [
+              1092,
+              38
+            ],
+            "frame_dims": [
+              84,
+              38
+            ],
+            "frame_count": 13
+          },
+          "Run (84x38)": {
+            "sheet_dims": [
+              672,
+              38
+            ],
+            "frame_dims": [
+              84,
+              38
+            ],
+            "frame_count": 8
+          }
+        },
+        "Chicken": {
+          "Hit (32x34)": {
+            "sheet_dims": [
+              160,
+              34
+            ],
+            "frame_dims": [
+              32,
+              34
+            ],
+            "frame_count": 5
+          },
+          "Idle (32x34)": {
+            "sheet_dims": [
+              416,
+              34
+            ],
+            "frame_dims": [
+              32,
+              34
+            ],
+            "frame_count": 13
+          },
+          "Run (32x34)": {
+            "sheet_dims": [
+              448,
+              34
+            ],
+            "frame_dims": [
+              32,
+              34
+            ],
+            "frame_count": 14
+          }
+        },
+        "Duck": {
+          "Fall (36x36)": {
+            "sheet_dims": [
+              36,
+              36
+            ],
+            "frame_dims": [
+              36,
+              36
+            ],
+            "frame_count": 1
+          },
+          "Hit (36x36)": {
+            "sheet_dims": [
+              180,
+              36
+            ],
+            "frame_dims": [
+              36,
+              36
+            ],
+            "frame_count": 5
+          },
+          "Idle (36x36)": {
+            "sheet_dims": [
+              360,
+              36
+            ],
+            "frame_dims": [
+              36,
+              36
+            ],
+            "frame_count": 10
+          },
+          "Jump (36x36)": {
+            "sheet_dims": [
+              36,
+              36
+            ],
+            "frame_dims": [
+              36,
+              36
+            ],
+            "frame_count": 1
+          },
+          "Jump Anticipation (36x36)": {
+            "sheet_dims": [
+              144,
+              36
+            ],
+            "frame_dims": [
+              36,
+              36
+            ],
+            "frame_count": 4
+          }
+        },
+        "FatBird": {
+          "Fall (40x48)": {
+            "sheet_dims": [
+              160,
+              48
+            ],
+            "frame_dims": [
+              40,
+              48
+            ],
+            "frame_count": 4
+          },
+          "Ground (40x48)": {
+            "sheet_dims": [
+              160,
+              48
+            ],
+            "frame_dims": [
+              40,
+              48
+            ],
+            "frame_count": 4
+          },
+          "Hit (40x48)": {
+            "sheet_dims": [
+              200,
+              48
+            ],
+            "frame_dims": [
+              40,
+              48
+            ],
+            "frame_count": 5
+          },
+          "Idle (40x48)": {
+            "sheet_dims": [
+              320,
+              48
+            ],
+            "frame_dims": [
+              40,
+              48
+            ],
+            "frame_count": 8
+          }
+        },
+        "Ghost": {
+          "Appear (44x30)": {
+            "sheet_dims": [
+              176,
+              30
+            ],
+            "frame_dims": [
+              44,
+              30
+            ],
+            "frame_count": 4
+          },
+          "Desappear (44x30)": {
+            "sheet_dims": [
+              176,
+              30
+            ],
+            "frame_dims": [
+              44,
+              30
+            ],
+            "frame_count": 4
+          },
+          "Gost Particles (48x16)": {
+            "sheet_dims": [
+              64,
+              16
+            ],
+            "frame_dims": [
+              48,
+              16
+            ],
+            "frame_count": 1
+          },
+          "Hit (44x30)": {
+            "sheet_dims": [
+              220,
+              31
+            ],
+            "frame_dims": [
+              44,
+              31
+            ],
+            "frame_count": 5
+          },
+          "Idle (44x30)": {
+            "sheet_dims": [
+              440,
+              30
+            ],
+            "frame_dims": [
+              44,
+              30
+            ],
+            "frame_count": 10
+          }
+        },
+        "Mushroom": {
+          "Hit": {
+            "sheet_dims": [
+              160,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 5
+          },
+          "Idle (32x32)": {
+            "sheet_dims": [
+              448,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 14
+          },
+          "Run (32x32)": {
+            "sheet_dims": [
+              512,
+              32
+            ],
+            "frame_dims": [
+              32,
+              32
+            ],
+            "frame_count": 16
+          }
+        },
+        "Plant": {
+          "Attack (44x42)": {
+            "sheet_dims": [
+              352,
+              42
+            ],
+            "frame_dims": [
+              44,
+              42
+            ],
+            "frame_count": 8
+          },
+          "Bullet Pieces": {
+            "sheet_dims": [
+              32,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 2
+          },
+          "Bullet": {
+            "sheet_dims": [
+              16,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 1
+          },
+          "Hit (44x42)": {
+            "sheet_dims": [
+              220,
+              42
+            ],
+            "frame_dims": [
+              44,
+              42
+            ],
+            "frame_count": 5
+          },
+          "Idle (44x42)": {
+            "sheet_dims": [
+              484,
+              42
+            ],
+            "frame_dims": [
+              44,
+              42
+            ],
+            "frame_count": 11
+          }
+        },
+        "Radish": {
+          "Hit (30x38)": {
+            "sheet_dims": [
+              150,
+              38
+            ],
+            "frame_dims": [
+              30,
+              38
+            ],
+            "frame_count": 5
+          },
+          "Idle 1 (30x38)": {
+            "sheet_dims": [
+              180,
+              38
+            ],
+            "frame_dims": [
+              30,
+              38
+            ],
+            "frame_count": 6
+          },
+          "Idle 2 (30x38)": {
+            "sheet_dims": [
+              270,
+              38
+            ],
+            "frame_dims": [
+              30,
+              38
+            ],
+            "frame_count": 9
+          },
+          "Leafs": {
+            "sheet_dims": [
+              32,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 2
+          },
+          "Run (30x38)": {
+            "sheet_dims": [
+              360,
+              38
+            ],
+            "frame_dims": [
+              30,
+              38
+            ],
+            "frame_count": 12
+          }
+        },
+        "Rino": {
+          "Hit (52x34)": {
+            "sheet_dims": [
+              260,
+              34
+            ],
+            "frame_dims": [
+              52,
+              34
+            ],
+            "frame_count": 5
+          },
+          "Hit Wall (52x34)": {
+            "sheet_dims": [
+              208,
+              34
+            ],
+            "frame_dims": [
+              52,
+              34
+            ],
+            "frame_count": 4
+          },
+          "Idle (52x34)": {
+            "sheet_dims": [
+              572,
+              34
+            ],
+            "frame_dims": [
+              52,
+              34
+            ],
+            "frame_count": 11
+          },
+          "Run (52x34)": {
+            "sheet_dims": [
+              312,
+              34
+            ],
+            "frame_dims": [
+              52,
+              34
+            ],
+            "frame_count": 6
+          }
+        },
+        "Rocks": {
+          "Rock1_Hit": {
+            "sheet_dims": [
+              38,
+              34
+            ],
+            "frame_dims": [
+              34,
+              34
+            ],
+            "frame_count": 1
+          },
+          "Rock1_Idle (38x34)": {
+            "sheet_dims": [
+              532,
+              34
+            ],
+            "frame_dims": [
+              38,
+              34
+            ],
+            "frame_count": 14
+          },
+          "Rock1_Run (38x34)": {
+            "sheet_dims": [
+              532,
+              34
+            ],
+            "frame_dims": [
+              38,
+              34
+            ],
+            "frame_count": 14
+          },
+          "Rock2_Hit (32x28)": {
+            "sheet_dims": [
+              32,
+              28
+            ],
+            "frame_dims": [
+              32,
+              28
+            ],
+            "frame_count": 1
+          },
+          "Rock2_Idle (32x28)": {
+            "sheet_dims": [
+              416,
+              28
+            ],
+            "frame_dims": [
+              32,
+              28
+            ],
+            "frame_count": 13
+          },
+          "Rock2_Run (32x28)": {
+            "sheet_dims": [
+              448,
+              28
+            ],
+            "frame_dims": [
+              32,
+              28
+            ],
+            "frame_count": 14
+          },
+          "Rock3_Hit (22x18)": {
+            "sheet_dims": [
+              110,
+              18
+            ],
+            "frame_dims": [
+              22,
+              18
+            ],
+            "frame_count": 5
+          },
+          "Rock3_Idle (22x18)": {
+            "sheet_dims": [
+              242,
+              18
+            ],
+            "frame_dims": [
+              22,
+              18
+            ],
+            "frame_count": 11
+          },
+          "Rock3_Run (22x18)": {
+            "sheet_dims": [
+              308,
+              18
+            ],
+            "frame_dims": [
+              22,
+              18
+            ],
+            "frame_count": 14
+          }
+        },
+        "Skull": {
+          "Hit (52x54)": {
+            "sheet_dims": [
+              260,
+              54
+            ],
+            "frame_dims": [
+              52,
+              54
+            ],
+            "frame_count": 5
+          },
+          "Hit Wall 1 (52x54)": {
+            "sheet_dims": [
+              364,
+              54
+            ],
+            "frame_dims": [
+              52,
+              54
+            ],
+            "frame_count": 7
+          },
+          "Hit Wall 2 (52x54)": {
+            "sheet_dims": [
+              364,
+              54
+            ],
+            "frame_dims": [
+              52,
+              54
+            ],
+            "frame_count": 7
+          },
+          "Idle 1 (52x54)": {
+            "sheet_dims": [
+              416,
+              54
+            ],
+            "frame_dims": [
+              52,
+              54
+            ],
+            "frame_count": 8
+          },
+          "Idle 2 (52x54)": {
+            "sheet_dims": [
+              416,
+              54
+            ],
+            "frame_dims": [
+              52,
+              54
+            ],
+            "frame_count": 8
+          },
+          "Orange Particle": {
+            "sheet_dims": [
+              16,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 1
+          },
+          "Red Particle": {
+            "sheet_dims": [
+              16,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 1
+          }
+        },
+        "Slime": {
+          "Hit (44x30)": {
+            "sheet_dims": [
+              220,
+              30
+            ],
+            "frame_dims": [
+              44,
+              30
+            ],
+            "frame_count": 5
+          },
+          "Idle-Run (44x30)": {
+            "sheet_dims": [
+              440,
+              30
+            ],
+            "frame_dims": [
+              44,
+              30
+            ],
+            "frame_count": 10
+          },
+          "Particles (62x16)": {
+            "sheet_dims": [
+              64,
+              16
+            ],
+            "frame_dims": [
+              62,
+              16
+            ],
+            "frame_count": 1
+          }
+        },
+        "Snail": {
+          "Hit (38x24)": {
+            "sheet_dims": [
+              190,
+              24
+            ],
+            "frame_dims": [
+              38,
+              24
+            ],
+            "frame_count": 5
+          },
+          "Idle (38x24)": {
+            "sheet_dims": [
+              570,
+              24
+            ],
+            "frame_dims": [
+              38,
+              24
+            ],
+            "frame_count": 15
+          },
+          "Shell Idle (38x24)": {
+            "sheet_dims": [
+              228,
+              24
+            ],
+            "frame_dims": [
+              38,
+              24
+            ],
+            "frame_count": 6
+          },
+          "Shell Top Hit (38x24)": {
+            "sheet_dims": [
+              190,
+              24
+            ],
+            "frame_dims": [
+              38,
+              24
+            ],
+            "frame_count": 5
+          },
+          "Shell Wall Hit (38x24)": {
+            "sheet_dims": [
+              152,
+              24
+            ],
+            "frame_dims": [
+              38,
+              24
+            ],
+            "frame_count": 4
+          },
+          "Snail without shell": {
+            "sheet_dims": [
+              38,
+              24
+            ],
+            "frame_dims": [
+              24,
+              24
+            ],
+            "frame_count": 1
+          },
+          "Walk (38x24)": {
+            "sheet_dims": [
+              380,
+              24
+            ],
+            "frame_dims": [
+              38,
+              24
+            ],
+            "frame_count": 10
+          }
+        },
+        "Trunk": {
+          "Attack (64x32)": {
+            "sheet_dims": [
+              704,
+              32
+            ],
+            "frame_dims": [
+              64,
+              32
+            ],
+            "frame_count": 11
+          },
+          "Bullet Pieces": {
+            "sheet_dims": [
+              32,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 2
+          },
+          "Bullet": {
+            "sheet_dims": [
+              16,
+              16
+            ],
+            "frame_dims": [
+              16,
+              16
+            ],
+            "frame_count": 1
+          },
+          "Hit (64x32)": {
+            "sheet_dims": [
+              320,
+              32
+            ],
+            "frame_dims": [
+              64,
+              32
+            ],
+            "frame_count": 5
+          },
+          "Idle (64x32)": {
+            "sheet_dims": [
+              1152,
+              32
+            ],
+            "frame_dims": [
+              64,
+              32
+            ],
+            "frame_count": 18
+          },
+          "Run (64x32)": {
+            "sheet_dims": [
+              896,
+              32
+            ],
+            "frame_dims": [
+              64,
+              32
+            ],
+            "frame_count": 14
+          }
+        },
+        "Turtle": {
+          "Hit (44x26)": {
+            "sheet_dims": [
+              220,
+              26
+            ],
+            "frame_dims": [
+              44,
+              26
+            ],
+            "frame_count": 5
+          },
+          "Idle 1 (44x26)": {
+            "sheet_dims": [
+              616,
+              26
+            ],
+            "frame_dims": [
+              44,
+              26
+            ],
+            "frame_count": 14
+          },
+          "Idle 2 (44x26)": {
+            "sheet_dims": [
+              616,
+              26
+            ],
+            "frame_dims": [
+              44,
+              26
+            ],
+            "frame_count": 14
+          },
+          "Spikes in (44x26)": {
+            "sheet_dims": [
+              352,
+              26
+            ],
+            "frame_dims": [
+              44,
+              26
+            ],
+            "frame_count": 8
+          },
+          "Spikes out (44x26)": {
+            "sheet_dims": [
+              352,
+              26
+            ],
+            "frame_dims": [
+              44,
+              26
+            ],
+            "frame_count": 8
+          }
+        }
+      },
+      "DungeonMonsters": {
+        "monsters_idle": [
+          {
+            "file": "skeleton_v1_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton_v1_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton_v1_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton_v1_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton_v2_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton_v2_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton_v2_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton_v2_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v1_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v1_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v1_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v1_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v2_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v2_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v2_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skeleton2_v2_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v1_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v1_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v1_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v1_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v2_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v2_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v2_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "skull_v2_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v1_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v1_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v1_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v1_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v2_1.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v2_2.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v2_3.png",
+            "dims": [
+              16,
+              16
+            ]
+          },
+          {
+            "file": "vampire_v2_4.png",
+            "dims": [
+              16,
+              16
+            ]
+          }
+        ]
+      }
+    },
+    "environment_tilesets": {
+      "SandstoneDungeons": {
+        "archive": "Buildings_建筑场景/Tiles-SandstoneDungeons.zip",
+        "sheets": [
+          {
+            "file": "Tiles-SandstoneDungeons/!Package Preview.png",
+            "dims": [
+              960,
+              570
+            ],
+            "size": 253173
+          },
+          {
+            "file": "Tiles-SandstoneDungeons/Building a dungeon phase05.png",
+            "dims": [
+              953,
+              313
+            ],
+            "size": 66969
+          },
+          {
+            "file": "Tiles-SandstoneDungeons/Characters-part-1.png",
+            "dims": [
+              128,
+              224
+            ],
+            "size": 117711
+          },
+          {
+            "file": "Tiles-SandstoneDungeons/Characters-part-2.png",
+            "dims": [
+              288,
+              288
+            ],
+            "size": 334898
+          },
+          {
+            "file": "Tiles-SandstoneDungeons/Tiles-Door-packs.png",
+            "dims": [
+              256,
+              320
+            ],
+            "size": 330834
+          },
+          {
+            "file": "Tiles-SandstoneDungeons/Tiles-Items-pack.png",
+            "dims": [
+              288,
+              160
+            ],
+            "size": 187289
+          },
+          {
+            "file": "Tiles-SandstoneDungeons/Tiles-Props-pack.png",
+            "dims": [
+              352,
+              288
+            ],
+            "size": 408636
+          }
+        ]
+      },
+      "BasementOfAThief": {
+        "archive": "Asset_Packs_素材套图/Basement of a Thief.zip",
+        "sheets": [
+          {
+            "file": "Basement of a Thief/background.png",
+            "dims": [
+              192,
+              224
+            ],
+            "size": 511
+          },
+          {
+            "file": "Basement of a Thief/GUI.png",
+            "dims": [
+              192,
+              224
+            ],
+            "size": 1771
+          },
+          {
+            "file": "Basement of a Thief/mockup0.png",
+            "dims": [
+              192,
+              224
+            ],
+            "size": 9011
+          },
+          {
+            "file": "Basement of a Thief/Preview images/Design-assets.png",
+            "dims": [
+              960,
+              1120
+            ],
+            "size": 39850
+          },
+          {
+            "file": "Basement of a Thief/Preview images/Design.png",
+            "dims": [
+              960,
+              1120
+            ],
+            "size": 30697
+          },
+          {
+            "file": "Basement of a Thief/Preview images/guidesign.PNG",
+            "dims": [
+              756,
+              250
+            ],
+            "size": 13830
+          },
+          {
+            "file": "Basement of a Thief/tiles0.png",
+            "dims": [
+              192,
+              224
+            ],
+            "size": 10273
+          }
+        ]
+      },
+      "CleanCity": {
+        "archive": "Asset_Packs_素材套图/CleanCity.zip",
+        "total_files": 907,
+        "tilemaps": [
+          {
+            "name": "Tilemap/Tilemap.png",
+            "size": 69374,
+            "dims": [
+              640,
+              416
+            ]
+          },
+          {
+            "name": "Tilemap/Tilemappadded.png",
+            "size": 41658,
+            "dims": [
+              681,
+              443
+            ]
+          }
+        ],
+        "rpgmaker_mv": [
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_blue_1.png",
+            "size": 3647,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_blue_2.png",
+            "size": 2417,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_blue_down_leftside1.png",
+            "size": 3591,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_blue_down_leftside2.png",
+            "size": 2388,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_blue_down_rightside1.png",
+            "size": 3594,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_blue_down_rightside2.png",
+            "size": 2400,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_green_1.png",
+            "size": 3649,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_green_2.png",
+            "size": 2419,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_green_down_leftside1.png",
+            "size": 3604,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_green_down_leftside2.png",
+            "size": 2404,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_green_down_rightside1.png",
+            "size": 3642,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_green_down_rightside2.png",
+            "size": 2431,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_red_1.png",
+            "size": 3634,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_red_2.png",
+            "size": 2402,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_red_down_leftside1.png",
+            "size": 4053,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_red_down_leftside2.png",
+            "size": 2545,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_red_down_rightside1.png",
+            "size": 4055,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_flag_red_down_rightside2.png",
+            "size": 2566,
+            "dims": [
+              768,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_fountainb_1.png",
+            "size": 5112,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_fountainb_2.png",
+            "size": 4821,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_fountain_1.png",
+            "size": 5611,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_fountain_2.png",
+            "size": 5151,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_treeb_1.png",
+            "size": 4588,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_treeb_2.png",
+            "size": 4524,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_tree_1.png",
+            "size": 3819,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/!GK_CC_tree_2.png",
+            "size": 3688,
+            "dims": [
+              576,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerMV/GK_A2_CCautotile_1.png",
+            "size": 12944,
+            "dims": [
+              768,
+              576
+            ]
+          },
+          {
+            "name": "RPGMakerMV/GK_A5_CCfloors_1.png",
+            "size": 13134,
+            "dims": [
+              384,
+              768
+            ]
+          },
+          {
+            "name": "RPGMakerMV/GK_B_CC_1.png",
+            "size": 39617,
+            "dims": [
+              768,
+              768
+            ]
+          },
+          {
+            "name": "RPGMakerMV/GK_C_CC_1.png",
+            "size": 16752,
+            "dims": [
+              768,
+              768
+            ]
+          },
+          {
+            "name": "RPGMakerMV/GK_D_CC_1.png",
+            "size": 34166,
+            "dims": [
+              768,
+              768
+            ]
+          }
+        ],
+        "rpgmaker_vxace": [
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_blue_1.png",
+            "size": 1632,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_blue_2.png",
+            "size": 944,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_blue_down_leftside1.png",
+            "size": 1489,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_blue_down_leftside2.png",
+            "size": 863,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_blue_down_rightside1.png",
+            "size": 1515,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_blue_down_rightside2.png",
+            "size": 871,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_green_1.png",
+            "size": 1630,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_green_2.png",
+            "size": 939,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_green_down_leftside1.png",
+            "size": 1503,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_green_down_leftside2.png",
+            "size": 870,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_green_down_rightside1.png",
+            "size": 1556,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_green_down_rightside2.png",
+            "size": 895,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_red_1.png",
+            "size": 1603,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_red_2.png",
+            "size": 943,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_red_down_leftside1.png",
+            "size": 1961,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_red_down_leftside2.png",
+            "size": 1019,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_red_down_rightside1.png",
+            "size": 1934,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_flag_red_down_rightside2.png",
+            "size": 1023,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_fountainb_1.png",
+            "size": 2970,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_fountainb_2.png",
+            "size": 2812,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_fountain_1.png",
+            "size": 3665,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_fountain_2.png",
+            "size": 3363,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_treeb_1.png",
+            "size": 2971,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_treeb_2.png",
+            "size": 2870,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_tree_1.png",
+            "size": 2408,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/!GK_CC_tree_2.png",
+            "size": 2344,
+            "dims": [
+              384,
+              256
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/GK_A2_CCautotile_1.png",
+            "size": 9474,
+            "dims": [
+              512,
+              384
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/GK_A5_CCfloors_1.png",
+            "size": 10400,
+            "dims": [
+              256,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/GK_B_CC_1.png",
+            "size": 29917,
+            "dims": [
+              512,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/GK_C_CC_1.png",
+            "size": 8769,
+            "dims": [
+              512,
+              512
+            ]
+          },
+          {
+            "name": "RPGMakerVXAce/GK_D_CC_1.png",
+            "size": 26053,
+            "dims": [
+              512,
+              512
+            ]
+          }
+        ],
+        "animated_tiles_count": 240,
+        "individual_tiles_count": 0
+      },
+      "StandaloneSheets": [
+        {
+          "path": "Interior_Decoration_室内装饰/Interior_1.png",
+          "size": 53661,
+          "dims": [
+            675,
+            672
+          ]
+        },
+        {
+          "path": "Interior_Decoration_室内装饰/Interior_2.png",
+          "size": 6984,
+          "dims": [
+            160,
+            160
+          ]
+        },
+        {
+          "path": "Terrain_地形地块/cave.png",
+          "size": 28236,
+          "dims": [
+            704,
+            544
+          ]
+        }
+      ]
+    },
+    "ui_elements": {
+      "MenuIcons": {
+        "count": 63,
+        "sample": [
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Achievements.png",
+            "size": 251,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Back.png",
+            "size": 207,
+            "dims": [
+              15,
+              16
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Close.png",
+            "size": 219,
+            "dims": [
+              15,
+              16
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Leaderboard.png",
+            "size": 238,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Levels.png",
+            "size": 222,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Next.png",
+            "size": 211,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Play.png",
+            "size": 207,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Previous.png",
+            "size": 211,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Restart.png",
+            "size": 230,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Settings.png",
+            "size": 240,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Buttons/Volume.png",
+            "size": 232,
+            "dims": [
+              21,
+              22
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Levels/01.png",
+            "size": 203,
+            "dims": [
+              19,
+              17
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Levels/02.png",
+            "size": 209,
+            "dims": [
+              19,
+              17
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Levels/03.png",
+            "size": 213,
+            "dims": [
+              19,
+              17
+            ]
+          },
+          {
+            "name": "IconsPropsMonsters/Menu/Levels/04.png",
+            "size": 201,
+            "dims": [
+              19,
+              17
+            ]
+          }
+        ]
+      },
+      "Backgrounds": [
+        {
+          "name": "IconsPropsMonsters/Background/Blue.png",
+          "size": 298,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Background/Brown.png",
+          "size": 552,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Background/Gray.png",
+          "size": 480,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Background/Green.png",
+          "size": 543,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Background/Pink.png",
+          "size": 417,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Background/Purple.png",
+          "size": 249,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Background/Yellow.png",
+          "size": 488,
+          "dims": [
+            64,
+            64
+          ]
+        }
+      ],
+      "TrapsAndHazards": [
+        {
+          "name": "IconsPropsMonsters/Traps/Arrow/Hit (18x18).png",
+          "size": 285,
+          "dims": [
+            72,
+            18
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Arrow/Idle (18x18).png",
+          "size": 772,
+          "dims": [
+            180,
+            18
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Blocks/HitSide (22x22).png",
+          "size": 290,
+          "dims": [
+            66,
+            22
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Blocks/HitTop (22x22).png",
+          "size": 292,
+          "dims": [
+            66,
+            22
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Blocks/Idle.png",
+          "size": 210,
+          "dims": [
+            22,
+            22
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Blocks/Part 1 (22x22).png",
+          "size": 296,
+          "dims": [
+            66,
+            22
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Blocks/Part 2 (22x22).png",
+          "size": 293,
+          "dims": [
+            66,
+            22
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Falling Platforms/Off.png",
+          "size": 299,
+          "dims": [
+            32,
+            10
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Falling Platforms/On (32x10).png",
+          "size": 481,
+          "dims": [
+            128,
+            10
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Fan/Off.png",
+          "size": 263,
+          "dims": [
+            24,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Fan/On (24x8).png",
+          "size": 392,
+          "dims": [
+            96,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Fire/Hit (16x32).png",
+          "size": 464,
+          "dims": [
+            64,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Fire/Off.png",
+          "size": 326,
+          "dims": [
+            16,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Fire/On (16x32).png",
+          "size": 528,
+          "dims": [
+            48,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Platforms/Brown Off.png",
+          "size": 290,
+          "dims": [
+            32,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Platforms/Brown On (32x8).png",
+          "size": 542,
+          "dims": [
+            256,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Platforms/Chain.png",
+          "size": 117,
+          "dims": [
+            8,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Platforms/Grey Off.png",
+          "size": 277,
+          "dims": [
+            32,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Platforms/Grey On (32x8).png",
+          "size": 509,
+          "dims": [
+            256,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Rock Head/Blink (42x42).png",
+          "size": 1061,
+          "dims": [
+            168,
+            42
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Rock Head/Bottom Hit (42x42).png",
+          "size": 1185,
+          "dims": [
+            168,
+            42
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Rock Head/Idle.png",
+          "size": 771,
+          "dims": [
+            42,
+            42
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Rock Head/Left Hit (42x42).png",
+          "size": 1192,
+          "dims": [
+            168,
+            42
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Rock Head/Right Hit (42x42).png",
+          "size": 1185,
+          "dims": [
+            168,
+            42
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Rock Head/Top Hit (42x42).png",
+          "size": 1172,
+          "dims": [
+            168,
+            42
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Sand Mud Ice/Ice Particle.png",
+          "size": 154,
+          "dims": [
+            16,
+            16
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Sand Mud Ice/Mud Particle.png",
+          "size": 153,
+          "dims": [
+            16,
+            16
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Sand Mud Ice/Sand Mud Ice (16x6).png",
+          "size": 2825,
+          "dims": [
+            176,
+            80
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Sand Mud Ice/Sand Particle.png",
+          "size": 154,
+          "dims": [
+            16,
+            16
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Saw/Chain.png",
+          "size": 125,
+          "dims": [
+            8,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Saw/Off.png",
+          "size": 681,
+          "dims": [
+            38,
+            38
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Saw/On (38x38).png",
+          "size": 2405,
+          "dims": [
+            304,
+            38
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spike Head/Blink (54x52).png",
+          "size": 1631,
+          "dims": [
+            216,
+            52
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spike Head/Bottom Hit (54x52).png",
+          "size": 1892,
+          "dims": [
+            216,
+            52
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spike Head/Idle.png",
+          "size": 1097,
+          "dims": [
+            54,
+            52
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spike Head/Left Hit (54x52).png",
+          "size": 2037,
+          "dims": [
+            216,
+            52
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spike Head/Right Hit (54x52).png",
+          "size": 2049,
+          "dims": [
+            216,
+            52
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spike Head/Top Hit (54x52).png",
+          "size": 1925,
+          "dims": [
+            216,
+            52
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spiked Ball/Chain.png",
+          "size": 187,
+          "dims": [
+            8,
+            8
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spiked Ball/Spiked Ball.png",
+          "size": 512,
+          "dims": [
+            28,
+            28
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Spikes/Idle.png",
+          "size": 165,
+          "dims": [
+            16,
+            16
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Trampoline/Idle.png",
+          "size": 256,
+          "dims": [
+            28,
+            28
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Traps/Trampoline/Jump (28x28).png",
+          "size": 624,
+          "dims": [
+            224,
+            28
+          ]
+        }
+      ],
+      "PickupsAndProps": [
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box1/Break.png",
+          "size": 619,
+          "dims": [
+            112,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box1/Hit (28x24).png",
+          "size": 602,
+          "dims": [
+            84,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box1/Idle.png",
+          "size": 399,
+          "dims": [
+            28,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box2/Break.png",
+          "size": 688,
+          "dims": [
+            112,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box2/Hit (28x24).png",
+          "size": 767,
+          "dims": [
+            112,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box2/Idle.png",
+          "size": 351,
+          "dims": [
+            28,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box3/Break.png",
+          "size": 635,
+          "dims": [
+            112,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box3/Hit (28x24).png",
+          "size": 454,
+          "dims": [
+            56,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Boxes/Box3/Idle.png",
+          "size": 406,
+          "dims": [
+            28,
+            24
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Checkpoints/Checkpoint/Checkpoint (Flag Idle)(64x64).png",
+          "size": 1834,
+          "dims": [
+            640,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Checkpoints/Checkpoint/Checkpoint (Flag Out) (64x64).png",
+          "size": 3331,
+          "dims": [
+            1664,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Checkpoints/Checkpoint/Checkpoint (No Flag).png",
+          "size": 530,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Checkpoints/End/End (Idle).png",
+          "size": 913,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Checkpoints/End/End (Pressed) (64x64).png",
+          "size": 2206,
+          "dims": [
+            512,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Checkpoints/Start/Start (Idle).png",
+          "size": 648,
+          "dims": [
+            64,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Checkpoints/Start/Start (Moving) (64x64).png",
+          "size": 2575,
+          "dims": [
+            1088,
+            64
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Apple.png",
+          "size": 1065,
+          "dims": [
+            544,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Bananas.png",
+          "size": 1196,
+          "dims": [
+            544,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Cherries.png",
+          "size": 1090,
+          "dims": [
+            544,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Collected.png",
+          "size": 577,
+          "dims": [
+            192,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Kiwi.png",
+          "size": 1250,
+          "dims": [
+            544,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Melon.png",
+          "size": 1155,
+          "dims": [
+            544,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Orange.png",
+          "size": 1374,
+          "dims": [
+            544,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Pineapple.png",
+          "size": 1175,
+          "dims": [
+            544,
+            32
+          ]
+        },
+        {
+          "name": "IconsPropsMonsters/Items/Fruits/Strawberry.png",
+          "size": 990,
+          "dims": [
+            544,
+            32
+          ]
+        }
+      ],
+      "ThiefGUI": [
+        {
+          "name": "Basement of a Thief/GUI.png",
+          "size": 1771,
+          "dims": [
+            192,
+            224
+          ]
+        },
+        {
+          "name": "Basement of a Thief/Preview images/guidesign.PNG",
+          "size": 13830,
+          "dims": [
+            756,
+            250
+          ]
+        }
+      ]
+    },
+    "weapons_equipment": {
+      "MapleStoryWeapons": {
+        "total": 728,
+        "dimensions": [
+          "18x18",
+          "19x19",
+          "20x20",
+          "21x21",
+          "22x22",
+          "23x23",
+          "24x24",
+          "25x25",
+          "26x26",
+          "27x27",
+          "28x28",
+          "29x29",
+          "30x30",
+          "31x31",
+          "32x160",
+          "32x32",
+          "33x33",
+          "34x34",
+          "35x35",
+          "36x36",
+          "37x37",
+          "38x38",
+          "39x39",
+          "40x40",
+          "41x41",
+          "43x43",
+          "44x44",
+          "47x47",
+          "61x61",
+          "63x63",
+          "64x64",
+          "65x65",
+          "66x66",
+          "69x69"
+        ],
+        "sample": [
+          "武器装备-冒险岛/001.png",
+          "武器装备-冒险岛/002.png",
+          "武器装备-冒险岛/003.png",
+          "武器装备-冒险岛/004.png",
+          "武器装备-冒险岛/005.png",
+          "武器装备-冒险岛/006.png",
+          "武器装备-冒险岛/007.png",
+          "武器装备-冒险岛/008.png",
+          "武器装备-冒险岛/009.png",
+          "武器装备-冒险岛/010.png"
+        ]
+      },
+      "PreviewSheet": {
+        "path": "Weapons_武器装备/weapons-MapleStory-preview.png",
+        "size": 1092041,
+        "dims": [
+          648,
+          648
+        ]
+      }
+    },
+    "skills_magic": {
+      "MapleStorySkills": {
+        "total": 1670,
+        "dimensions": "32x32",
+        "sample": [
+          "技能图标/0001.png",
+          "技能图标/0002.png",
+          "技能图标/0003.png",
+          "技能图标/0004.png",
+          "技能图标/0005.png",
+          "技能图标/0006.png",
+          "技能图标/0007.png",
+          "技能图标/0008.png",
+          "技能图标/0009.png",
+          "技能图标/0010.png"
+        ]
+      },
+      "PreviewSheet_Skill_Icons-MapleStory-preview.png": {
+        "path": "Skill_Icons_技能图标/Skill_Icons-MapleStory-preview.png",
+        "size": 2717443,
+        "dims": [
+          984,
+          984
+        ]
+      },
+      "PreviewSheet_Skill_Icons-MapleStory-preview_1.png": {
+        "path": "Skill_Icons_技能图标/Skill_Icons-MapleStory-preview_1.png",
+        "size": 1539045,
+        "dims": [
+          512,
+          3712
+        ]
+      }
+    },
+    "audio": {
+      "direct_repo_audio_files": 0,
+      "archive_audio_files": 0,
+      "recommended_external_source": {
+        "source": "Sonniss GDC Archive",
+        "url": "https://gdc.sonniss.com/",
+        "size": "7.4 GB",
+        "license": "Royalty-free commercial & indie use, no attribution required"
+      },
+      "neon_rift_existing_audio_pipeline": {
+        "engine": "Web Audio API Procedural Synthesizer",
+        "location": "assets/index-BoreHQCk.js (lines 4773-4867)",
+        "sfx_types": [
+          "jump",
+          "land",
+          "dash",
+          "slash",
+          "hit",
+          "shoot",
+          "hurt",
+          "die",
+          "levelup",
+          "pickup",
+          "gameover",
+          "victory",
+          "rift"
+        ],
+        "music_generators": [
+          "menu",
+          "city",
+          "reactor",
+          "tower",
+          "boss"
+        ],
+        "integration_recommendation": "Extend procedural SFX generator with custom SRPG tactical chords/swords/magic spells + add audio asset loader for optional .wav/.mp3/.ogg file drops"
+      }
+    }
+  }
+}
