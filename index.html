@@ -1,49 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#07040f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NEON RIFT">
-<title>NEON RIFT &mdash; Survive the chaos. Find the rift. Escape.</title>
-  <script type="module" crossorigin src="./assets/index-BoreHQCk.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/operative.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/martial-arts.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/mastery.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/guard.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/fighters.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/anatomy.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/pixel-vfx.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/skeleton.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/act-poses.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/katana-combat.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/dojo.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/bosses.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/pvp-arena.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/pixelsrpg-world.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/pixelsrpg-combat.js?v=20261118v3"></script>
-  <script type="module" crossorigin src="./assets/pixelsrpg-ui-audio.js?v=20261118v3"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CcDoT_f2.css?v=20261118v3">
-</head>
-<body>
-  <div id="frame">
-    <canvas id="game" width="480" height="270"></canvas>
-    <div id="boot">
-      <div id="boot-title">NEON RIFT</div>
-      <div id="boot-bar"><i></i></div>
-      <div id="boot-msg">forging neon&hellip;</div>
-      <!-- the notice has to be readable before the canvas can flash anything -->
-      <div id="boot-warn"><b>Photosensitivity warning</b> &mdash; this game contains flashing
-        lights, lightning and rapid colour changes. A reduced-flashes mode is offered on the
-        next screen and in Settings.</div>
-    </div>
-  </div>
-  <div id="hint">A&nbsp;D&nbsp;move &nbsp;&middot;&nbsp; W&nbsp;jump &nbsp;&middot;&nbsp; S&nbsp;dodge &nbsp;&middot;&nbsp; J&nbsp;attack &nbsp;&middot;&nbsp; K&nbsp;shoot &nbsp;&middot;&nbsp; L&nbsp;special &nbsp;&middot;&nbsp; Q/Tab&nbsp;swap &nbsp;&middot;&nbsp; N&nbsp;crypt&nbsp;dungeon &nbsp;&middot;&nbsp; M&nbsp;town&nbsp;hub &nbsp;&middot;&nbsp; P&nbsp;pause</div>
-  <!-- phones only: the 16:9 picture is tiny in portrait, so ask once and fade away -->
-  <div id="rotate">Rotate to landscape &mdash; then tap&nbsp;<b>[ ]</b>&nbsp;for fullscreen</div>
-
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neon Rift 3D — Cyber-Ronin Katana Action</title>
+    <meta
+      name="description"
+      content="High-octane 3D cyberpunk katana action game powered by custom GLB 3D characters, mechs, drones, bosses, and interactive arena hazards."
+    />
+    <meta property="og:title" content="Neon Rift 3D — Cyber-Ronin Katana Action" />
+    <meta
+      property="og:description"
+      content="High-octane 3D cyberpunk katana action game powered by custom GLB 3D characters, mechs, drones, bosses, and interactive arena hazards."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body data-state="title">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
