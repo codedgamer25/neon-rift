@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/arena_builder.gd" id="2_arena"]
+[ext_resource type="Script" path="res://scripts/combat_vfx.gd" id="3_vfx"]
+[ext_resource type="Script" path="res://scripts/cyber_ui.gd" id="4_ui"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Arena" type="Node3D" parent="."]
+script = ExtResource("2_arena")
+
+[node name="CombatVfx" type="Node3D" parent="."]
+script = ExtResource("3_vfx")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.906308, 0.422618, 0, -0.422618, 0.906308, 0, 5.5, 16)
+fov = 62.0
+
+[node name="CyberUI" type="CanvasLayer" parent="."]
+script = ExtResource("4_ui")

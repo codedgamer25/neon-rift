@@ -336,6 +336,32 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
                     : `DEPLOY TO ${activeSector.name}`}
             </button>
           )}
+
+          {/* Godot 4 WebAssembly Launch + Standalone Windows Desktop .EXE Download Bar */}
+          <div className="flex flex-col gap-1.5 pt-0.5">
+            <a
+              href="/godot/index.html"
+              className="cyber-cut-sm flex items-center justify-center gap-2 border border-purple-400/80 bg-[#1a0d2e]/95 px-3 py-2 text-center font-mono-tech text-[11px] font-bold tracking-[0.16em] text-purple-200 uppercase transition-colors hover:border-purple-300 hover:bg-[#2a1448] hover:text-white"
+            >
+              <span>▶ LAUNCH GODOT 4 ENGINE (WEB / VERCEL)</span>
+            </a>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href="https://github.com/codedgamer25/neon-rift/releases/download/v2.1.0/NeonRift3D.exe"
+                download="NeonRift3D.exe"
+                className="cyber-cut-sm flex items-center justify-center gap-1.5 border border-emerald-400/75 bg-[#092222]/95 px-3 py-1.5 text-center font-mono-tech text-[10px] font-bold tracking-[0.13em] text-emerald-200 uppercase transition-colors hover:border-emerald-300 hover:bg-[#0f3535] hover:text-white"
+              >
+                <span>⬇ WINDOWS .EXE (112 MB)</span>
+              </a>
+              <a
+                href="https://github.com/codedgamer25/neon-rift/releases/download/v2.1.0/NeonRift3D-Windows.zip"
+                download="NeonRift3D-Windows.zip"
+                className="cyber-cut-sm flex items-center justify-center gap-1.5 border border-slate-600/85 bg-[#0b1020]/95 px-3 py-1.5 text-center font-mono-tech text-[10px] font-bold tracking-[0.13em] text-slate-200 uppercase transition-colors hover:border-cyan-300 hover:text-white"
+              >
+                <span>⬇ .ZIP ARCHIVE (60 MB)</span>
+              </a>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -21,7 +21,11 @@ export interface BuiltArena {
 function createFloorTextures(
   sector: SectorConfig,
   maxAnisotropy: number,
-): { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
+): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
   const size = 512;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
@@ -32,6 +36,11 @@ function createFloorTextures(
   bumpCanvas.width = size;
   bumpCanvas.height = size;
   const bctx = bumpCanvas.getContext('2d')!;
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rctx = roughCanvas.getContext('2d')!;
 
   // Base dark matte asphalt/stone martial arena deck tone
   const baseFill =
@@ -47,6 +56,24 @@ function createFloorTextures(
 
   bctx.fillStyle = '#808080';
   bctx.fillRect(0, 0, size, size);
+
+  rctx.fillStyle = '#a8a8a8';
+  rctx.fillRect(0, 0, size, size);
+
+  // Rain-slick cyber specular puddles (low roughness dark patches)
+  for (let p = 0; p < 14; p++) {
+    const px = ((p * 137 + 41) % (size - 80)) + 40;
+    const py = ((p * 251 + 73) % (size - 80)) + 40;
+    const pr = 28 + (p % 4) * 18;
+    const grad = rctx.createRadialGradient(px, py, pr * 0.15, px, py, pr);
+    grad.addColorStop(0, '#202020');
+    grad.addColorStop(0.65, '#464646');
+    grad.addColorStop(1, 'rgba(168,168,168,0)');
+    rctx.fillStyle = grad;
+    rctx.beginPath();
+    rctx.arc(px, py, pr, 0, Math.PI * 2);
+    rctx.fill();
+  }
 
   // Subtle matte stone micro-grain
   for (let i = 0; i < 1800; i++) {
@@ -65,6 +92,8 @@ function createFloorTextures(
   ctx.lineWidth = 4;
   bctx.strokeStyle = '#383838';
   bctx.lineWidth = 4;
+  rctx.strokeStyle = '#d8d8d8';
+  rctx.lineWidth = 4;
 
   for (let i = 0; i <= 4; i++) {
     const p = i * step;
@@ -81,10 +110,17 @@ function createFloorTextures(
     bctx.moveTo(0, p);
     bctx.lineTo(size, p);
     bctx.stroke();
+
+    rctx.beginPath();
+    rctx.moveTo(p, 0);
+    rctx.lineTo(p, size);
+    rctx.moveTo(0, p);
+    rctx.lineTo(size, p);
+    rctx.stroke();
   }
 
   // Subtle geometric hairline guides
-  ctx.strokeStyle = 'rgba(226, 232, 240, 0.08)';
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.09)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(6, 6, size - 12, size - 12);
 
@@ -101,7 +137,13 @@ function createFloorTextures(
   bumpMap.repeat.set(8, 8);
   bumpMap.anisotropy = maxAnisotropy;
 
-  return { map, bumpMap };
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(8, 8);
+  roughnessMap.anisotropy = maxAnisotropy;
+
+  return { map, bumpMap, roughnessMap };
 }
 
 export function buildSectorArena(
@@ -120,8 +162,8 @@ export function buildSectorArena(
   const secondaryColor = new THREE.Color(sector.secondaryHex);
 
   // 1. Primary octagonal elevated combat deck (sits at y = 0)
-  const { map, bumpMap } = createFloorTextures(sector, maxAnisotropy);
-  disposables.push(map, bumpMap);
+  const { map, bumpMap, roughnessMap } = createFloorTextures(sector, maxAnisotropy);
+  disposables.push(map, bumpMap, roughnessMap);
 
   const deckGeo = new THREE.CylinderGeometry(R + 1.4, R + 2.6, 2.2, 16);
   const deckMat = new THREE.MeshStandardMaterial({
@@ -129,8 +171,9 @@ export function buildSectorArena(
     map,
     bumpMap,
     bumpScale: 0.06,
-    roughness: 0.62,
-    metalness: 0.34,
+    roughnessMap,
+    roughness: 0.78,
+    metalness: 0.42,
   });
   disposables.push(deckGeo, deckMat);
 
@@ -139,12 +182,12 @@ export function buildSectorArena(
   deckMesh.receiveShadow = true;
   group.add(deckMesh);
 
-  // Clean painted perimeter ring marking the arena wall-bounce boundary
-  const rimGeo = new THREE.RingGeometry(R - 1.0, R - 0.72, 64);
+  // Crisp sector-tinted perimeter ring marking the arena wall-bounce boundary
+  const rimGeo = new THREE.RingGeometry(R - 1.02, R - 0.72, 64);
   const rimMat = new THREE.MeshBasicMaterial({
-    color: 0x64748b,
+    color: accentColor,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.52,
     side: THREE.DoubleSide,
   });
   disposables.push(rimGeo, rimMat);

@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { buildSectorArena, type BuiltArena } from './arenaBuilder';
 import { gameAudio } from './audio';
 import {
@@ -394,6 +398,8 @@ export class NeonRiftEngine {
   private readonly callbacks: EngineCallbacks;
   private readonly isSoftwareGl: boolean;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly composer: EffectComposer | null = null;
+  private readonly bloomPass: UnrealBloomPass | null = null;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly keyLight: THREE.DirectionalLight;
@@ -686,18 +692,31 @@ export class NeonRiftEngine {
     this.camera = new THREE.PerspectiveCamera(48, width / height, 0.25, 220);
     this.camera.position.copy(this.camPos);
 
+    if (!this.isSoftwareGl) {
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(width, height),
+        0.42,
+        0.35,
+        0.82,
+      );
+      this.composer.addPass(this.bloomPass);
+      this.composer.addPass(new OutputPass());
+    }
+
     // 3. Warm/Cool 3-Point Studio Lighting Rig calibrated for ZZZ NPR cel-shading contrast
     this.hemiLight = new THREE.HemisphereLight(
       initSector.hemiSkyHex,
       initSector.hemiGroundHex,
-      1.0,
+      1.05,
     );
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(initSector.keyLightHex, 2.15);
+    this.keyLight = new THREE.DirectionalLight(initSector.keyLightHex, 2.25);
     this.keyLight.position.set(16, 28, 18);
     this.keyLight.castShadow = !this.isSoftwareGl;
-    this.keyLight.shadow.mapSize.set(1024, 1024);
+    this.keyLight.shadow.mapSize.set(2048, 2048);
     this.keyLight.shadow.camera.near = 2;
     this.keyLight.shadow.camera.far = 90;
     this.keyLight.shadow.camera.left = -28;
@@ -1876,6 +1895,12 @@ export class NeonRiftEngine {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    if (this.composer) {
+      this.composer.setSize(width, height);
+    }
+    if (this.bloomPass) {
+      this.bloomPass.resolution.set(width, height);
+    }
   }
 
   /**
@@ -3883,7 +3908,11 @@ export class NeonRiftEngine {
       this.updateGameplay(dt);
     }
 
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     this.scheduleNextFrame();
   }
 
@@ -8858,6 +8887,7 @@ export class NeonRiftEngine {
       w.mesh.geometry.dispose();
       w.mat.dispose();
     }
+    this.composer?.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode) {
       this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);

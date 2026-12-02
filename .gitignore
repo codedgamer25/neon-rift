@@ -4,3 +4,7 @@ node_modules/
 .vercel/
 scratch/
 *.log
+godot/.godot/
+builds/
+public/downloads/
+dist/
