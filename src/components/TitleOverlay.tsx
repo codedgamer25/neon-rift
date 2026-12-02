@@ -346,7 +346,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
               <span>▶ PLAY GODOT 4 (WEB)</span>
             </a>
             <a
-              href="/downloads/NeonRift3D-Windows.zip"
+              href="https://github.com/codedgamer25/neon-rift/raw/main/public/downloads/NeonRift3D-Windows.zip"
               download="NeonRift3D-Windows.zip"
               className="cyber-cut-sm flex items-center justify-center gap-1.5 border border-emerald-400/80 bg-[#092222]/95 px-2.5 py-2 text-center font-mono-tech text-[10px] font-bold tracking-[0.13em] text-emerald-200 uppercase transition-colors hover:border-emerald-300 hover:bg-[#0f3535] hover:text-white"
             >

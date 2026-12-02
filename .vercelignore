@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.vercel/
 godot/
 builds/
 assets/
@@ -7,4 +8,5 @@ test_*.mjs
 stress_*.mjs
 test_server.js
 server.js
-public/downloads/NeonRift3D.exe
+public/downloads/
+public/assets/models/vrm/
