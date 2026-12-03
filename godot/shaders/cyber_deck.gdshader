@@ -6,6 +6,7 @@ uniform vec3 seam_color : source_color = vec3(0.02, 0.025, 0.04);
 uniform vec3 accent_color : source_color = vec3(0.13, 0.90, 1.0);
 uniform vec3 secondary_color : source_color = vec3(1.0, 0.24, 0.70);
 uniform float arena_radius = 15.0;
+uniform bool mobile_fast = false;
 
 varying vec3 v_world_pos;
 
@@ -47,20 +48,25 @@ void vertex() {
 }
 
 void fragment() {
-	// Only pattern top deck face
 	float top_mask = smoothstep(0.6, 0.95, NORMAL.y);
 	vec2 wp = v_world_pos.xz;
 	float r = length(wp);
 
-	// Architectural 2.5m slate plates + micro hex inlay
+	// Architectural 2.5m slate plates
 	vec2 plate_uv = fract(wp * 0.4);
 	float plate_seam = smoothstep(0.035, 0.01, min(min(plate_uv.x, 1.0 - plate_uv.x), min(plate_uv.y, 1.0 - plate_uv.y)));
 
-	vec4 hc = hex_coords(wp * 0.85);
-	float hex_line = smoothstep(0.045, 0.015, hc.z);
+	float hex_line = 0.0;
+	float hex_rand = 0.5;
+	float puddle_n = value_noise(wp * 0.32);
 
-	// Rain-slick cyber puddles via multi-octave noise
-	float puddle_n = value_noise(wp * 0.32) * 0.65 + value_noise(wp * 0.85) * 0.35;
+	if (!mobile_fast) {
+		vec4 hc = hex_coords(wp * 0.85);
+		hex_line = smoothstep(0.045, 0.015, hc.z);
+		hex_rand = hc.w;
+		puddle_n = puddle_n * 0.65 + value_noise(wp * 0.85) * 0.35;
+	}
+
 	float puddle = smoothstep(0.56, 0.72, puddle_n) * top_mask;
 
 	// Sparring inner circle & wall-bounce perimeter ring
@@ -68,11 +74,10 @@ void fragment() {
 	float outer_ring = smoothstep(0.16, 0.03, abs(r - (arena_radius - 0.95))) * top_mask;
 	float pulse = 0.78 + 0.22 * sin(TIME * 2.4 - r * 0.6);
 
-	// Subtle neon circuit trace on select hexes near perimeter
 	float rim_zone = smoothstep(arena_radius * 0.45, arena_radius * 0.95, r) * step(r, arena_radius - 0.6);
-	float neon_vein = hex_line * rim_zone * step(0.76, hc.w) * 0.55;
+	float neon_vein = mobile_fast ? (plate_seam * rim_zone * 0.35) : (hex_line * rim_zone * step(0.76, hex_rand) * 0.55);
 
-	vec3 col = mix(base_color, base_color * 1.18, hc.w * 0.35);
+	vec3 col = mix(base_color, base_color * 1.18, hex_rand * 0.35);
 	col = mix(col, seam_color, max(plate_seam * 0.85, hex_line * 0.35) * top_mask);
 	col = mix(col, col * 0.58, puddle * 0.65);
 

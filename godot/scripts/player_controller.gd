@@ -17,6 +17,7 @@ var vfx: Node3D
 var locked_target: Node3D = null
 var arena_radius: float = 15.0
 var gameplay_active: bool = false
+var touch_move_vec: Vector2 = Vector2.ZERO
 
 var operative_id: String = "raikiri"
 var op_accent: Color = Color(0.76, 0.33, 1.0)
@@ -81,6 +82,12 @@ func _ready() -> void:
 	col.shape = cap
 	col.position.y = 0.91
 	add_child(col)
+
+	if GraphicsSettings.is_mobile:
+		for act in ["attack_light", "attack_heavy", "lock_target"]:
+			for ev in InputMap.action_get_events(act):
+				if ev is InputEventMouseButton:
+					InputMap.action_erase_event(act, ev)
 
 	var rig_script := preload("res://scripts/actor_rig.gd")
 	rig = rig_script.new()
@@ -662,8 +669,8 @@ func register_hit_success(did_wall_bounce: bool, points: int) -> void:
 
 
 func _get_move_vector() -> Vector3:
-	var x := Input.get_axis("move_left", "move_right")
-	var z := Input.get_axis("move_forward", "move_back")
+	var x := Input.get_axis("move_left", "move_right") + touch_move_vec.x
+	var z := Input.get_axis("move_forward", "move_back") + touch_move_vec.y
 	var v := Vector3(x, 0.0, z)
 	return v.normalized() if v.length_squared() > 1.0 else v
 

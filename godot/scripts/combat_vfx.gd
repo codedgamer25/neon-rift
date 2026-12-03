@@ -117,7 +117,8 @@ func sample_blade_trail(channel_key: String, hilt: Vector3, tip: Vector3, active
 	if active:
 		var inner_hilt := hilt.lerp(tip, 0.18)
 		samples.push_front({"h": inner_hilt, "t": tip, "age": 0.0, "col": color})
-		if samples.size() > MAX_TRAIL_SAMPLES:
+		var max_s := mini(MAX_TRAIL_SAMPLES, GraphicsSettings.trail_samples())
+		while samples.size() > max_s:
 			samples.pop_back()
 
 	var im: ImmediateMesh = ch["mesh"]
@@ -179,18 +180,26 @@ func emit_barrel_explosion(pos: Vector3) -> void:
 	_spawn_cross_flash(pos + Vector3(0, 0.9, 0), Color(1.0, 0.55, 0.15), 2.2, 0.22)
 
 
+var _active_bursts: int = 0
+
+
 func emit_dust(pos: Vector3, count: int = 6) -> void:
+	if _active_bursts >= GraphicsSettings.max_active_vfx():
+		return
+	_active_bursts += 1
 	var p := GPUParticles3D.new()
 	p.position = pos + Vector3(0, 0.08, 0)
 	p.amount = maxi(3, int(count * GraphicsSettings.particle_mul()))
 	p.lifetime = 0.36
 	p.one_shot = true
 	p.explosiveness = 0.95
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.process_material = _dust_mat
 	p.draw_pass_1 = _dust_mesh
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(0.55).timeout.connect(func():
+		_active_bursts = maxi(0, _active_bursts - 1)
 		if is_instance_valid(p):
 			p.queue_free()
 	)
@@ -283,17 +292,22 @@ func spawn_dropped_weapon(pos: Vector3, impulse: Vector3, weapon_scene: PackedSc
 
 
 func _spawn_sparks(pos: Vector3, color: Color, count: int) -> void:
+	if _active_bursts >= GraphicsSettings.max_active_vfx():
+		return
+	_active_bursts += 1
 	var p := GPUParticles3D.new()
 	p.position = pos
 	p.amount = maxi(4, int(count * GraphicsSettings.particle_mul()))
 	p.lifetime = 0.25
 	p.one_shot = true
 	p.explosiveness = 1.0
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.process_material = _get_tinted_spark_mat(color)
 	p.draw_pass_1 = _spark_mesh
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(0.42).timeout.connect(func():
+		_active_bursts = maxi(0, _active_bursts - 1)
 		if is_instance_valid(p):
 			p.queue_free()
 	)

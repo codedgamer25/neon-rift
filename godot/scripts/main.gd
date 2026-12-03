@@ -6,6 +6,7 @@ extends Node3D
 @onready var ui: CanvasLayer = $CyberUI
 
 var player: CharacterBody3D
+var mobile_controls: CanvasLayer
 var enemies: Array[Node3D] = []
 var _projectiles: Array[Dictionary] = []
 var _dropped_weapons: Array[RigidBody3D] = []
@@ -44,6 +45,10 @@ func _ready() -> void:
 	player.weapon_disarmed.connect(_on_player_weapon_disarmed)
 	player.died.connect(_on_player_died)
 
+	var mc_script := preload("res://scripts/mobile_controls.gd")
+	mobile_controls = mc_script.new()
+	add_child(mobile_controls)
+
 	arena_node.process_mode = Node.PROCESS_MODE_PAUSABLE
 	vfx_node.process_mode = Node.PROCESS_MODE_PAUSABLE
 
@@ -65,6 +70,8 @@ func enter_title_showcase() -> void:
 	get_tree().paused = false
 	HitstopManager.reset()
 	game_state = "title"
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_active(false)
 	_clear_combat_entities()
 	arena_node.build_arena(current_sector)
 	var cfg: Dictionary = CombatData.sectors[current_sector]
@@ -93,6 +100,8 @@ func start_sector(sector_id: String = "") -> void:
 	player.reset_for_sector(float(cfg["arena_radius"]), Vector3(0.0, 0.1, 7.2))
 
 	ui.set_screen_mode("playing")
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_active(true)
 	_spawn_wave(0)
 	ui.show_announcement("%s · ENGAGE!" % str(cfg["name"]), 2.2)
 
@@ -177,6 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _pause_game() -> void:
 	game_state = "paused"
 	HitstopManager.reset()
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_active(false)
 	get_tree().paused = true
 	ui.show_pause_modal()
 
@@ -185,6 +196,8 @@ func _resume_game() -> void:
 	get_tree().paused = false
 	game_state = "playing"
 	ui.set_screen_mode("playing")
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_active(true)
 
 
 func _cycle_hard_lock() -> void:
@@ -221,6 +234,9 @@ func _resolve_active_target() -> Node3D:
 func _physics_process(delta: float) -> void:
 	if game_state != "playing" or get_tree().paused:
 		return
+
+	if mobile_controls != null:
+		player.touch_move_vec = mobile_controls.move_vector
 
 	elapsed_sec += delta
 	_clash_cooldown = maxf(0.0, _clash_cooldown - delta)
@@ -474,6 +490,8 @@ func _on_player_died() -> void:
 func _finish_run(victory: bool) -> void:
 	game_state = "gameover"
 	HitstopManager.reset()
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_active(false)
 	player.gameplay_active = false
 	FoleyAudio.play_bank("parry" if victory else "wall_bounce", -1.5, 0.9, 1.0)
 

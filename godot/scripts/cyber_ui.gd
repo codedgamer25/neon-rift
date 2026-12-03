@@ -489,10 +489,14 @@ func _build_hud() -> void:
 	sector_tag_lbl.add_theme_color_override("font_color", Color(0.68, 0.78, 0.90))
 	tr_box.add_child(sector_tag_lbl)
 
-	# Bottom-Left Combo Readout
+	# Bottom-Left Combo Readout (shifts to mid-left on mobile above virtual joystick)
 	combo_panel = PanelContainer.new()
-	combo_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	combo_panel.position = Vector2(22, -96)
+	if GraphicsSettings.touch_controls_enabled:
+		combo_panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+		combo_panel.position = Vector2(22, -65)
+	else:
+		combo_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		combo_panel.position = Vector2(22, -96)
 	combo_panel.visible = false
 	combo_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.04, 0.06, 0.13, 0.88), Color(0.15, 0.92, 1.0, 0.65), 1))
 	hud_root.add_child(combo_panel)
@@ -519,6 +523,8 @@ func _build_hud() -> void:
 	br_hint.text = "WASD Move · Space Jump · Shift Dash-Cancel · E Slip · L Parry · J Combo · K Heavy/Slam · R Launch · 1/2/3/Q Specials · Tab Lock · Y AI"
 	br_hint.add_theme_font_size_override("font_size", 11)
 	br_hint.add_theme_color_override("font_color", Color(0.64, 0.72, 0.84, 0.88))
+	br_hint.visible = not GraphicsSettings.touch_controls_enabled
+	GraphicsSettings.touch_override_changed.connect(func(e): br_hint.visible = not e)
 	hud_root.add_child(br_hint)
 
 
@@ -572,7 +578,7 @@ func _build_modal() -> void:
 	modal_stats_lbl.add_theme_color_override("font_color", Color(0.84, 0.90, 0.98))
 	v.add_child(modal_stats_lbl)
 
-	modal_resume_btn = _make_btn("RESUME COMBAT [ESC]", Color(0.15, 0.92, 1.0))
+	modal_resume_btn = _make_btn("RESUME COMBAT", Color(0.15, 0.92, 1.0))
 	modal_resume_btn.custom_minimum_size = Vector2(0, 40)
 	modal_resume_btn.pressed.connect(func(): resume_requested.emit())
 	v.add_child(modal_resume_btn)
@@ -586,6 +592,12 @@ func _build_modal() -> void:
 	)
 	v.add_child(modal_next_btn)
 
+	var modal_gfx_btn := _make_btn("GRAPHICS: " + GraphicsSettings.preset_label(), Color(0.45, 1.0, 0.70))
+	modal_gfx_btn.custom_minimum_size = Vector2(0, 38)
+	modal_gfx_btn.pressed.connect(func(): GraphicsSettings.cycle_preset())
+	GraphicsSettings.preset_changed.connect(func(_p): modal_gfx_btn.text = "GRAPHICS: " + GraphicsSettings.preset_label())
+	v.add_child(modal_gfx_btn)
+
 	modal_restart_btn = _make_btn("REMATCH / RESTART", Color(0.15, 0.90, 1.0))
 	modal_restart_btn.custom_minimum_size = Vector2(0, 40)
 	modal_restart_btn.pressed.connect(func(): restart_requested.emit())
@@ -596,7 +608,7 @@ func _build_modal() -> void:
 	title_btn.pressed.connect(func(): return_title_requested.emit())
 	v.add_child(title_btn)
 
-	var q_btn := _make_btn("QUIT TO DESKTOP", Color(1.0, 0.35, 0.45))
+	var q_btn := _make_btn("QUIT GAME", Color(1.0, 0.35, 0.45))
 	q_btn.custom_minimum_size = Vector2(0, 38)
 	q_btn.pressed.connect(func(): quit_requested.emit())
 	v.add_child(q_btn)

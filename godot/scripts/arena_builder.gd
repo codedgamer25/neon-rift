@@ -15,31 +15,42 @@ var _env: Environment
 var _key_light: DirectionalLight3D
 var _omni_lights: Array[OmniLight3D] = []
 var _embers: GPUParticles3D
+var _deck_smat: ShaderMaterial
 
 
 func _ready() -> void:
 	add_to_group("graphics_listeners")
 
 
-## Re-applies GraphicsSettings (SSR / SSAO / fog / shadows / particles) to the
-## live arena without rebuilding it. Called on build and whenever F3 is pressed.
+## Re-applies GraphicsSettings (SSR / SSAO / fog / shadows / shader / lights / particles)
+## to the live arena without rebuilding it. Called on build and whenever F3 is pressed.
 func apply_graphics_settings() -> void:
 	if _env != null:
 		_env.ssr_enabled = GraphicsSettings.use_ssr()
 		_env.ssr_max_steps = maxi(8, GraphicsSettings.ssr_steps())
 		_env.ssao_enabled = GraphicsSettings.use_ssao()
 		_env.volumetric_fog_enabled = GraphicsSettings.use_volumetric_fog()
-		# Cheap distance fog keeps the atmosphere when volumetrics are off.
 		_env.fog_enabled = not GraphicsSettings.use_volumetric_fog()
 		_env.glow_enabled = GraphicsSettings.use_glow()
-	RenderingServer.environment_set_ssao_quality(
-		RenderingServer.ENV_SSAO_QUALITY_LOW if GraphicsSettings.ssao_quality_low() else RenderingServer.ENV_SSAO_QUALITY_HIGH,
-		true, 0.5, 2, 50.0, 300.0)
+		var fast_glow := GraphicsSettings.glow_levels_fast()
+		_env.set_glow_level(0, true)
+		_env.set_glow_level(1, true)
+		_env.set_glow_level(2, not fast_glow)
+		_env.set_glow_level(4, not fast_glow)
+		_env.glow_bloom = 0.12 if fast_glow else 0.20
+	if not GraphicsSettings.is_mobile:
+		RenderingServer.environment_set_ssao_quality(
+			RenderingServer.ENV_SSAO_QUALITY_LOW if GraphicsSettings.ssao_quality_low() else RenderingServer.ENV_SSAO_QUALITY_HIGH,
+			true, 0.5, 2, 50.0, 300.0)
+	if _deck_smat != null:
+		_deck_smat.set_shader_parameter("mobile_fast", GraphicsSettings.use_fast_deck_shader())
 	if _key_light != null:
 		_key_light.directional_shadow_max_distance = GraphicsSettings.shadow_distance()
-		_key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if GraphicsSettings.preset <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		_key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if (GraphicsSettings.is_mobile or GraphicsSettings.preset <= 1) else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var show_omnis := GraphicsSettings.use_omni_lights()
 	for o in _omni_lights:
 		if is_instance_valid(o):
+			o.visible = show_omnis
 			o.shadow_enabled = GraphicsSettings.omni_shadows()
 	if is_instance_valid(_embers):
 		_embers.amount = maxi(8, int(64.0 * GraphicsSettings.particle_mul()))
@@ -158,6 +169,8 @@ func build_arena(sector_id: String) -> void:
 	deck_smat.set_shader_parameter("accent_color", accent)
 	deck_smat.set_shader_parameter("secondary_color", secondary)
 	deck_smat.set_shader_parameter("arena_radius", radius)
+	deck_smat.set_shader_parameter("mobile_fast", GraphicsSettings.use_fast_deck_shader())
+	_deck_smat = deck_smat
 	deck_mi.mesh = cyl_mesh
 	deck_mi.material_override = deck_smat
 	deck_mi.position.y = -1.2
@@ -300,7 +313,7 @@ func build_arena(sector_id: String) -> void:
 
 
 func _build_skyline(radius: float, accent: Color, secondary: Color) -> void:
-	var count := 36
+	var count := GraphicsSettings.skyline_count()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
