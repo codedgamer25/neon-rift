@@ -11,6 +11,38 @@ extends Node3D
 var barrels: Array[Dictionary] = []
 var _floating_props: Array[Dictionary] = []
 var _time: float = 0.0
+var _env: Environment
+var _key_light: DirectionalLight3D
+var _omni_lights: Array[OmniLight3D] = []
+var _embers: GPUParticles3D
+
+
+func _ready() -> void:
+	add_to_group("graphics_listeners")
+
+
+## Re-applies GraphicsSettings (SSR / SSAO / fog / shadows / particles) to the
+## live arena without rebuilding it. Called on build and whenever F3 is pressed.
+func apply_graphics_settings() -> void:
+	if _env != null:
+		_env.ssr_enabled = GraphicsSettings.use_ssr()
+		_env.ssr_max_steps = maxi(8, GraphicsSettings.ssr_steps())
+		_env.ssao_enabled = GraphicsSettings.use_ssao()
+		_env.volumetric_fog_enabled = GraphicsSettings.use_volumetric_fog()
+		# Cheap distance fog keeps the atmosphere when volumetrics are off.
+		_env.fog_enabled = not GraphicsSettings.use_volumetric_fog()
+		_env.glow_enabled = GraphicsSettings.use_glow()
+	RenderingServer.environment_set_ssao_quality(
+		RenderingServer.ENV_SSAO_QUALITY_LOW if GraphicsSettings.ssao_quality_low() else RenderingServer.ENV_SSAO_QUALITY_HIGH,
+		true, 0.5, 2, 50.0, 300.0)
+	if _key_light != null:
+		_key_light.directional_shadow_max_distance = GraphicsSettings.shadow_distance()
+		_key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if GraphicsSettings.preset <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	for o in _omni_lights:
+		if is_instance_valid(o):
+			o.shadow_enabled = GraphicsSettings.omni_shadows()
+	if is_instance_valid(_embers):
+		_embers.amount = maxi(8, int(64.0 * GraphicsSettings.particle_mul()))
 
 
 func build_arena(sector_id: String) -> void:
@@ -18,6 +50,7 @@ func build_arena(sector_id: String) -> void:
 		c.queue_free()
 	barrels.clear()
 	_floating_props.clear()
+	_omni_lights.clear()
 
 	var cfg: Dictionary = CombatData.sectors.get(sector_id, CombatData.sectors["neon_city"])
 	var radius: float = float(cfg["arena_radius"])
@@ -77,6 +110,11 @@ func build_arena(sector_id: String) -> void:
 	env.adjustment_contrast = 1.08
 	env.adjustment_saturation = 1.14
 
+	env.fog_light_color = sky_horizon.lightened(0.1)
+	env.fog_density = 0.006
+	env.fog_sky_affect = 0.0
+	_env = env
+
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -89,6 +127,7 @@ func build_arena(sector_id: String) -> void:
 	key_light.shadow_enabled = true
 	key_light.directional_shadow_max_distance = 55.0
 	add_child(key_light)
+	_key_light = key_light
 
 	var rim_light := DirectionalLight3D.new()
 	rim_light.rotation_degrees = Vector3(-24.0, 148.0, 0.0)
@@ -188,6 +227,7 @@ func build_arena(sector_id: String) -> void:
 			omni.omni_range = 9.5
 			omni.position = Vector3(0.0, 2.2, 1.2)
 			p_root.add_child(omni)
+			_omni_lights.append(omni)
 
 		add_child(p_root)
 
@@ -202,6 +242,7 @@ func build_arena(sector_id: String) -> void:
 			center_hex.scale = Vector3(3.4, 0.16, 3.4)
 			center_hex.position = Vector3(0, 0.01, 0)
 			add_child(center_hex)
+			_override_materials(center_hex, _make_hex_material(accent, 0.55))
 
 			var float_coords := [
 				Vector3(-radius - 11.0, 2.2, -16.0),
@@ -213,6 +254,7 @@ func build_arena(sector_id: String) -> void:
 				fh.scale = Vector3(4.2, 0.35, 4.2)
 				fh.position = float_coords[idx]
 				add_child(fh)
+				_override_materials(fh, _make_hex_material(secondary, 1.4))
 				_floating_props.append({"node": fh, "base_y": float_coords[idx].y, "phase": float(idx) * 1.7})
 
 	# 8. Dojo Tactical Target Beacons (target.glb)
@@ -253,6 +295,8 @@ func build_arena(sector_id: String) -> void:
 
 	# 10. Ambient Drifting Cyber Embers
 	_build_ambient_embers(radius, accent)
+
+	apply_graphics_settings()
 
 
 func _build_skyline(radius: float, accent: Color, secondary: Color) -> void:
@@ -335,6 +379,7 @@ func _build_ambient_embers(radius: float, accent: Color) -> void:
 	q.material = m
 	p.draw_pass_1 = q
 	add_child(p)
+	_embers = p
 
 
 func _process(delta: float) -> void:
@@ -352,3 +397,28 @@ func _process(delta: float) -> void:
 				b["alive"] = true
 				if is_instance_valid(b["node"]):
 					b["node"].visible = true
+
+
+## Dark gunmetal hex plate with a faint neon tint (the raw GLB material is pure
+## white and blows out under ACES + bloom).
+func _make_hex_material(tint: Color, glow: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.07, 0.08, 0.12)
+	m.metallic = 0.75
+	m.roughness = 0.32
+	m.emission_enabled = true
+	m.emission = tint
+	m.emission_energy_multiplier = glow * 0.12
+	m.rim_enabled = true
+	m.rim = 0.35
+	return m
+
+
+func _override_materials(root: Node, mat: Material) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			(n as MeshInstance3D).material_override = mat
+		for c in n.get_children():
+			stack.append(c)

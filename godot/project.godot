@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.3", "Forward Plus")
 CombatData="*res://scripts/combat_data.gd"
 HitstopManager="*res://scripts/hitstop_manager.gd"
 FoleyAudio="*res://scripts/foley_audio.gd"
+GraphicsSettings="*res://scripts/graphics_settings.gd"
 
 [display]
 

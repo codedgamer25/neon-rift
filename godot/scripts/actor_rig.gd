@@ -122,22 +122,46 @@ func set_telegraph(active: bool, is_unblockable: bool = false, progress: float =
 		telegraph_mat.set_shader_parameter("progress", clampf(progress, 0.0, 1.0))
 
 
+## Accumulates the transform of `n` relative to `model_root` (works before the
+## node enters the tree, unlike global_transform).
+func _transform_to_root(n: Node) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != model_root:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+## Rescales the model so its real rendered height equals `target_height` and
+## its feet sit on y = 0. Mixamo GLBs (Soldier/Xbot) store vertices in
+## centimetres under an Armature node scaled 0.01, so node transforms MUST be
+## included or the model gets shrunk twice (the old "invisible model" bug).
 func _normalize_height(target_height: float) -> void:
-	var min_y: float = 999.0
-	var max_y: float = -999.0
+	model_root.scale = Vector3.ONE
+	model_root.position = Vector3.ZERO
+	var has_box := false
+	var bounds := AABB()
 	var stack: Array[Node] = [model_root]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		if n is MeshInstance3D and n.mesh != null:
-			var aabb: AABB = n.mesh.get_aabb()
-			min_y = minf(min_y, aabb.position.y)
-			max_y = maxf(max_y, aabb.position.y + aabb.size.y)
+			var box: AABB = _transform_to_root(n) * n.mesh.get_aabb()
+			bounds = box if not has_box else bounds.merge(box)
+			has_box = true
 		for c in n.get_children():
 			stack.append(c)
-	var raw_h: float = maxf(0.45, max_y - min_y)
-	if raw_h > 2.5 or raw_h < 1.35:
-		var s := target_height / raw_h
-		model_root.scale = Vector3.ONE * s
+	if not has_box:
+		return
+	var raw_h: float = bounds.size.y
+	if raw_h < 0.0001:
+		return
+	var s := target_height / raw_h
+	model_root.scale = Vector3.ONE * s
+	# Plant feet on the floor and centre the body over the collision capsule.
+	var center := bounds.get_center()
+	model_root.position = Vector3(-center.x * s, -bounds.position.y * s, -center.z * s)
 
 
 func _collect_nodes(root: Node) -> void:
@@ -190,6 +214,12 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 		weapon_node.scale = Vector3.ONE * 0.88
 		blade_len = 1.35
 
+	# Size the weapon so its longest dimension matches the intended blade length
+	# (source GLBs come in at arbitrary scales, e.g. mistsplitter is ~0.8 m).
+	var w_len := _measure_longest_extent(weapon_node)
+	if w_len > 0.0001:
+		weapon_node.scale = Vector3.ONE * (blade_len * 1.08 / w_len)
+
 	weapon_pivot.add_child(weapon_node)
 	weapon_pivot.add_child(blade_hilt_marker)
 	weapon_pivot.add_child(blade_tip_marker)
@@ -202,6 +232,13 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 		skeleton.add_child(attach)
 		weapon_attach = attach
 		attach.add_child(weapon_pivot)
+		# Mixamo armatures carry a 0.01 scale (cm units) that the bone attachment
+		# inherits; cancel it so weapons keep their real-world metre size.
+		var bone_xf: Transform3D = model_root.transform * _transform_to_root(skeleton) * skeleton.get_bone_global_rest(_bone_indices["r_hand"])
+		var chain_scale: float = bone_xf.basis.get_scale().x
+		if chain_scale > 0.00001:
+			weapon_pivot.scale = Vector3.ONE / chain_scale
+		_fix_weapon_world_scale.call_deferred()
 	else:
 		weapon_attach = Node3D.new()
 		weapon_attach.position = Vector3(0.42, 1.08, 0.38)
@@ -223,6 +260,41 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 				n.set_surface_override_material(0, dup)
 		for c in n.get_children():
 			stack.append(c)
+
+
+## Longest AABB axis of all meshes under `root`, in root's local space
+## (ignores root's own transform).
+func _measure_longest_extent(root: Node) -> float:
+	var has_box := false
+	var bounds := AABB()
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and n.mesh != null:
+			var xf := Transform3D.IDENTITY
+			var cur: Node = n
+			while cur != null and cur != root:
+				if cur is Node3D:
+					xf = (cur as Node3D).transform * xf
+				cur = cur.get_parent()
+			var box: AABB = xf * n.mesh.get_aabb()
+			bounds = box if not has_box else bounds.merge(box)
+			has_box = true
+		for c in n.get_children():
+			stack.append(c)
+	if not has_box:
+		return 0.0
+	return maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+
+
+## Once the skeleton has posed, force the weapon pivot to world scale 1 so the
+## blade is real-size regardless of any bone/armature scale in the GLB.
+func _fix_weapon_world_scale() -> void:
+	if weapon_pivot == null or not weapon_pivot.is_inside_tree():
+		return
+	var parent_scale: float = (weapon_pivot.get_parent() as Node3D).global_transform.basis.get_scale().x
+	if parent_scale > 0.00001:
+		weapon_pivot.scale = Vector3.ONE / parent_scale
 
 
 func get_blade_points() -> Dictionary:

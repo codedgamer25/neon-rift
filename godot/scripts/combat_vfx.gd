@@ -38,10 +38,8 @@ func _ready() -> void:
 	_spark_mesh.size = Vector3(0.028, 0.28, 0.028)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.albedo_color = Color(1.0, 0.95, 0.72)
-	sm.emission_enabled = true
-	sm.emission = Color(1.0, 0.85, 0.35)
-	sm.emission_energy_multiplier = 3.5
+	sm.vertex_color_use_as_albedo = true
+	sm.albedo_color = Color(1.0, 1.0, 1.0)
 	_spark_mesh.material = sm
 
 	# 2. Matte ground dust puffs
@@ -184,7 +182,7 @@ func emit_barrel_explosion(pos: Vector3) -> void:
 func emit_dust(pos: Vector3, count: int = 6) -> void:
 	var p := GPUParticles3D.new()
 	p.position = pos + Vector3(0, 0.08, 0)
-	p.amount = maxi(3, count)
+	p.amount = maxi(3, int(count * GraphicsSettings.particle_mul()))
 	p.lifetime = 0.36
 	p.one_shot = true
 	p.explosiveness = 0.95
@@ -287,13 +285,12 @@ func spawn_dropped_weapon(pos: Vector3, impulse: Vector3, weapon_scene: PackedSc
 func _spawn_sparks(pos: Vector3, color: Color, count: int) -> void:
 	var p := GPUParticles3D.new()
 	p.position = pos
-	p.amount = maxi(4, count)
+	p.amount = maxi(4, int(count * GraphicsSettings.particle_mul()))
 	p.lifetime = 0.25
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.process_material = _spark_mat
+	p.process_material = _get_tinted_spark_mat(color)
 	p.draw_pass_1 = _spark_mesh
-	p.modulate = color
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(0.42).timeout.connect(func():
@@ -366,3 +363,18 @@ func _spawn_cross_flash(pos: Vector3, color: Color, base_scale: float, life: flo
 	tw.tween_property(root, "scale", Vector3.ONE * (base_scale * 1.28), life * 0.42).set_ease(Tween.EASE_OUT)
 	tw.tween_property(mat, "albedo_color:a", 0.0, life)
 	tw.chain().tween_callback(root.queue_free)
+
+
+var _tinted_spark_cache: Dictionary = {}
+
+
+## Returns a cached copy of the spark process material tinted to `color`
+## (HDR-boosted so sparks still bloom). Cached by colour to avoid per-hit allocs.
+func _get_tinted_spark_mat(color: Color) -> ParticleProcessMaterial:
+	var key := color.to_html(false)
+	if _tinted_spark_cache.has(key):
+		return _tinted_spark_cache[key]
+	var m := _spark_mat.duplicate() as ParticleProcessMaterial
+	m.color = Color(color.r * 2.6, color.g * 2.6, color.b * 2.6, 1.0)
+	_tinted_spark_cache[key] = m
+	return m

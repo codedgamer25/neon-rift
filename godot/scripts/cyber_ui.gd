@@ -256,12 +256,19 @@ func _build_title() -> void:
 	util_row.add_theme_constant_override("separation", 8)
 	left_col.add_child(util_row)
 
-	var fs_btn := _make_btn("FULLSCREEN [F11]", Color(0.55, 0.72, 0.95))
+	var fs_btn := _make_btn("FULLSCREEN", Color(0.55, 0.72, 0.95))
 	fs_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fs_btn.pressed.connect(_toggle_fullscreen)
 	util_row.add_child(fs_btn)
 
-	var quit_btn := _make_btn("QUIT DESKTOP", Color(1.0, 0.35, 0.45))
+	var gfx_btn := _make_btn("GFX: " + GraphicsSettings.preset_label() + " [F3]", Color(0.45, 1.0, 0.70))
+	gfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gfx_btn.tooltip_text = "Graphics quality (auto-detected for: %s). F2 = FPS counter, F4 = V-Sync." % GraphicsSettings.detected_gpu
+	gfx_btn.pressed.connect(func(): GraphicsSettings.cycle_preset())
+	GraphicsSettings.preset_changed.connect(func(_p): gfx_btn.text = "GFX: " + GraphicsSettings.preset_label() + " [F3]")
+	util_row.add_child(gfx_btn)
+
+	var quit_btn := _make_btn("QUIT", Color(1.0, 0.35, 0.45))
 	quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quit_btn.pressed.connect(func(): quit_requested.emit())
 	util_row.add_child(quit_btn)
@@ -271,7 +278,7 @@ func _build_title() -> void:
 	outer_v.add_child(spacer)
 
 	var controls_hint := Label.new()
-	controls_hint.text = "WASD Move · Space Double-Jump · Shift Dash-Cancel · E Slip · L Parry · J Combo · K Heavy/Slam · R Launch · 1/2/3/Q Specials · Tab Lock · C Stance"
+	controls_hint.text = "WASD Move · Space Double-Jump · Shift Dash-Cancel · E Slip · L Parry · J Combo · K Heavy/Slam · R Launch · 1/2/3/Q Specials · Tab Lock · C Stance · F3 Graphics · F2 FPS"
 	controls_hint.add_theme_font_size_override("font_size", 12)
 	controls_hint.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94))
 	outer_v.add_child(controls_hint)
