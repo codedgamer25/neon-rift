@@ -878,6 +878,46 @@ func emit_barrel_explosion(pos: Vector3) -> void:
 	emit_comic_shards(pos + Vector3(0, 0.8, 0), 28, fire, 11.5, 6.2, 1.35, 0.58)
 
 
+## Combat Gods Awakening State Ascension Explosion (Dual Rings + Skyward Lightning Pillars + Space Cuts)
+func emit_awakening_burst(pos: Vector3, primary_col: Color, secondary_col: Color) -> void:
+	var floor_p := Vector3(pos.x, 0.12, pos.z)
+	var mid_p := pos + Vector3(0, 1.15, 0)
+	_spawn_shock_ring(floor_p, Vector3.UP, primary_col, 0.35, 5.2, 0.36)
+	_spawn_shock_ring(floor_p + Vector3(0, 0.10, 0), Vector3.UP, secondary_col, 0.25, 3.6, 0.26)
+	_spawn_shock_ring(mid_p, Vector3(0.35, 0.85, 0.38).normalized(), Color.WHITE, 0.30, 3.0, 0.24)
+	_spawn_impact_star(mid_p, primary_col, 1.85, 0.26)
+	_spawn_impact_star(mid_p + Vector3(0, 0.15, 0), secondary_col, 1.25, 0.20)
+	spawn_cut_lines(mid_p, primary_col, 6)
+
+	var bolts := 4 if GraphicsSettings.is_mobile else 6
+	for i in range(bolts):
+		var a := (float(i) / float(bolts)) * TAU + randf_range(-0.2, 0.2)
+		var out_r := randf_range(2.2, 4.2)
+		var top_y := randf_range(2.4, 4.8) if i % 2 == 0 else randf_range(0.3, 1.8)
+		emit_lightning_arc(
+			pos + Vector3(cos(a) * 0.35, 0.2, sin(a) * 0.35),
+			pos + Vector3(cos(a) * out_r, top_y, sin(a) * out_r),
+			primary_col if i % 2 == 0 else secondary_col,
+			0.13,
+			0.45,
+			0.28,
+		)
+	emit_comic_shards(mid_p, 30, primary_col, 10.5, 6.8, 1.25, 0.60)
+	_spawn_sparks(mid_p, primary_col, 42)
+	emit_dust(pos, 18)
+
+
+## Continuous Lightweight Body Lightning Crackle while in Awakened State
+func emit_awakened_crackle(pos: Vector3, primary_col: Color, secondary_col: Color) -> void:
+	var a1 := randf() * TAU
+	var a2 := a1 + randf_range(1.2, 3.6)
+	var p1 := pos + Vector3(cos(a1) * 0.55, randf_range(0.25, 0.95), sin(a1) * 0.55)
+	var p2 := pos + Vector3(cos(a2) * 0.65, randf_range(1.15, 2.05), sin(a2) * 0.65)
+	emit_lightning_arc(p1, p2, primary_col if randf() > 0.35 else secondary_col, 0.065, 0.22, 0.13)
+	if not GraphicsSettings.is_mobile or randf() < 0.5:
+		emit_comic_shards(pos + Vector3(0, 0.85, 0), 3, primary_col, 3.2, 4.2, 0.65, 0.32)
+
+
 ## Jagged 3D Electric Lightning Arc Ribbon (auto-jitters every 38ms!)
 func emit_lightning_arc(from_pos: Vector3, to_pos: Vector3, color: Color, width: float = 0.09, jaggedness: float = 0.34, life: float = 0.19) -> void:
 	var bolt: Dictionary = _lightning[_lightning_cursor]

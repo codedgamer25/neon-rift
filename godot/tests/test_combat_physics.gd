@@ -201,6 +201,52 @@ func _run_tests() -> void:
 		rival._try_combo_breaker_escape()
 		_assert(rival.combo_breaker_count == prev_breakers + 1, "Anti-stunlock Combo-Breaker fires against sustained mashing")
 
+		# Test Awakening State, Massive Rival HP Advantage & Full Mechanics Utilization
+		var aw_sh := load("res://shaders/awakening_aura.gdshader")
+		_assert(aw_sh is Shader, "Combat Gods shader compiles & loads: awakening_aura.gdshader")
+		_assert(rival.max_hp >= main_inst.player.max_hp * 7.0, "Rival max HP (%d) is at least 7x Player max HP (%d)" % [int(rival.max_hp), int(main_inst.player.max_hp)])
+
+		# Player Awakening triggers 12s Godspeed aura & HP/guard surge
+		main_inst.player.hp = 80.0
+		main_inst.player.trigger_awakening()
+		_assert(main_inst.player.is_awakened == true and main_inst.player.awakening_timer >= 11.9, "Player Awakening activates 12s Godspeed state")
+		_assert(main_inst.player.hp > 95.0, "Player Awakening grants HP surge")
+
+		# Rival Awakening activates crimson-gold aura + 150 HP second-wind surge
+		rival.is_awakened = false
+		rival.hp = 400.0
+		rival.trigger_awakening()
+		_assert(rival.is_awakened == true and rival.phase == 2, "Rival Awakening transitions into Awakened Phase 2")
+		_assert(rival.hp >= 549.0, "Rival Awakening grants +150 HP Second-Wind surge")
+
+		# Rival utilizes ALL combat mechanics: Stance Switch, Air Launcher -> Air Juggle -> Slam, Severing Tempest
+		rival.armed = true
+		rival.weapon_holstered_by_stance = false
+		rival.toggle_rival_stance()
+		_assert(rival.weapon_holstered_by_stance == true and rival.stance_switch_count >= 1, "Rival dynamically switches into Bare-Handed Martial Fist Stance")
+		rival.toggle_rival_stance()
+		_assert(rival.weapon_holstered_by_stance == false, "Rival switches cleanly back into Swordplay Stance")
+
+		rival._start_rising_launcher(p_god)
+		_assert(rival.current_is_launcher == true and rival.current_launch_up >= 10.0, "Rival executes Tengu Rising Launcher")
+		rival._enter_air_juggle()
+		_assert(rival.state == rival.State.AIR_JUGGLE and rival.velocity.y > 8.0, "Rival leaps into Mid-Air Juggle combo state")
+
+		rival.energy = 100.0
+		rival.special_cooldown = 0.0
+		rival._start_severing_tempest(p_god)
+		_assert(rival.current_is_tempest == true and rival.tempest_waves_left == 3, "Awakened Rival unleashes 3-wave Severing Tempest Ultimate")
+
+		# Player reacts to Rival's Air Launcher & Awakened Disarm strike
+		main_inst.player.is_guarding = false
+		main_inst.player.weave_timer = 0.0
+		main_inst.player.dash_timer = 0.0
+		main_inst.player.armed = true
+		main_inst.player.combat_style = combat_data.CombatStyle.WEAPON
+		main_inst.player.receive_enemy_hit(14.0, rival.global_position, true, 16.0, 11.4, true)
+		_assert(main_inst.player.velocity.y >= 11.0, "Rival Rising Launcher launches Player skyward")
+		_assert(main_inst.player.armed == false, "Awakened Rival disarming finisher can disarm Player blade")
+
 		# Start Campaign Metro Arena & verify exploding barrels + drones/mechs
 		main_inst.start_sector("neon_city")
 		await process_frame

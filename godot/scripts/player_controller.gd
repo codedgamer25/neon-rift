@@ -88,6 +88,12 @@ var blade_clash_count: int = 0
 var score: int = 0
 var last_move_name: String = ""
 
+var is_awakened: bool = false
+var awakening_timer: float = 0.0
+var _awaken_crackle_cd: float = 0.0
+var _awaken_ghost_cd: float = 0.0
+var player_wall_bounce_count: int = 0
+
 
 func _ready() -> void:
 	var col := CollisionShape3D.new()
@@ -158,8 +164,14 @@ func reset_for_sector(new_radius: float, start_pos: Vector3 = Vector3(0.0, 0.1, 
 	last_move_name = ""
 	armed = true
 	is_diving_slam = false
+	is_awakened = false
+	awakening_timer = 0.0
+	_awaken_crackle_cd = 0.0
+	_awaken_ghost_cd = 0.0
+	player_wall_bounce_count = 0
 	if rig != null:
 		rig.set_weapon_visible(combat_style == CombatData.CombatStyle.WEAPON and armed)
+		rig.set_awakened(false)
 	_emit_stats()
 
 
@@ -262,10 +274,25 @@ func _physics_process(delta: float) -> void:
 	if player_daze > 0.0 and stagger_timer <= 0.0:
 		player_daze = maxf(0.0, player_daze - 14.0 * delta)
 
+	if is_awakened:
+		awakening_timer = maxf(0.0, awakening_timer - delta)
+		_awaken_crackle_cd -= delta
+		_awaken_ghost_cd -= delta
+		if _awaken_crackle_cd <= 0.0:
+			_awaken_crackle_cd = 0.24 if GraphicsSettings.is_mobile else 0.16
+			if vfx != null:
+				vfx.emit_awakened_crackle(global_position, Color(1.0, 0.88, 0.22), Color(0.18, 0.96, 1.0))
+		if awakening_timer <= 0.0:
+			is_awakened = false
+			if rig != null:
+				rig.set_awakened(false)
+			callout_requested.emit(global_position + Vector3(0, 1.9, 0), "AWAKENING ENDED", Color(0.65, 0.82, 1.0))
+
 	if guard_regen_delay > 0.0:
 		guard_regen_delay = maxf(0.0, guard_regen_delay - delta)
 	elif not is_guarding and guard_meter < CombatData.MAX_GUARD_METER:
-		guard_meter = minf(CombatData.MAX_GUARD_METER, guard_meter + CombatData.GUARD_REGEN_PER_SEC * delta)
+		var regen_mul := 2.0 if is_awakened else 1.0
+		guard_meter = minf(CombatData.MAX_GUARD_METER, guard_meter + CombatData.GUARD_REGEN_PER_SEC * regen_mul * delta)
 		if guard_broken and guard_meter >= 40.0:
 			guard_broken = false
 
@@ -323,12 +350,12 @@ func _physics_process(delta: float) -> void:
 		else:
 			weave_dir = -weave_dir if weave_dir != 0 else 1
 		weave_timer = CombatData.MICRO_WEAVE_DURATION
-		weave_cooldown = CombatData.MICRO_WEAVE_COOLDOWN
+		weave_cooldown = CombatData.MICRO_WEAVE_COOLDOWN * (0.72 if is_awakened else 1.0)
 		slip_triggered_this_weave = false
 		zanshin_timer = 0.0
 		FoleyAudio.play_bank("dash", -4.0, 1.05, 1.18)
 		if vfx != null:
-			vfx.spawn_afterimage(global_position, yaw, Color(0.25, 0.88, 1.0))
+			vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.88, 0.24) if is_awakened else Color(0.25, 0.88, 1.0))
 
 	if weave_timer > 0.0:
 		weave_timer = maxf(0.0, weave_timer - delta)
@@ -344,7 +371,8 @@ func _physics_process(delta: float) -> void:
 			land_timer = 0.24
 		coyote_timer = 0.12
 		jumps_left = 2
-		air_dashes_left = 2
+		air_dashes_left = 3 if is_awakened else 2
+		player_wall_bounce_count = 0
 		if is_diving_slam:
 			is_diving_slam = false
 			_detonate_ground_slam()
@@ -361,7 +389,7 @@ func _physics_process(delta: float) -> void:
 		var is_double := not on_floor and jumps_left == 1
 		active_attack = {}
 		zanshin_timer = 0.0
-		velocity.y = JUMP_VELOCITY
+		velocity.y = JUMP_VELOCITY * (1.10 if is_awakened else 1.0)
 		jumps_left = maxi(0, jumps_left - 1)
 		coyote_timer = 0.0
 		jump_buffer = 0.0
@@ -387,10 +415,11 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("attack_light"):
 		_request_attack("dash_strike" if dash_timer > 0.0 else "light")
 
-	# Step Active Attack & Multi-Hit Sub-Beats
+	# Step Active Attack & Multi-Hit Sub-Beats (1.36x Godspeed while Awakened!)
 	var blade_trail_on := false
 	if not active_attack.is_empty():
-		attack_timer += delta
+		var atk_rate := CombatData.PLAYER_AWAKENING_ATK_SPEED_MUL if is_awakened else 1.0
+		attack_timer += delta * atk_rate
 		var dur: float = float(active_attack["duration"])
 		var a_start: float = float(active_attack["active_start"])
 		var a_end: float = float(active_attack["active_end"])
@@ -407,10 +436,10 @@ func _physics_process(delta: float) -> void:
 		if attack_timer <= a_end and is_instance_valid(locked_target):
 			var to_t := locked_target.global_position - global_position
 			var h_dist := Vector2(to_t.x, to_t.z).length()
-			if h_dist > 0.25 and h_dist <= 9.0:
-				yaw = lerp_angle(yaw, atan2(to_t.x, to_t.z), 1.0 - exp(-26.0 * delta))
+			if h_dist > 0.25 and h_dist <= (10.5 if is_awakened else 9.0):
+				yaw = lerp_angle(yaw, atan2(to_t.x, to_t.z), 1.0 - exp(-28.0 * delta))
 				var standoff := 2.15 if (combat_style == CombatData.CombatStyle.WEAPON and armed) else 1.48
-				var warp := CombatData.compute_motion_warp_step(global_position, locked_target.global_position, standoff, 8.2, delta)
+				var warp := CombatData.compute_motion_warp_step(global_position, locked_target.global_position, standoff, 10.5 if is_awakened else 8.2, delta * atk_rate)
 				global_position += warp
 
 		if hits_fired_in_swing < total_hits and attack_timer >= a_start:
@@ -419,17 +448,20 @@ func _physics_process(delta: float) -> void:
 			if attack_timer >= next_threshold:
 				hits_fired_in_swing += 1
 				var scaled_spec := active_attack.duplicate()
-				scaled_spec["damage"] = float(active_attack["damage"]) * damage_mul
+				var aw_dmg := CombatData.PLAYER_AWAKENING_DMG_MUL if is_awakened else 1.0
+				scaled_spec["damage"] = float(active_attack["damage"]) * damage_mul * aw_dmg
 				if vfx != null:
-					var slash_col: Color = active_attack.get("color", op_accent)
+					var slash_col: Color = Color(1.0, 0.88, 0.24) if is_awakened else active_attack.get("color", op_accent)
 					var pose_name := str(active_attack.get("pose", "sword_draw_cut"))
-					var heavy_vfx := bool(active_attack.get("wall_send", false)) or float(active_attack.get("damage", 0.0)) >= 34.0
+					var heavy_vfx := is_awakened or bool(active_attack.get("wall_send", false)) or float(active_attack.get("damage", 0.0)) >= 34.0
 					if total_hits > 1 and hits_fired_in_swing > 1:
-						# Alternate angled 3D crescent slashes on multi-hit flurries & tempest beats!
 						var tilt := (-28.0 if hits_fired_in_swing % 2 == 0 else 28.0) + randf_range(-10.0, 10.0)
-						vfx.emit_slash_arc(global_position + Vector3(0, 1.15, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.3, yaw, slash_col, 1.18 if heavy_vfx else 1.0, tilt, randf_range(-6.0, 6.0), hits_fired_in_swing % 2 == 0, false, 0.19, 7.6)
+						vfx.emit_slash_arc(global_position + Vector3(0, 1.15, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.3, yaw, slash_col, 1.24 if heavy_vfx else 1.0, tilt, randf_range(-6.0, 6.0), hits_fired_in_swing % 2 == 0, false, 0.19, 8.2)
 					else:
 						vfx.emit_attack_slash(global_position, yaw, pose_name, slash_col, heavy_vfx)
+					if is_awakened:
+						var fwd_a := Vector3(sin(yaw), 0.0, cos(yaw))
+						vfx.emit_lightning_arc(global_position + Vector3(0, 1.15, 0), global_position + fwd_a * 3.0 + Vector3(0, 1.1, 0), Color(0.18, 0.96, 1.0), 0.09, 0.28, 0.16)
 				attack_impact_requested.emit(scaled_spec, global_position, yaw)
 
 		if attack_timer >= dur:
@@ -448,26 +480,31 @@ func _physics_process(delta: float) -> void:
 		if combo_window_timer <= 0.0:
 			combo_step = 0
 
-	# Locomotion Physics
+	# Locomotion Physics (1.38x Blistering Awakened Godspeed!)
+	var aw_spd := CombatData.PLAYER_AWAKENING_SPEED_MUL if is_awakened else 1.0
 	var move_vec := _get_move_vector()
 	if dash_timer > 0.0:
 		dash_timer = maxf(0.0, dash_timer - delta)
-		velocity.x = dash_dir.x * DASH_SPEED * speed_mul
-		velocity.z = dash_dir.z * DASH_SPEED * speed_mul
+		velocity.x = dash_dir.x * DASH_SPEED * speed_mul * aw_spd
+		velocity.z = dash_dir.z * DASH_SPEED * speed_mul * aw_spd
 		if not is_on_floor():
 			velocity.y = 0.0
 	elif not active_attack.is_empty():
-		var lunge: float = float(active_attack.get("lunge", 0.0)) * 0.42
+		var lunge: float = float(active_attack.get("lunge", 0.0)) * (0.50 if is_awakened else 0.42)
 		var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
 		velocity.x = lerpf(velocity.x, fwd.x * lunge, 1.0 - exp(-15.0 * delta))
 		velocity.z = lerpf(velocity.z, fwd.z * lunge, 1.0 - exp(-15.0 * delta))
 	else:
-		var spd := BASE_MOVE_SPEED * speed_mul * (0.45 if is_guarding else 1.0)
-		velocity.x = lerpf(velocity.x, move_vec.x * spd, 1.0 - exp(-16.0 * delta))
-		velocity.z = lerpf(velocity.z, move_vec.z * spd, 1.0 - exp(-16.0 * delta))
+		var spd := BASE_MOVE_SPEED * speed_mul * aw_spd * (0.45 if is_guarding else 1.0)
+		velocity.x = lerpf(velocity.x, move_vec.x * spd, 1.0 - exp(-18.0 * delta))
+		velocity.z = lerpf(velocity.z, move_vec.z * spd, 1.0 - exp(-18.0 * delta))
 		if move_vec.length_squared() > 0.01:
 			zanshin_timer = 0.0
-			yaw = lerp_angle(yaw, atan2(move_vec.x, move_vec.z), 1.0 - exp(-18.0 * delta))
+			yaw = lerp_angle(yaw, atan2(move_vec.x, move_vec.z), 1.0 - exp(-20.0 * delta))
+			if is_awakened and _awaken_ghost_cd <= 0.0:
+				_awaken_ghost_cd = 0.16
+				if vfx != null:
+					vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.88, 0.22))
 		elif is_guarding and is_instance_valid(locked_target):
 			var d_lock := locked_target.global_position - global_position
 			if Vector2(d_lock.x, d_lock.z).length_squared() > 0.04:
@@ -489,12 +526,32 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	var horiz := Vector2(global_position.x, global_position.z)
-	var limit := arena_radius - 0.85
-	if horiz.length() > limit:
-		var clamped := horiz.normalized() * limit
-		global_position.x = clamped.x
-		global_position.z = clamped.y
+	# Player Arena Wall-Bounce Resolution when launched hard by Awakened Rival/Boss!
+	if hit_react_timer > 0.0 or stagger_timer > 0.0:
+		var pwb: Dictionary = CombatData.resolve_arena_wall_bounce(global_position, velocity, arena_radius, player_wall_bounce_count)
+		global_position = pwb["pos"]
+		if pwb["bounced"]:
+			velocity = pwb["vel"]
+			player_wall_bounce_count += 1
+			var wb_dmg: float = clampf(float(pwb["damage"]) * 0.65, 8.0, 18.0)
+			hp = maxf(0.0, hp - wb_dmg)
+			hit_react_timer = maxf(hit_react_timer, 0.44)
+			HitstopManager.trigger_hitstop(CombatData.HitstopTier.WALL_BOUNCE, Color(1.0, 0.55, 0.18))
+			FoleyAudio.play_bank("wall_bounce", -0.8)
+			if vfx != null:
+				vfx.emit_wall_bounce(global_position + Vector3(0, 1.0, 0), pwb["normal"])
+			callout_requested.emit(global_position + Vector3(0, 1.9, 0), "WALL SLAMMED!! -%d" % int(wb_dmg), Color(1.0, 0.32, 0.38))
+			if hp <= 0.0:
+				died.emit()
+		else:
+			velocity = pwb["vel"]
+	else:
+		var horiz := Vector2(global_position.x, global_position.z)
+		var limit := arena_radius - 0.85
+		if horiz.length() > limit:
+			var clamped := horiz.normalized() * limit
+			global_position.x = clamped.x
+			global_position.z = clamped.y
 
 	rotation.y = yaw
 	if rig != null:
@@ -550,7 +607,7 @@ func _physics_process(delta: float) -> void:
 			"dash_progress": 1.0 - clampf(dash_timer / DASH_DURATION, 0.0, 1.0) if dash_timer > 0.0 else 0.0,
 			"dash_local_x": dash_dir.dot(right_d),
 			"dash_local_z": dash_dir.dot(fwd_d),
-			"move_speed_ratio": clampf(h_spd / (BASE_MOVE_SPEED * speed_mul), 0.0, 1.35),
+			"move_speed_ratio": clampf(h_spd / (BASE_MOVE_SPEED * speed_mul), 0.0, 1.55),
 			"vertical_vel": velocity.y,
 			"air_flip_progress": 1.0 - clampf(air_flip_timer / 0.36, 0.0, 1.0) if air_flip_timer > 0.0 else 0.0,
 			"last_attack_id": last_attack_id,
@@ -561,8 +618,8 @@ func _physics_process(delta: float) -> void:
 		})
 		if vfx != null:
 			var bp: Dictionary = rig.get_blade_points()
-			var trail_col: Color = Color(1.0, 0.92, 0.32) if parry_anim_timer > 0.0 else (active_attack.get("color", op_accent) if not active_attack.is_empty() else op_accent)
-			vfx.sample_blade_trail("player", bp["hilt"], bp["tip"], blade_trail_on, trail_col, delta)
+			var trail_col: Color = Color(1.0, 0.90, 0.24) if (parry_anim_timer > 0.0 or is_awakened) else (active_attack.get("color", op_accent) if not active_attack.is_empty() else op_accent)
+			vfx.sample_blade_trail("player", bp["hilt"], bp["tip"], blade_trail_on or (is_awakened and dash_timer > 0.0), trail_col, delta)
 
 	_emit_stats()
 
@@ -606,11 +663,30 @@ func _trigger_dash() -> void:
 	var mv := _get_move_vector()
 	dash_dir = mv.normalized() if mv.length_squared() > 0.01 else Vector3(sin(yaw), 0.0, cos(yaw))
 	yaw = atan2(dash_dir.x, dash_dir.z)
-	dash_timer = DASH_DURATION
-	dash_cooldown = 0.26
-	HitstopManager.trigger_fov_kick(4.8)
-	HitstopManager.trigger_speed_lines(0.68 if was_cancel else 0.48, Color(0.22, 0.97, 1.0) if was_cancel else op_accent)
+	dash_timer = DASH_DURATION * (0.90 if is_awakened else 1.0)
+	dash_cooldown = 0.14 if is_awakened else 0.26
+	HitstopManager.trigger_fov_kick(5.6 if is_awakened else 4.8)
+	HitstopManager.trigger_speed_lines(0.82 if is_awakened else (0.68 if was_cancel else 0.48), Color(1.0, 0.88, 0.24) if is_awakened else (Color(0.22, 0.97, 1.0) if was_cancel else op_accent))
 	FoleyAudio.play_bank("dash", -2.2, 0.98, 1.14)
+
+
+func trigger_awakening() -> void:
+	is_awakened = true
+	awakening_timer = CombatData.PLAYER_AWAKENING_DURATION_SEC
+	_awaken_crackle_cd = 0.05
+	_awaken_ghost_cd = 0.05
+	guard_meter = CombatData.MAX_GUARD_METER
+	guard_broken = false
+	stagger_timer = 0.0
+	hp = minf(max_hp, hp + 22.0)
+	if rig != null:
+		rig.set_awakened(true, Color(1.0, 0.86, 0.20), Color(0.18, 0.96, 1.0))
+	if vfx != null:
+		vfx.emit_awakening_burst(global_position, Color(1.0, 0.88, 0.22), Color(0.18, 0.96, 1.0))
+	HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.90, 0.26))
+	HitstopManager.trigger_speed_lines(1.0, Color(1.0, 0.88, 0.22))
+	FoleyAudio.play_bank("parry", -0.4, 1.05, 1.15)
+	callout_requested.emit(global_position + Vector3(0, 2.15, 0), "⚡ AWAKENING UNLEASHED!!", Color(1.0, 0.90, 0.24))
 
 
 func _request_attack(kind: String) -> void:
@@ -636,15 +712,11 @@ func _execute_attack(kind: String) -> void:
 			if energy < CombatData.OVERDRIVE_COST:
 				return
 			energy -= CombatData.OVERDRIVE_COST
+			trigger_awakening()
 			spec = CombatData.specials["overdrive"].duplicate()
-			HitstopManager.trigger_screen_flash(Color(0.25, 0.98, 1.0), 0.28)
-			HitstopManager.trigger_speed_lines(0.95, Color(0.22, 0.97, 1.0))
 			if vfx != null:
 				vfx.emit_shockwave(global_position, Color(0.25, 0.98, 1.0), 6.2)
 				vfx.spawn_cut_lines(global_position + Vector3(0, 1.2, 0), op_accent, 6)
-				for i in range(4):
-					var a := (float(i) / 4.0) * TAU + yaw
-					vfx.emit_lightning_arc(global_position + Vector3(0, 1.1, 0), global_position + Vector3(cos(a) * 4.5, randf_range(0.3, 2.2), sin(a) * 4.5), Color(0.22, 0.97, 1.0), 0.11, 0.42, 0.26)
 		"special_flurry":
 			if energy < CombatData.SPECIAL_1_COST:
 				return
@@ -755,7 +827,7 @@ func _detonate_ground_slam() -> void:
 	attack_impact_requested.emit(slam_spec, global_position, yaw)
 
 
-func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = false) -> String:
+func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = false, knockback: float = 0.0, launch_up: float = 0.0, disarms_player: bool = false) -> String:
 	# 1. Micro-Weave Perfect Slip
 	if weave_timer > 0.0 and (CombatData.MICRO_WEAVE_DURATION - weave_timer) <= CombatData.MICRO_WEAVE_IFRAME_END:
 		if not slip_triggered_this_weave:
@@ -841,22 +913,40 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 		_emit_stats()
 		return "block"
 
-	# 4. Direct Hit (Localized Combat Gods Hit-Reaction Anatomy)
-	var dmg_taken := dmg * (1.35 if stagger_timer > 0.0 else 1.0)
+	# 4. Direct Hit (Localized Combat Gods Hit-Reaction, Launch, Wall-Send & Disarm!)
+	var dmg_taken := dmg * (1.35 if stagger_timer > 0.0 else 1.0) * (0.85 if is_awakened else 1.0)
 	hp = maxf(0.0, hp - dmg_taken)
 	combo_count = 0
 	hit_react_timer = 0.34
 	hit_react_zone = "gut_solar" if dmg >= 20.0 else ("shoulder_hook" if randf() > 0.5 else "jaw_head")
 	hit_react_side = -1 if randf() > 0.5 else 1
 	player_daze += dmg * 1.15
+	var away := global_position - from_pos
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 0.01 else Vector3(-sin(yaw), 0.0, -cos(yaw))
+	if knockback > 0.5:
+		velocity.x = away.x * knockback
+		velocity.z = away.z * knockback
+	if launch_up > 0.5:
+		velocity.y = launch_up
+		active_attack = {}
+		callout_requested.emit(global_position + Vector3(0, 1.95, 0), "LAUNCHED!!", Color(1.0, 0.42, 0.22))
+	if disarms_player and armed and combat_style == CombatData.CombatStyle.WEAPON and rig != null and rig.weapon_scene != null:
+		armed = false
+		combat_style = CombatData.CombatStyle.HAND_TO_HAND
+		rig.set_weapon_visible(false)
+		weapon_disarmed.emit(global_position, rig.weapon_scene)
+		callout_requested.emit(global_position + Vector3(0, 2.05, 0), "DISARMED BY RIVAL!!", Color(1.0, 0.24, 0.42))
 	if player_daze >= 100.0:
 		player_daze = 0.0
-		stagger_timer = 1.45
+		stagger_timer = 1.35
 		callout_requested.emit(global_position + Vector3(0, 1.9, 0), "STAGGERED!", Color(1.0, 0.35, 0.35))
 	if rig != null:
 		rig.trigger_hit_flash()
-	FoleyAudio.play_bank("hit_light", -1.5)
-	HitstopManager.add_trauma(0.32)
+	if vfx != null:
+		vfx.emit_impact(global_position + Vector3(0, 1.15, 0), -away, Color(1.0, 0.22, 0.44), 1.15 if (knockback >= 14.0 or launch_up > 0.5) else 0.85, 16)
+	FoleyAudio.play_bank("hit_heavy" if (dmg >= 22.0 or knockback >= 14.0) else "hit_light", -1.5)
+	HitstopManager.add_trauma(0.42 if knockback >= 14.0 else 0.30)
 	if hp <= 0.0:
 		died.emit()
 	_emit_stats()
@@ -901,4 +991,7 @@ func _emit_stats() -> void:
 		"counter_step": counter_step,
 		"airborne": not is_on_floor(),
 		"air_dashes": air_dashes_left,
+		"awakened": is_awakened,
+		"awakening_time": awakening_timer,
+		"awakening_pct": clampf(awakening_timer / CombatData.PLAYER_AWAKENING_DURATION_SEC, 0.0, 1.0),
 	})

@@ -267,9 +267,10 @@ func _physics_process(delta: float) -> void:
 				ui.spawn_world_popup(mid + Vector3(0, 0.5, 0), "BLADE CLASH!!", Color(1.0, 0.92, 0.28), true)
 				break
 
-	# 3. Auto-pickup fallen player weapon when running over it
+	# 3. Auto-pickup fallen player weapon when running over it (+ Rival weapon recovery!)
 	if not player.armed:
 		_try_pickup_player_weapon(1.75)
+	_step_rival_weapon_pickup()
 
 	# 4. Step Plasma Projectiles & Deflections
 	_step_projectiles(delta)
@@ -470,8 +471,35 @@ func _try_pickup_player_weapon(max_dist: float) -> void:
 				return
 
 
+func _step_rival_weapon_pickup() -> void:
+	for e in enemies:
+		if not is_instance_valid(e) or e.archetype != "martial_rival" or e.armed:
+			continue
+		var found := false
+		for i in range(_dropped_weapons.size() - 1, -1, -1):
+			var w: RigidBody3D = _dropped_weapons[i]
+			if not is_instance_valid(w):
+				_dropped_weapons.remove_at(i)
+				continue
+			if w.get_meta("owner_tag", "") == "rival":
+				found = true
+				e.has_dropped_weapon = true
+				e.dropped_weapon_target = w.global_position
+				if Vector2(w.global_position.x - e.global_position.x, w.global_position.z - e.global_position.z).length() <= 1.85:
+					w.queue_free()
+					_dropped_weapons.remove_at(i)
+					e.pickup_rival_weapon()
+				break
+		if not found:
+			e.has_dropped_weapon = false
+
+
 func _on_enemy_attack_landed(enemy: Node3D, dmg: float, from_pos: Vector3, unblockable: bool) -> void:
-	var outcome: String = player.receive_enemy_hit(dmg, from_pos, unblockable)
+	var meta: Dictionary = enemy.last_strike_meta if (is_instance_valid(enemy) and "last_strike_meta" in enemy) else {}
+	var kb: float = float(meta.get("knockback", 0.0))
+	var launch_up: float = float(meta.get("launch_up", 0.0))
+	var disarms: bool = bool(meta.get("disarms", false))
+	var outcome: String = player.receive_enemy_hit(dmg, from_pos, unblockable, kb, launch_up, disarms)
 	if outcome == "parry" and is_instance_valid(enemy):
 		enemy.on_attack_parried()
 

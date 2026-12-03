@@ -43,6 +43,9 @@ var _l_thumbs: Array[int] = []
 var _meshes: Array[MeshInstance3D] = []
 var _flash_mat: StandardMaterial3D
 var _hit_flash_timer: float = 0.0
+var _is_awakened: bool = false
+var _awakened_mat: ShaderMaterial = null
+var _aura_light: OmniLight3D = null
 var _accent_color: Color = Color(0.76, 0.33, 1.0)
 var _anim_cache: Dictionary = {}
 
@@ -497,6 +500,38 @@ func trigger_hit_flash(duration: float = 0.09) -> void:
 			m.material_overlay = _flash_mat
 
 
+func set_awakened(enabled: bool, primary_col: Color = Color(1.0, 0.85, 0.22), secondary_col: Color = Color(0.18, 0.96, 1.0)) -> void:
+	_is_awakened = enabled
+	if enabled:
+		if _awakened_mat == null:
+			_awakened_mat = ShaderMaterial.new()
+			_awakened_mat.shader = load("res://shaders/awakening_aura.gdshader")
+		_awakened_mat.set_shader_parameter("u_primary_col", primary_col)
+		_awakened_mat.set_shader_parameter("u_secondary_col", secondary_col)
+		_awakened_mat.set_shader_parameter("u_intensity", 1.55)
+		if _hit_flash_timer <= 0.0:
+			for m in _meshes:
+				if is_instance_valid(m):
+					m.material_overlay = _awakened_mat
+		if GraphicsSettings.use_omni_lights():
+			if _aura_light == null:
+				_aura_light = OmniLight3D.new()
+				_aura_light.position = Vector3(0.0, 1.25, 0.0)
+				_aura_light.omni_range = 4.6
+				_aura_light.light_energy = 2.6
+				_aura_light.shadow_enabled = false
+				add_child(_aura_light)
+			_aura_light.light_color = primary_col
+			_aura_light.visible = true
+	else:
+		if _hit_flash_timer <= 0.0:
+			for m in _meshes:
+				if is_instance_valid(m):
+					m.material_overlay = null
+		if _aura_light != null:
+			_aura_light.visible = false
+
+
 ## Backward-compatible simple pose API (used by tests/legacy callers).
 func update_pose(delta: float, move_speed: float, grounded: bool, attack_pose: String, attack_progress: float, is_guarding: bool, is_staggered: bool) -> void:
 	var mode := "idle"
@@ -528,9 +563,10 @@ func update_combat_pose(params: Dictionary) -> void:
 		_hit_flash_timer -= delta
 		if _hit_flash_timer <= 0.0:
 			_hit_flash_timer = 0.0
+			var restore_mat: Material = _awakened_mat if _is_awakened else null
 			for m in _meshes:
 				if is_instance_valid(m):
-					m.material_overlay = null
+					m.material_overlay = restore_mat
 
 	for k in params.keys():
 		_pose_input[k] = params[k]

@@ -27,6 +27,13 @@ const LAUNCHER_PLAYER_VY: float = 11.2
 const AIR_JUGGLE_HANG_VY: float = 3.2
 const GROUND_SLAM_DIVE_VY: float = -26.0
 
+const PLAYER_AWAKENING_DURATION_SEC: float = 12.0
+const PLAYER_AWAKENING_SPEED_MUL: float = 1.38
+const PLAYER_AWAKENING_ATK_SPEED_MUL: float = 1.36
+const PLAYER_AWAKENING_DMG_MUL: float = 1.32
+const RIVAL_AWAKENING_HP_FRAC: float = 0.62
+const RIVAL_AWAKENING_SPEED_MUL: float = 1.42
+
 enum CombatStyle { HAND_TO_HAND, WEAPON }
 enum HitstopTier { LIGHT, FLURRY, HEAVY, FINISHER, PARRY, GUARD_BREAK, WALL_BOUNCE }
 
@@ -374,19 +381,19 @@ var ai_profiles: Dictionary = {
 	},
 	"master": {
 		"label": "MASTER", "level": 3,
-		"parry_chance": 0.72, "weave_chance": 0.62, "dodge_chance": 0.64,
-		"dash_cancel_chance": 0.74, "combo_read_threshold": 2,
-		"punish_whiff_chance": 0.90, "special_chance": 0.76,
-		"decision_cd_scale": 0.36, "aggression": 1.38, "windup_mul": 0.80,
-		"max_chain": 5, "breaker_hits": 3, "parry_cd": 0.62, "breaker_cd": 3.6,
+		"parry_chance": 0.78, "weave_chance": 0.68, "dodge_chance": 0.70,
+		"dash_cancel_chance": 0.80, "combo_read_threshold": 2,
+		"punish_whiff_chance": 0.94, "special_chance": 0.82,
+		"decision_cd_scale": 0.28, "aggression": 1.52, "windup_mul": 0.74,
+		"max_chain": 5, "breaker_hits": 3, "parry_cd": 0.48, "breaker_cd": 3.0,
 	},
 	"combat_god": {
 		"label": "COMBAT GOD", "level": 4,
-		"parry_chance": 0.92, "weave_chance": 0.86, "dodge_chance": 0.88,
-		"dash_cancel_chance": 0.92, "combo_read_threshold": 1,
-		"punish_whiff_chance": 0.98, "special_chance": 0.90,
-		"decision_cd_scale": 0.14, "aggression": 1.65, "windup_mul": 0.68,
-		"max_chain": 6, "breaker_hits": 2, "parry_cd": 0.42, "breaker_cd": 2.9,
+		"parry_chance": 0.96, "weave_chance": 0.92, "dodge_chance": 0.94,
+		"dash_cancel_chance": 0.96, "combo_read_threshold": 1,
+		"punish_whiff_chance": 0.99, "special_chance": 0.96,
+		"decision_cd_scale": 0.08, "aggression": 1.95, "windup_mul": 0.60,
+		"max_chain": 6, "breaker_hits": 2, "parry_cd": 0.28, "breaker_cd": 2.0,
 	},
 }
 

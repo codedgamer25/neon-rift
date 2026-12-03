@@ -69,7 +69,7 @@ class _TouchPadCanvas extends Control:
 			{"action": "special_1", "label": "S1", "pos": Vector2(w * 0.5 - 102 * scale_f, h - 58 * scale_f), "r": 25 * scale_f, "col": Color(0.25, 0.88, 1.0)},
 			{"action": "special_2", "label": "S2", "pos": Vector2(w * 0.5 - 34 * scale_f, h - 58 * scale_f), "r": 25 * scale_f, "col": Color(0.65, 0.45, 1.0)},
 			{"action": "special_3", "label": "S3", "pos": Vector2(w * 0.5 + 34 * scale_f, h - 58 * scale_f), "r": 25 * scale_f, "col": Color(1.0, 0.48, 0.22)},
-			{"action": "overdrive", "label": "ULT", "pos": Vector2(w * 0.5 + 102 * scale_f, h - 58 * scale_f), "r": 27 * scale_f, "col": Color(1.0, 0.84, 0.22)},
+			{"action": "overdrive", "label": "AWKN", "pos": Vector2(w * 0.5 + 102 * scale_f, h - 58 * scale_f), "r": 28 * scale_f, "col": Color(1.0, 0.84, 0.22)},
 			# Left utility buttons above joystick
 			{"action": "toggle_stance", "label": "STANCE", "pos": Vector2(82 * scale_f, h - 275 * scale_f), "r": 28 * scale_f, "col": Color(0.65, 0.82, 1.0)},
 			{"action": "lock_target", "label": "LOCK", "pos": Vector2(158 * scale_f, h - 275 * scale_f), "r": 28 * scale_f, "col": Color(1.0, 0.72, 0.28)},

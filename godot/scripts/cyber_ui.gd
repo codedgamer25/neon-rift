@@ -675,10 +675,14 @@ func update_player_hud(s: Dictionary, is_dojo: bool, dojo_dps: int, sector_text:
 	hp_fill_bar.size.x = 264.0 * _hp_target_pct
 	hp_fill_bar.color = Color(0.22, 0.78, 0.98) if _hp_target_pct > 0.30 else Color(0.95, 0.25, 0.32)
 
-	var en_pct := clampf(float(s["energy"]) / 100.0, 0.0, 1.0)
+	var is_aw := bool(s.get("awakened", false))
+	var en_pct := float(s.get("awakening_pct", 0.0)) if is_aw else clampf(float(s["energy"]) / 100.0, 0.0, 1.0)
 	energy_fill_bar.size.x = 264.0 * en_pct
-	if en_pct >= 1.0:
-		energy_lbl.text = "[Q] TEMPEST · [1/2/3] SPECIALS · 100%"
+	if is_aw:
+		energy_lbl.text = "⚡ AWAKENED · GODSPEED · %.1fs" % float(s.get("awakening_time", 0.0))
+		energy_fill_bar.color = Color(1.0, 0.88, 0.18)
+	elif en_pct >= 1.0:
+		energy_lbl.text = "[Q] ⚡ AWAKENING + TEMPEST · 100%"
 		energy_fill_bar.color = Color(1.0, 0.78, 0.18)
 	elif en_pct >= 0.65:
 		energy_lbl.text = "[1] FLURRY · [2] SHOCKWAVE · [3] PIERCE · %d%%" % int(s["energy"])
@@ -703,6 +707,8 @@ func update_player_hud(s: Dictionary, is_dojo: bool, dojo_dps: int, sector_text:
 
 	if s["guard_broken"] or s["staggered"]:
 		status_lbl.text = "STAGGERED · RECOVERING!"
+	elif is_aw:
+		status_lbl.text = "⚡ AWAKENED GODSPEED · +38% SPD · +32% DMG!"
 	elif s["counter_ready"]:
 		status_lbl.text = "COUNTER WINDOW OPEN (%d/3) — PRESS [J]!" % (int(s["counter_step"]) + 1)
 	elif s["airborne"]:
@@ -726,11 +732,13 @@ func update_target_hud(target: Node3D) -> void:
 		target_panel.visible = false
 		return
 	target_panel.visible = true
-	var phase_tag := " · PHASE 2" if int(target.phase) >= 2 else ""
+	var t_awakened: bool = bool(target.get("is_awakened"))
+	var phase_tag := " · ⚡ AWAKENED GOD" if t_awakened else (" · PHASE 2" if int(target.phase) >= 2 else "")
 	var arm_tag := " · DISARMED" if (target.archetype == "martial_rival" and not target.armed) else ""
 	target_name_lbl.text = str(target.display_name) + phase_tag + arm_tag
 	target_hp_lbl.text = "%d / %d" % [int(target.hp), int(target.max_hp)]
 	target_hp_fill.size.x = 354.0 * clampf(float(target.hp) / maxf(1.0, float(target.max_hp)), 0.0, 1.0)
+	target_hp_fill.color = Color(1.0, 0.72, 0.16) if t_awakened else Color(0.96, 0.22, 0.42)
 	target_daze_fill.size.x = 354.0 * clampf(float(target.daze) / maxf(1.0, float(target.max_daze)), 0.0, 1.0)
 
 
