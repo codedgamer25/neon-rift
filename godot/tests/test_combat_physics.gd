@@ -141,6 +141,66 @@ func _run_tests() -> void:
 		_assert(vfx_n._shards.any(func(s): return s["active"]), "Single-draw-call MultiMesh comic shards activate cleanly")
 		_assert(hitstop.impact_frame_alpha > 0.5 and hitstop.speed_lines_alpha > 0.5, "Parry drives sakuga impact-frame and anime speed-lines")
 
+		# Test Combat Gods High-Intensity AI Engine
+		var p_rookie: Dictionary = combat_data.ai_profiles["rookie"]
+		var p_god: Dictionary = combat_data.ai_profiles["combat_god"]
+		_assert(float(p_god["aggression"]) > float(p_rookie["aggression"]) * 1.8, "Combat God AI aggression dramatically exceeds Rookie")
+		_assert(int(p_god["max_chain"]) >= 6, "Combat God AI chains up to full 6-hit combos")
+		_assert(float(p_god["parry_chance"]) >= 0.90, "Combat God AI has elite reactive parry capability")
+
+		# Reset rival cleanly for deterministic AI state machine checks
+		rival.ai_difficulty = "combat_god"
+		rival.position = main_inst.player.position + Vector3(0, 0, -2.5)
+		rival.parried_stun_timer = 0.0
+		rival.parry_punish_immunity_timer = 0.0
+		rival.hit_stun_timer = 0.0
+		rival.state = rival.State.APPROACH
+		rival.parry_cooldown = 0.0
+		rival.weave_cooldown = 0.0
+		rival.read_confidence = 0.0
+		rival.on_player_attack_started(combat_data.sword_combo[0])
+		rival.on_player_attack_started(combat_data.sword_combo[0])
+		_assert(rival.read_confidence >= 0.85, "Active Combo-Reading spikes read_confidence on repeated player swings")
+
+		# Verify tight Rival Parry Guard opens immediate counter-punish window
+		rival.state = rival.State.GUARD
+		rival.guard_elapsed = 0.05
+		var r_parry: Dictionary = rival.take_hit(combat_data.sword_combo[0], main_inst.player.global_position)
+		_assert(r_parry.get("parried", false) == true, "Rival raised guard inside 0.18s window executes Rival Perfect Parry")
+		_assert(rival.counter_window_timer > 1.0, "Rival Perfect Parry opens immediate counter-punish window")
+
+		# Verify late Rival Guard can be shattered & disarmed by heavy Guard-Breaker
+		rival.state = rival.State.GUARD
+		rival.guard_elapsed = 0.25
+		rival.guard_meter = 50.0
+		rival.armed = true
+		var gb_res: Dictionary = rival.take_hit(combat_data.sword_combo[5], main_inst.player.global_position)
+		_assert(gb_res.get("hit", false) == true and rival.state == rival.State.STAGGERED, "Heavy Guard-Breaker shatters late Rival Guard into Stagger")
+		_assert(rival.armed == false, "Guard-Breaking armed Rival disarms their blade into bare-handed martial arts")
+
+		# Verify Phantom Blink Pierce cross-up teleports behind player and spins 180 deg
+		rival.state = rival.State.APPROACH
+		rival.energy = 100.0
+		rival.special_cooldown = 0.0
+		var before_pos: Vector3 = rival.global_position
+		var to_p: Vector3 = (main_inst.player.global_position - before_pos)
+		to_p.y = 0.0
+		rival._execute_phantom_pierce(to_p.normalized(), p_god)
+		_assert(rival.global_position.distance_to(before_pos) > 2.0, "Phantom Blink Pierce cross-up warps behind player")
+		_assert(rival.state == rival.State.WINDUP, "Phantom Blink Pierce immediately queues follow-up backstab slash")
+
+		# Verify Anti-Stunlock Combo-Breaker triggers on mash (and respects post-parry immunity)
+		rival.state = rival.State.RECOVER
+		rival.hit_stun_timer = 0.25
+		rival.parried_stun_timer = 0.0
+		rival.parry_punish_immunity_timer = 0.0
+		rival.combo_breaker_cooldown = 0.0
+		rival.consecutive_hits_taken = 3
+		rival.position = main_inst.player.position + Vector3(0, 0, -2.2)
+		var prev_breakers: int = rival.combo_breaker_count
+		rival._try_combo_breaker_escape()
+		_assert(rival.combo_breaker_count == prev_breakers + 1, "Anti-stunlock Combo-Breaker fires against sustained mashing")
+
 		# Start Campaign Metro Arena & verify exploding barrels + drones/mechs
 		main_inst.start_sector("neon_city")
 		await process_frame

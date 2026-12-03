@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 signal stats_changed(stats: Dictionary)
+signal attack_started(spec: Dictionary)
 signal attack_impact_requested(spec: Dictionary, origin: Vector3, yaw: float)
 signal callout_requested(world_pos: Vector3, text: String, color: Color)
 signal weapon_disarmed(drop_pos: Vector3, weapon_scene: PackedScene)
@@ -63,6 +64,7 @@ var weave_dir: int = 1
 var weave_cooldown: float = 0.0
 var slip_triggered_this_weave: bool = false
 var is_guarding: bool = false
+var guard_hold_sec: float = 0.0
 var parry_window_timer: float = 0.0
 var counter_window_timer: float = 0.0
 var counter_step: int = 0
@@ -131,6 +133,7 @@ func reset_for_sector(new_radius: float, start_pos: Vector3 = Vector3(0.0, 0.1, 
 	energy = 45.0
 	guard_meter = CombatData.MAX_GUARD_METER
 	guard_broken = false
+	guard_hold_sec = 0.0
 	guard_recoil_timer = 0.0
 	guard_break_timer = 0.0
 	parry_anim_timer = 0.0
@@ -158,6 +161,26 @@ func reset_for_sector(new_radius: float, start_pos: Vector3 = Vector3(0.0, 0.1, 
 	if rig != null:
 		rig.set_weapon_visible(combat_style == CombatData.CombatStyle.WEAPON and armed)
 	_emit_stats()
+
+
+func is_attacking() -> bool:
+	return not active_attack.is_empty() and attack_timer <= float(active_attack.get("active_end", 0.25))
+
+
+func is_recovery_vulnerable() -> bool:
+	if stagger_timer > 0.0 or guard_broken:
+		return true
+	if active_attack.is_empty():
+		return false
+	return attack_timer > float(active_attack.get("active_end", 0.25))
+
+
+func is_airborne() -> bool:
+	return not is_on_floor()
+
+
+func is_stunned() -> bool:
+	return stagger_timer > 0.0 or guard_broken or hit_react_timer > 0.08
 
 
 func is_swinging_blade() -> bool:
@@ -272,6 +295,7 @@ func _physics_process(delta: float) -> void:
 	# Guard / Tight Parry [L] — allows instant parry-cancel out of idle/run/guard!
 	if Input.is_action_just_pressed("parry") and not guard_broken:
 		is_guarding = true
+		guard_hold_sec = 0.0
 		parry_window_timer = CombatData.PERFECT_PARRY_WINDOW_SEC
 		zanshin_timer = 0.0
 		if is_instance_valid(locked_target):
@@ -280,8 +304,10 @@ func _physics_process(delta: float) -> void:
 				yaw = atan2(to_e.x, to_e.z)
 	elif Input.is_action_pressed("parry") and not guard_broken:
 		is_guarding = true
+		guard_hold_sec += delta
 	else:
 		is_guarding = false
+		guard_hold_sec = 0.0
 
 	# Micro-Weave [E] — picks left (-1), right (+1), or duck (0) from movement stick/keys!
 	if Input.is_action_just_pressed("weave") and weave_cooldown <= 0.0:
@@ -684,6 +710,7 @@ func _execute_attack(kind: String) -> void:
 	hits_fired_in_swing = 0
 	combo_window_timer = CombatData.COMBO_CHAIN_WINDOW_SEC
 	last_move_name = str(spec["name"])
+	attack_started.emit(spec)
 	FoleyAudio.play_bank("whoosh_heavy" if float(spec["damage"]) >= 34.0 else "whoosh_light", -2.8)
 
 

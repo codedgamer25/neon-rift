@@ -356,10 +356,38 @@ var sectors: Dictionary = {
 }
 
 var ai_profiles: Dictionary = {
-	"rookie": {"label": "ROOKIE", "parry_chance": 0.10, "dodge_chance": 0.14, "aggression": 0.50, "windup_mul": 1.28},
-	"challenger": {"label": "CHALLENGER", "parry_chance": 0.24, "dodge_chance": 0.28, "aggression": 0.72, "windup_mul": 1.05},
-	"master": {"label": "MASTER", "parry_chance": 0.40, "dodge_chance": 0.44, "aggression": 0.90, "windup_mul": 0.88},
-	"combat_god": {"label": "COMBAT GOD", "parry_chance": 0.56, "dodge_chance": 0.58, "aggression": 1.12, "windup_mul": 0.76},
+	"rookie": {
+		"label": "ROOKIE", "level": 1,
+		"parry_chance": 0.16, "weave_chance": 0.14, "dodge_chance": 0.16,
+		"dash_cancel_chance": 0.16, "combo_read_threshold": 5,
+		"punish_whiff_chance": 0.28, "special_chance": 0.22,
+		"decision_cd_scale": 1.28, "aggression": 0.78, "windup_mul": 1.18,
+		"max_chain": 2, "breaker_hits": 6, "parry_cd": 1.35, "breaker_cd": 5.5,
+	},
+	"challenger": {
+		"label": "CHALLENGER", "level": 2,
+		"parry_chance": 0.42, "weave_chance": 0.34, "dodge_chance": 0.38,
+		"dash_cancel_chance": 0.42, "combo_read_threshold": 4,
+		"punish_whiff_chance": 0.60, "special_chance": 0.46,
+		"decision_cd_scale": 0.78, "aggression": 1.12, "windup_mul": 0.96,
+		"max_chain": 3, "breaker_hits": 4, "parry_cd": 0.92, "breaker_cd": 4.4,
+	},
+	"master": {
+		"label": "MASTER", "level": 3,
+		"parry_chance": 0.72, "weave_chance": 0.62, "dodge_chance": 0.64,
+		"dash_cancel_chance": 0.74, "combo_read_threshold": 2,
+		"punish_whiff_chance": 0.90, "special_chance": 0.76,
+		"decision_cd_scale": 0.36, "aggression": 1.38, "windup_mul": 0.80,
+		"max_chain": 5, "breaker_hits": 3, "parry_cd": 0.62, "breaker_cd": 3.6,
+	},
+	"combat_god": {
+		"label": "COMBAT GOD", "level": 4,
+		"parry_chance": 0.92, "weave_chance": 0.86, "dodge_chance": 0.88,
+		"dash_cancel_chance": 0.92, "combo_read_threshold": 1,
+		"punish_whiff_chance": 0.98, "special_chance": 0.90,
+		"decision_cd_scale": 0.14, "aggression": 1.65, "windup_mul": 0.68,
+		"max_chain": 6, "breaker_hits": 2, "parry_cd": 0.42, "breaker_cd": 2.9,
+	},
 }
 
 

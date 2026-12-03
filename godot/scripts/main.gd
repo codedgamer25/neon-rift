@@ -40,6 +40,7 @@ func _ready() -> void:
 	player.vfx = vfx_node
 	add_child(player)
 	player.stats_changed.connect(_on_player_stats_changed)
+	player.attack_started.connect(_on_player_attack_started)
 	player.attack_impact_requested.connect(_on_player_attack_impact)
 	player.callout_requested.connect(_on_callout_requested)
 	player.weapon_disarmed.connect(_on_player_weapon_disarmed)
@@ -253,7 +254,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			var dist := player.global_position.distance_to(e.global_position)
 			if dist <= 3.9:
-				_clash_cooldown = 0.35
+				_clash_cooldown = 0.50
 				var mid := player.global_position.lerp(e.global_position, 0.5) + Vector3(0, 1.15, 0)
 				var push := (player.global_position - e.global_position)
 				push.y = 0.0
@@ -328,6 +329,13 @@ func _update_camera(delta: float) -> void:
 	camera.global_position = _cam_pos + offset
 	camera.look_at(_cam_look, Vector3.UP)
 	camera.fov = lerpf(camera.fov, 62.0 + HitstopManager.fov_offset, 1.0 - exp(-14.0 * real_dt))
+
+
+func _on_player_attack_started(spec: Dictionary) -> void:
+	for e in enemies:
+		if is_instance_valid(e) and e.has_method("on_player_attack_started"):
+			if e.global_position.distance_to(player.global_position) <= 9.5:
+				e.on_player_attack_started(spec)
 
 
 func _on_player_attack_impact(spec: Dictionary, origin: Vector3, yaw: float) -> void:
