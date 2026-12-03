@@ -101,11 +101,15 @@ func _make_btn(text: String, accent: Color = Color(0.13, 0.90, 1.0)) -> Button:
 
 
 func _build_layers() -> void:
-	# 1. Screen Impact Flash
+	# 1. Screen Impact Flash, Anime Radial Speed-Lines & Sakuga Impact-Frame Overlay
 	flash_rect = ColorRect.new()
 	flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flash_rect.color = Color(1, 1, 1, 0)
+	flash_rect.color = Color(1, 1, 1, 1)
+	var impact_mat := ShaderMaterial.new()
+	impact_mat.shader = load("res://shaders/impact_frame.gdshader")
+	flash_rect.material = impact_mat
+	flash_rect.visible = false
 	add_child(flash_rect)
 
 	# 2. 3D Projected Reticle & Floating Popups
@@ -755,13 +759,21 @@ func update_overlays(delta: float, cam: Camera3D, locked_target: Node3D) -> void
 	_hp_trail_pct = lerpf(_hp_trail_pct, _hp_target_pct, 1.0 - exp(-5.0 * real_dt))
 	hp_trail_bar.size.x = 264.0 * maxf(_hp_target_pct, _hp_trail_pct)
 
-	# Screen Impact Flash
+	# Screen Impact Flash, Anime Radial Speed-Lines & Sakuga Impact Frame
 	var fa := HitstopManager.flash_alpha
-	if fa > 0.002:
-		var fc := HitstopManager.flash_color
-		flash_rect.color = Color(fc.r, fc.g, fc.b, fa)
+	var ia := HitstopManager.impact_frame_alpha
+	var sa := HitstopManager.speed_lines_alpha
+	if fa > 0.003 or ia > 0.004 or sa > 0.004:
+		flash_rect.visible = true
+		var imat := flash_rect.material as ShaderMaterial
+		if imat != null:
+			imat.set_shader_parameter("u_flash_alpha", fa)
+			imat.set_shader_parameter("u_flash_color", HitstopManager.flash_color)
+			imat.set_shader_parameter("u_impact_alpha", ia)
+			imat.set_shader_parameter("u_speed_alpha", sa)
+			imat.set_shader_parameter("u_accent", HitstopManager.effect_accent)
 	else:
-		flash_rect.color = Color(0, 0, 0, 0)
+		flash_rect.visible = false
 
 	# Banner Announcement Timer
 	if _announce_timer > 0.0:

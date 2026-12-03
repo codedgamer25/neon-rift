@@ -106,6 +106,41 @@ func _run_tests() -> void:
 		_assert(float(hr_jaw["head_pitch"]) < -0.3, "Jaw hit snaps head backward (negative pitch)")
 		_assert(float(hr_gut["spine_lean"]) > 0.4, "Solar plexus hit crunches torso forward (positive lean)")
 
+		# Test Combat Gods VFX Suite (shaders + pre-warmed pools + emitters)
+		for sh_path in [
+			"res://shaders/blade_trail.gdshader",
+			"res://shaders/slash_crescent.gdshader",
+			"res://shaders/impact_star.gdshader",
+			"res://shaders/shockwave_ring.gdshader",
+			"res://shaders/space_cut.gdshader",
+			"res://shaders/telegraph_glint.gdshader",
+			"res://shaders/speed_chevron.gdshader",
+			"res://shaders/lightning_arc.gdshader",
+			"res://shaders/comic_shard.gdshader",
+			"res://shaders/impact_frame.gdshader",
+		]:
+			var sh_res := load(sh_path)
+			_assert(sh_res is Shader, "Combat Gods shader compiles & loads: " + sh_path.get_file())
+
+		var vfx_n: Node3D = main_inst.vfx_node
+		vfx_n.emit_attack_slash(Vector3.ZERO, 0.0, "sword_draw_cut", Color(0.76, 0.33, 1.0), true)
+		vfx_n.emit_parry_burst(Vector3(0, 1.15, 0), Vector3.FORWARD, false)
+		vfx_n.emit_telegraph_glint(Vector3(0, 1.5, -2.0), false, 1.4, 0.35)
+		vfx_n.emit_lightning_arc(Vector3(0, 1.0, 0), Vector3(1.5, 1.5, -1.5), Color(0.22, 0.97, 1.0))
+		vfx_n.emit_blade_clash(Vector3(0, 1.2, -1.0), Vector3.FORWARD)
+		vfx_n.emit_wall_bounce(Vector3(10, 1.0, 0), Vector3.LEFT)
+		vfx_n.spawn_afterimage(Vector3.ZERO, 0.0, Color(0.22, 0.97, 1.0))
+		await process_frame
+		_assert(vfx_n._slashes.any(func(s): return s["active"]), "3D inked crescent slash pool activates cleanly")
+		_assert(vfx_n._impacts.any(func(s): return s["active"]), "4-point comic cross-star impact pool activates cleanly")
+		_assert(vfx_n._rings.any(func(s): return s["active"]), "Stencil-segmented shockwave ring pool activates cleanly")
+		_assert(vfx_n._cutlines.any(func(s): return s["active"]), "Calligraphic space-cut tear pool activates cleanly")
+		_assert(vfx_n._telegraphs.any(func(s): return s["active"]), "Gold/Crimson parry telegraph glint pool activates cleanly")
+		_assert(vfx_n._lightning.any(func(s): return s["active"]), "Jagged 3D lightning arc pool activates cleanly")
+		_assert(vfx_n._afterimages.any(func(s): return s["active"]), "Vital-View chromatic speed-chevron wake activates cleanly")
+		_assert(vfx_n._shards.any(func(s): return s["active"]), "Single-draw-call MultiMesh comic shards activate cleanly")
+		_assert(hitstop.impact_frame_alpha > 0.5 and hitstop.speed_lines_alpha > 0.5, "Parry drives sakuga impact-frame and anime speed-lines")
+
 		# Start Campaign Metro Arena & verify exploding barrels + drones/mechs
 		main_inst.start_sector("neon_city")
 		await process_frame

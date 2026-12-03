@@ -9,6 +9,9 @@ var _camera_trauma: float = 0.0
 var _fov_offset: float = 0.0
 var _flash_alpha: float = 0.0
 var _flash_color: Color = Color(1.0, 0.95, 0.75)
+var _impact_frame_alpha: float = 0.0
+var _speed_lines_alpha: float = 0.0
+var _effect_accent: Color = Color(1.0, 0.90, 0.28)
 
 var is_frozen: bool:
 	get:
@@ -30,6 +33,18 @@ var flash_color: Color:
 	get:
 		return _flash_color
 
+var impact_frame_alpha: float:
+	get:
+		return _impact_frame_alpha
+
+var speed_lines_alpha: float:
+	get:
+		return _speed_lines_alpha
+
+var effect_accent: Color:
+	get:
+		return _effect_accent
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -43,14 +58,31 @@ func trigger_hitstop(tier: int, flash_col: Color = Color(1.0, 0.94, 0.72)) -> vo
 	_min_scale = minf(_min_scale, float(profile["min_scale"]))
 	_camera_trauma = minf(1.0, _camera_trauma + float(profile["shake"]))
 	_fov_offset = clampf(_fov_offset + float(profile.get("fov", -2.5)), -8.5, 9.0)
-	if tier in [CombatData.HitstopTier.FINISHER, CombatData.HitstopTier.PARRY, CombatData.HitstopTier.GUARD_BREAK, CombatData.HitstopTier.WALL_BOUNCE]:
+	if tier == CombatData.HitstopTier.PARRY:
 		_flash_color = flash_col
-		_flash_alpha = maxf(_flash_alpha, 0.24 if tier == CombatData.HitstopTier.PARRY else 0.18)
+		_flash_alpha = maxf(_flash_alpha, 0.28)
+		_impact_frame_alpha = maxf(_impact_frame_alpha, 0.94)
+		_speed_lines_alpha = maxf(_speed_lines_alpha, 0.88)
+		_effect_accent = Color(1.0, 0.90, 0.25)
+	elif tier in [CombatData.HitstopTier.FINISHER, CombatData.HitstopTier.GUARD_BREAK, CombatData.HitstopTier.WALL_BOUNCE]:
+		_flash_color = flash_col
+		_flash_alpha = maxf(_flash_alpha, 0.22)
+		_impact_frame_alpha = maxf(_impact_frame_alpha, 0.80)
+		_speed_lines_alpha = maxf(_speed_lines_alpha, 0.76)
+		_effect_accent = flash_col
+	elif tier == CombatData.HitstopTier.HEAVY:
+		_speed_lines_alpha = maxf(_speed_lines_alpha, 0.45)
+		_effect_accent = flash_col
 	Engine.time_scale = _min_scale
 
 
 func trigger_fov_kick(kick_deg: float) -> void:
 	_fov_offset = clampf(_fov_offset + kick_deg, -8.5, 10.0)
+
+
+func trigger_speed_lines(alpha: float = 0.65, accent: Color = Color(0.22, 0.95, 1.0)) -> void:
+	_speed_lines_alpha = maxf(_speed_lines_alpha, clampf(alpha, 0.0, 1.0))
+	_effect_accent = accent
 
 
 func trigger_screen_flash(col: Color, alpha: float = 0.22) -> void:
@@ -73,7 +105,11 @@ func _process(delta: float) -> void:
 		if absf(_fov_offset) < 0.05:
 			_fov_offset = 0.0
 	if _flash_alpha > 0.0:
-		_flash_alpha = maxf(0.0, _flash_alpha - real_dt * 2.6)
+		_flash_alpha = maxf(0.0, _flash_alpha - real_dt * 2.8)
+	if _impact_frame_alpha > 0.0:
+		_impact_frame_alpha = maxf(0.0, _impact_frame_alpha - real_dt * 5.6)
+	if _speed_lines_alpha > 0.0:
+		_speed_lines_alpha = maxf(0.0, _speed_lines_alpha - real_dt * 3.5)
 
 	if get_tree().paused:
 		return
@@ -103,4 +139,6 @@ func reset() -> void:
 	_camera_trauma = 0.0
 	_fov_offset = 0.0
 	_flash_alpha = 0.0
+	_impact_frame_alpha = 0.0
+	_speed_lines_alpha = 0.0
 	Engine.time_scale = 1.0

@@ -296,6 +296,8 @@ func _step_ai(delta: float) -> void:
 		phase = 2
 		if vfx != null:
 			vfx.emit_shockwave(global_position, Color(1.0, 0.22, 0.45), 4.8)
+			vfx.spawn_cut_lines(global_position + Vector3(0, 1.3, 0), Color(1.0, 0.22, 0.45), 4)
+		HitstopManager.trigger_speed_lines(0.85, Color(1.0, 0.22, 0.45))
 		callout_requested.emit(global_position + Vector3(0, 2.2, 0), "PHASE 2 · OVERCLOCK!!", Color(1.0, 0.25, 0.48))
 
 	var to_player := player_ref.global_position - global_position
@@ -379,9 +381,9 @@ func _begin_windup(dur: float, unblockable: bool) -> void:
 	else:
 		var h2h_poses := ["cg_jab", "cg_hook", "cg_spinkick", "cg_palm_cannon"]
 		current_attack_pose = "cg_palm_cannon" if unblockable else h2h_poses[pattern_idx % h2h_poses.size()]
-	var cue_col := Color(1.0, 0.20, 0.38) if unblockable else Color(1.0, 0.86, 0.22)
 	if vfx != null:
-		vfx.emit_impact(global_position + Vector3(0, 1.4, 0), Vector3.UP, cue_col, 0.72, 6)
+		var glint_scale := 1.65 if is_boss else 1.35
+		vfx.emit_telegraph_glint(global_position + Vector3(0, 1.48, 0), unblockable, glint_scale, windup_duration, self, Vector3(0, 1.48, 0))
 	FoleyAudio.play_bank("blade_draw", -8.0, 1.25, 1.38)
 
 
@@ -403,6 +405,10 @@ func _execute_attack_strike(dir: Vector3, dist: float) -> void:
 	velocity.z = dir.z * (15.5 if archetype == "martial_rival" else 12.0)
 	FoleyAudio.play_bank("whoosh_heavy", -3.5)
 
+	if vfx != null:
+		var enemy_slash_col := Color(1.0, 0.16, 0.36) if current_unblockable else (Color(1.0, 0.22, 0.45) if archetype == "martial_rival" else Color(1.0, 0.56, 0.18))
+		vfx.emit_attack_slash(global_position, yaw, current_attack_pose, enemy_slash_col, is_boss or current_unblockable)
+
 	var strike_reach := 3.6 if (armed or is_boss) else 2.8
 	if dist <= strike_reach:
 		var dmg := 18.0 if is_boss else 12.0
@@ -423,9 +429,10 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 	if archetype == "martial_rival" and state in [State.APPROACH, State.RECOVER] and parried_stun_timer <= 0.0 and not spec.get("wall_send", false) and is_on_floor():
 		if randf() < float(prof["parry_chance"]) * 0.28:
 			parry_anim_timer = CombatData.PARRY_ANIM_DURATION_SEC
+			HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.86, 0.25))
 			FoleyAudio.play_bank("parry", -1.5)
 			if vfx != null:
-				vfx.emit_impact(global_position.lerp(attacker_pos, 0.5) + Vector3(0, 1.15, 0), (attacker_pos - global_position).normalized(), Color(1.0, 0.88, 0.35), 1.2, 20)
+				vfx.emit_parry_burst(global_position.lerp(attacker_pos, 0.5) + Vector3(0, 1.15, 0), (attacker_pos - global_position).normalized(), true)
 			callout_requested.emit(global_position + Vector3(0, 2.0, 0), "RIVAL PARRY!!", Color(1.0, 0.88, 0.32))
 			attack_cooldown = 0.12
 			return {"hit": false, "parried": true}
@@ -444,6 +451,8 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 		consecutive_hits_taken = 0
 		if vfx != null:
 			vfx.emit_shockwave(global_position, Color(1.0, 0.20, 0.45), 4.2)
+			vfx.spawn_cut_lines(global_position + Vector3(0, 1.15, 0), Color(1.0, 0.20, 0.45), 3)
+		HitstopManager.trigger_speed_lines(0.75, Color(1.0, 0.20, 0.45))
 		FoleyAudio.play_bank("parry", -1.0, 0.85, 0.95)
 		callout_requested.emit(global_position + Vector3(0, 2.1, 0), "RIVAL BURST BREAKER!!", Color(1.0, 0.22, 0.46))
 		enemy_attack_landed.emit(self, 8.0, global_position, false)
@@ -497,7 +506,10 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 	FoleyAudio.play_bank("hit_finisher" if spec.get("wall_send", false) else ("hit_heavy" if dmg >= 32.0 else "hit_light"), -1.0)
 	if vfx != null:
 		var contact := global_position.lerp(attacker_pos, 0.42) + Vector3(0, 1.15, 0)
-		vfx.emit_impact(contact, -dir, spec.get("color", Color.WHITE), 1.30 if spec.get("wall_send", false) else 0.92, 22 if spec.get("wall_send", false) else 12)
+		var is_big := bool(spec.get("wall_send", false)) or is_crit or dmg >= 34.0
+		var vfx_scale := 1.45 if bool(spec.get("wall_send", false)) else (1.22 if is_big else 0.96)
+		var spark_n := 26 if bool(spec.get("wall_send", false)) else (18 if is_big else 12)
+		vfx.emit_impact(contact, -dir, spec.get("color", Color.WHITE), vfx_scale, spark_n)
 
 	if hp <= 0.0 and not is_dummy:
 		_trigger_ko()
@@ -510,6 +522,8 @@ func _enter_stagger() -> void:
 	stagger_timer = 3.4
 	if rig != null:
 		rig.set_telegraph(false)
+	if vfx != null:
+		vfx.emit_guard_break(global_position + Vector3(0, 1.15, 0), Vector3.UP)
 	HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.82, 0.22))
 	callout_requested.emit(global_position + Vector3(0, 2.05, 0), "STAGGER BREAK!! 1.5x DMG", Color(1.0, 0.85, 0.25))
 
@@ -519,7 +533,8 @@ func _trigger_ko() -> void:
 	if rig != null:
 		rig.set_telegraph(false)
 	if vfx != null:
-		vfx.emit_shockwave(global_position, Color(1.0, 0.32, 0.52), 3.0)
+		vfx.emit_shockwave(global_position, Color(1.0, 0.32, 0.52), 3.4)
+		vfx.spawn_cut_lines(global_position + Vector3(0, 1.1, 0), Color(1.0, 0.25, 0.48), 3)
 	defeated.emit(self)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector3.ONE * 0.05, 0.28).set_ease(Tween.EASE_IN)

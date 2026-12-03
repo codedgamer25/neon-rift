@@ -394,6 +394,16 @@ func _physics_process(delta: float) -> void:
 				hits_fired_in_swing += 1
 				var scaled_spec := active_attack.duplicate()
 				scaled_spec["damage"] = float(active_attack["damage"]) * damage_mul
+				if vfx != null:
+					var slash_col: Color = active_attack.get("color", op_accent)
+					var pose_name := str(active_attack.get("pose", "sword_draw_cut"))
+					var heavy_vfx := bool(active_attack.get("wall_send", false)) or float(active_attack.get("damage", 0.0)) >= 34.0
+					if total_hits > 1 and hits_fired_in_swing > 1:
+						# Alternate angled 3D crescent slashes on multi-hit flurries & tempest beats!
+						var tilt := (-28.0 if hits_fired_in_swing % 2 == 0 else 28.0) + randf_range(-10.0, 10.0)
+						vfx.emit_slash_arc(global_position + Vector3(0, 1.15, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.3, yaw, slash_col, 1.18 if heavy_vfx else 1.0, tilt, randf_range(-6.0, 6.0), hits_fired_in_swing % 2 == 0, false, 0.19, 7.6)
+					else:
+						vfx.emit_attack_slash(global_position, yaw, pose_name, slash_col, heavy_vfx)
 				attack_impact_requested.emit(scaled_spec, global_position, yaw)
 
 		if attack_timer >= dur:
@@ -573,6 +583,7 @@ func _trigger_dash() -> void:
 	dash_timer = DASH_DURATION
 	dash_cooldown = 0.26
 	HitstopManager.trigger_fov_kick(4.8)
+	HitstopManager.trigger_speed_lines(0.68 if was_cancel else 0.48, Color(0.22, 0.97, 1.0) if was_cancel else op_accent)
 	FoleyAudio.play_bank("dash", -2.2, 0.98, 1.14)
 
 
@@ -600,15 +611,20 @@ func _execute_attack(kind: String) -> void:
 				return
 			energy -= CombatData.OVERDRIVE_COST
 			spec = CombatData.specials["overdrive"].duplicate()
-			HitstopManager.trigger_screen_flash(Color(0.25, 0.98, 1.0), 0.25)
+			HitstopManager.trigger_screen_flash(Color(0.25, 0.98, 1.0), 0.28)
+			HitstopManager.trigger_speed_lines(0.95, Color(0.22, 0.97, 1.0))
 			if vfx != null:
 				vfx.emit_shockwave(global_position, Color(0.25, 0.98, 1.0), 6.2)
 				vfx.spawn_cut_lines(global_position + Vector3(0, 1.2, 0), op_accent, 6)
+				for i in range(4):
+					var a := (float(i) / 4.0) * TAU + yaw
+					vfx.emit_lightning_arc(global_position + Vector3(0, 1.1, 0), global_position + Vector3(cos(a) * 4.5, randf_range(0.3, 2.2), sin(a) * 4.5), Color(0.22, 0.97, 1.0), 0.11, 0.42, 0.26)
 		"special_flurry":
 			if energy < CombatData.SPECIAL_1_COST:
 				return
 			energy -= CombatData.SPECIAL_1_COST
 			spec = CombatData.specials["special_flurry"].duplicate()
+			HitstopManager.trigger_speed_lines(0.58, Color(0.22, 0.97, 1.0))
 			if vfx != null:
 				vfx.spawn_afterimage(global_position, yaw, Color(0.22, 0.97, 1.0))
 		"special_shockwave":
@@ -691,11 +707,14 @@ func _perform_pierce_blink() -> void:
 		vfx.spawn_afterimage(start_pos, yaw, op_accent)
 		vfx.spawn_afterimage(start_pos.lerp(dest, 0.5), yaw, Color(0.22, 0.97, 1.0))
 		vfx.spawn_cut_lines(start_pos.lerp(dest, 0.5) + Vector3(0, 1.1, 0), op_accent, 5)
+		vfx.emit_lightning_arc(start_pos + Vector3(0, 1.15, 0), dest + Vector3(0, 1.15, 0), Color(0.76, 0.33, 1.0), 0.12, 0.36, 0.24)
+		vfx.emit_lightning_arc(start_pos + Vector3(0, 0.85, 0), dest + Vector3(0, 1.35, 0), Color(0.22, 0.97, 1.0), 0.08, 0.28, 0.20)
 
 	global_position = Vector3(dest.x, global_position.y, dest.z)
 	# Turn 180 degrees to face target's back!
 	yaw = wrapf(atan2(-fwd.x, -fwd.z), -PI, PI)
 	HitstopManager.trigger_fov_kick(6.5)
+	HitstopManager.trigger_speed_lines(0.88, op_accent)
 	FoleyAudio.play_bank("blade_draw", -1.5, 1.05, 1.18)
 
 
@@ -718,6 +737,10 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 			counter_step = 0
 			energy = minf(CombatData.MAX_ENERGY, energy + 20.0)
 			HitstopManager.trigger_hitstop(CombatData.HitstopTier.LIGHT, Color(0.25, 0.95, 1.0))
+			HitstopManager.trigger_speed_lines(0.75, Color(0.25, 0.95, 1.0))
+			if vfx != null:
+				vfx.emit_punch_ring(global_position + Vector3(0, 1.15, 0), (from_pos - global_position).normalized(), Color(0.22, 0.97, 1.0), 1.35)
+				vfx.emit_comic_shards(global_position + Vector3(0, 1.15, 0), 14, Color(0.22, 0.97, 1.0), 8.2, 3.6, 1.0, 0.42)
 			FoleyAudio.play_bank("dash", -1.5, 1.18, 1.28)
 			callout_requested.emit(global_position + Vector3(0, 1.9, 0), "PERFECT SLIP!!", Color(0.25, 0.95, 1.0))
 		return "perfect_slip"
@@ -749,8 +772,7 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 			FoleyAudio.play_bank("parry", -0.8)
 			if vfx != null:
 				var contact := global_position.lerp(from_pos, 0.5) + Vector3(0, 1.15, 0)
-				vfx.emit_impact(contact, (from_pos - global_position).normalized(), Color(1.0, 0.92, 0.42), 1.45, 28)
-				vfx.spawn_cut_lines(contact, Color(1.0, 0.94, 0.48), 2)
+				vfx.emit_parry_burst(contact, (from_pos - global_position).normalized(), false)
 			callout_requested.emit(global_position + Vector3(0, 1.95, 0), "PERFECT PARRY!!", Color(1.0, 0.92, 0.28))
 			_emit_stats()
 			return "parry"
@@ -768,6 +790,8 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 			velocity.z = push_away.z * gb_push
 			HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.25, 0.35))
 			FoleyAudio.play_bank("parry", -1.5, 0.76, 0.84)
+			if vfx != null:
+				vfx.emit_guard_break(global_position + Vector3(0, 1.15, 0), (from_pos - global_position).normalized())
 			callout_requested.emit(global_position + Vector3(0, 1.95, 0), "GUARD BROKEN!!", Color(1.0, 0.28, 0.38))
 			if armed and combat_style == CombatData.CombatStyle.WEAPON and rig != null and rig.weapon_scene != null:
 				armed = false
@@ -784,7 +808,7 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 		velocity.z = push_away.z * push_spd
 		FoleyAudio.play_bank("block", -2.0)
 		if vfx != null:
-			vfx.emit_impact(global_position + Vector3(0, 1.1, 0), (from_pos - global_position).normalized(), Color(0.75, 0.88, 1.0), 0.75, 8)
+			vfx.emit_impact(global_position + Vector3(0, 1.1, 0), (from_pos - global_position).normalized(), Color(0.75, 0.88, 1.0), 0.82, 10)
 			vfx.emit_dust(global_position, 4)
 		hp = maxf(1.0, hp - dmg * 0.12)
 		_emit_stats()
