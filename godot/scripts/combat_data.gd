@@ -13,6 +13,8 @@ const MAX_GUARD_METER: float = 100.0
 const GUARD_REGEN_PER_SEC: float = 30.0
 const GUARD_REGEN_DELAY_SEC: float = 0.68
 const GUARD_BREAK_STUN_SEC: float = 1.35
+const GUARD_RECOIL_DURATION_SEC: float = 0.22
+const PARRY_ANIM_DURATION_SEC: float = 0.38
 const MICRO_WEAVE_DURATION: float = 0.22
 const MICRO_WEAVE_IFRAME_END: float = 0.18
 const MICRO_WEAVE_COOLDOWN: float = 0.24
@@ -30,7 +32,7 @@ enum HitstopTier { LIGHT, FLURRY, HEAVY, FINISHER, PARRY, GUARD_BREAK, WALL_BOUN
 
 var operatives: Dictionary = {
 	"raikiri": {
-		"id": "raikiri", "name": "RAIKIRI-01", "role": "Electro Shogun · Iaido",
+		"id": "raikiri", "name": "RAIKIRI-01", "role": "Electro Shogun · Iaido", "stance": "iaido",
 		"actor_glb": "res://assets/models/actors/Soldier.glb",
 		"weapon_glb": "res://assets/models/weapons/mistsplitter.glb",
 		"weapon_label": "Raikiri Electro Katana",
@@ -38,7 +40,7 @@ var operatives: Dictionary = {
 		"height": 1.92, "speed_mul": 1.06, "damage_mul": 1.04,
 	},
 	"shibu": {
-		"id": "shibu", "name": "SHIBU-X", "role": "Shadow Shinobi · Kusanagi",
+		"id": "shibu", "name": "SHIBU-X", "role": "Shadow Shinobi · Kusanagi", "stance": "phantom",
 		"actor_glb": "res://assets/models/actors/Xbot.glb",
 		"weapon_glb": "res://assets/models/weapons/katana_sasuke.glb",
 		"weapon_label": "Kusanagi Chokuto",
@@ -46,7 +48,7 @@ var operatives: Dictionary = {
 		"height": 1.86, "speed_mul": 1.12, "damage_mul": 1.08,
 	},
 	"vanguard": {
-		"id": "vanguard", "name": "VANGUARD-7", "role": "Sakura Valkyrie · Odachi",
+		"id": "vanguard", "name": "VANGUARD-7", "role": "Sakura Valkyrie · Odachi", "stance": "greatsword",
 		"actor_glb": "res://assets/models/actors/Soldier.glb",
 		"weapon_glb": "res://assets/models/weapons/greatsword.glb",
 		"weapon_label": "Sakura Odachi Greatsword",
@@ -54,7 +56,7 @@ var operatives: Dictionary = {
 		"height": 1.98, "speed_mul": 0.98, "damage_mul": 1.18,
 	},
 	"seraph": {
-		"id": "seraph", "name": "FUMIRIYA", "role": "Dawn Valkyrie · Polearm",
+		"id": "seraph", "name": "FUMIRIYA", "role": "Dawn Valkyrie · Polearm", "stance": "valkyrie",
 		"actor_glb": "res://assets/models/actors/Xbot.glb",
 		"weapon_glb": "res://assets/models/weapons/halberd.glb",
 		"weapon_label": "Seraphic Dawn Halberd",
@@ -62,7 +64,7 @@ var operatives: Dictionary = {
 		"height": 1.95, "speed_mul": 1.02, "damage_mul": 1.14,
 	},
 	"automaton": {
-		"id": "automaton", "name": "KENSEI-BOT", "role": "Solar Shogun · Breaker",
+		"id": "automaton", "name": "KENSEI-BOT", "role": "Solar Shogun · Breaker", "stance": "colossus",
 		"actor_glb": "res://assets/models/actors/RobotExpressive.glb",
 		"weapon_glb": "res://assets/models/weapons/kanabo_mace.glb",
 		"weapon_label": "Solar Reactor Kanabo",
@@ -274,7 +276,7 @@ var specials: Dictionary = {
 		"half_arc": PI, "duration": 0.46, "active_start": 0.08, "active_end": 0.30,
 		"hitstop": 0.118, "tier": HitstopTier.GUARD_BREAK, "lunge": 6.0, "knockback": 24.0,
 		"guard_damage": 100.0, "energy_gain": 0.0, "energy_cost": SPECIAL_2_COST,
-		"color": Color(1.0, 0.78, 0.20), "pose": "cg_palm_cannon",
+		"color": Color(1.0, 0.78, 0.20), "pose": "cg_shockwave",
 		"wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 52.0, "blade_swing": false, "disarms": true,
 	},

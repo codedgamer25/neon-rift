@@ -78,6 +78,34 @@ func _run_tests() -> void:
 		_assert(main_inst.game_state == "playing", "start_sector('duel_1v1') transitions to playing")
 		_assert(main_inst.enemies.size() == 1, "1v1 Duel spawns Kaze-Zero Martial Rival")
 
+		# Test Combat Gods Perfect Parry trigger, deflection animation & rival stun
+		main_inst.player.is_guarding = true
+		main_inst.player.parry_window_timer = 0.16
+		var rival: Node3D = main_inst.enemies[0]
+		var parry_res: String = main_inst.player.receive_enemy_hit(18.0, rival.global_position, false)
+		_assert(parry_res == "parry", "Tight guard window resolves as Perfect Parry")
+		_assert(main_inst.player.parry_anim_timer >= 0.35, "Perfect Parry triggers Combat Gods deflection pose timer")
+		_assert(main_inst.player.counter_window_timer > 1.0, "Perfect Parry opens 3-step Counter Chain window")
+		rival.on_attack_parried()
+		_assert(rival.parried_stun_timer >= 1.4, "Parried rival enters 1.45s Guard-Break punish stun")
+
+		# Test CombatAnatomy mathematical invariants
+		var CA := preload("res://scripts/combat_anatomy.gd")
+		var rom: Dictionary = CA.enforce_anatomical_joint_constraints({"r_elbow_flex": -0.5, "l_knee_flex": 0.0, "pelvis_yaw": 0.0, "thorax_twist": 1.8})
+		_assert(float(rom["r_elbow_flex"]) >= CA.ELBOW_MIN_FLEX_RAD, "ROM clamps elbow against hyperextension")
+		_assert(float(rom["l_knee_flex"]) >= CA.KNEE_MIN_FLEX_RAD, "ROM clamps knee against hyperextension")
+		_assert(absf(float(rom["thorax_twist"]) - float(rom["pelvis_yaw"])) <= CA.MAX_PELVIS_THORAX_SEP_RAD + 0.001, "ROM enforces pelvis-thorax X-factor ceiling")
+
+		var kc: Dictionary = CA.compute_ground_up_kinetic_chain(0.28, 0.20, 0.58, "hook_whip")
+		_assert(float(kc["foot_pivot_drive"]) >= float(kc["hip_rotation_drive"]), "Ground-up chain fires foot pivot ahead of hip")
+		_assert(float(kc["hip_rotation_drive"]) >= float(kc["torso_rotation_drive"]), "Ground-up chain fires hip ahead of thorax")
+		_assert(float(kc["torso_rotation_drive"]) >= float(kc["distal_extension_snap"]), "Ground-up chain fires thorax ahead of distal limb")
+
+		var hr_jaw: Dictionary = CA.compute_hit_reaction_anatomy("jaw_head", -1, 0.9, 0.18)
+		var hr_gut: Dictionary = CA.compute_hit_reaction_anatomy("gut_solar", -1, 0.9, 0.18)
+		_assert(float(hr_jaw["head_pitch"]) < -0.3, "Jaw hit snaps head backward (negative pitch)")
+		_assert(float(hr_gut["spine_lean"]) > 0.4, "Solar plexus hit crunches torso forward (positive lean)")
+
 		# Start Campaign Metro Arena & verify exploding barrels + drones/mechs
 		main_inst.start_sector("neon_city")
 		await process_frame

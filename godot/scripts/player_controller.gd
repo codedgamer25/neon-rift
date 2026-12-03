@@ -20,6 +20,7 @@ var gameplay_active: bool = false
 var touch_move_vec: Vector2 = Vector2.ZERO
 
 var operative_id: String = "raikiri"
+var operative_stance: String = "iaido"
 var op_accent: Color = Color(0.76, 0.33, 1.0)
 var speed_mul: float = 1.06
 var damage_mul: float = 1.04
@@ -30,6 +31,9 @@ var energy: float = 40.0
 var guard_meter: float = 100.0
 var guard_broken: bool = false
 var guard_regen_delay: float = 0.0
+var guard_recoil_timer: float = 0.0
+var guard_break_timer: float = 0.0
+var parry_anim_timer: float = 0.0
 var player_daze: float = 0.0
 var stagger_timer: float = 0.0
 
@@ -45,8 +49,17 @@ var dash_timer: float = 0.0
 var dash_dir: Vector3 = Vector3.FORWARD
 var dash_cooldown: float = 0.0
 var stride_dust_accum: float = 0.0
+var _was_on_floor: bool = true
+var land_timer: float = 0.0
+var air_flip_timer: float = 0.0
+var zanshin_timer: float = 0.0
+var last_attack_id: String = ""
+var hit_react_timer: float = 0.0
+var hit_react_zone: String = "jaw_head"
+var hit_react_side: int = -1
 
 var weave_timer: float = 0.0
+var weave_dir: int = 1
 var weave_cooldown: float = 0.0
 var slip_triggered_this_weave: bool = false
 var is_guarding: bool = false
@@ -98,11 +111,12 @@ func _ready() -> void:
 func apply_operative(op_id: String) -> void:
 	operative_id = op_id
 	var cfg: Dictionary = CombatData.operatives.get(op_id, CombatData.operatives["raikiri"])
+	operative_stance = str(cfg.get("stance", "iaido"))
 	op_accent = cfg["accent"]
 	speed_mul = float(cfg["speed_mul"])
 	damage_mul = float(cfg["damage_mul"])
 	if rig != null:
-		rig.setup(cfg["actor_glb"], cfg["weapon_glb"], float(cfg["height"]), op_accent, false)
+		rig.setup(cfg["actor_glb"], cfg["weapon_glb"], float(cfg["height"]), op_accent, false, operative_stance)
 		rig.set_weapon_visible(combat_style == CombatData.CombatStyle.WEAPON and armed)
 	_emit_stats()
 
@@ -117,6 +131,13 @@ func reset_for_sector(new_radius: float, start_pos: Vector3 = Vector3(0.0, 0.1, 
 	energy = 45.0
 	guard_meter = CombatData.MAX_GUARD_METER
 	guard_broken = false
+	guard_recoil_timer = 0.0
+	guard_break_timer = 0.0
+	parry_anim_timer = 0.0
+	zanshin_timer = 0.0
+	land_timer = 0.0
+	air_flip_timer = 0.0
+	hit_react_timer = 0.0
 	player_daze = 0.0
 	stagger_timer = 0.0
 	combo_step = 0
@@ -174,7 +195,12 @@ func pickup_weapon() -> void:
 func _physics_process(delta: float) -> void:
 	if not gameplay_active:
 		if rig != null:
-			rig.update_pose(delta, 0.0, true, "", 0.0, false, false)
+			rig.update_combat_pose({
+				"delta": delta,
+				"mode": "title",
+				"is_hand_to_hand": combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed,
+				"stance": operative_stance,
+			})
 		if vfx != null and rig != null:
 			var bp0: Dictionary = rig.get_blade_points()
 			vfx.sample_blade_trail("player", bp0["hilt"], bp0["tip"], false, op_accent, delta)
@@ -187,6 +213,13 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	weave_cooldown = maxf(0.0, weave_cooldown - delta)
 	parry_window_timer = maxf(0.0, parry_window_timer - delta)
+	parry_anim_timer = maxf(0.0, parry_anim_timer - delta)
+	guard_recoil_timer = maxf(0.0, guard_recoil_timer - delta)
+	guard_break_timer = maxf(0.0, guard_break_timer - delta)
+	zanshin_timer = maxf(0.0, zanshin_timer - delta)
+	land_timer = maxf(0.0, land_timer - delta)
+	air_flip_timer = maxf(0.0, air_flip_timer - delta)
+	hit_react_timer = maxf(0.0, hit_react_timer - delta)
 	if counter_window_timer > 0.0:
 		counter_window_timer = maxf(0.0, counter_window_timer - delta)
 		if counter_window_timer <= 0.0:
@@ -221,7 +254,14 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= GRAVITY * delta
 		move_and_slide()
 		if rig != null:
-			rig.update_pose(delta, 0.0, is_on_floor(), "", 0.0, false, true)
+			var gb_p := 1.0 - clampf(stagger_timer / CombatData.GUARD_BREAK_STUN_SEC, 0.0, 1.0)
+			rig.update_combat_pose({
+				"delta": delta,
+				"mode": "guard_break",
+				"is_hand_to_hand": combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed,
+				"stance": operative_stance,
+				"sub_progress": gb_p,
+			})
 		_emit_stats()
 		return
 
@@ -229,20 +269,37 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("toggle_stance") and active_attack.is_empty():
 		toggle_combat_style()
 
-	# Guard / Tight Parry [L]
+	# Guard / Tight Parry [L] — allows instant parry-cancel out of idle/run/guard!
 	if Input.is_action_just_pressed("parry") and not guard_broken:
 		is_guarding = true
 		parry_window_timer = CombatData.PERFECT_PARRY_WINDOW_SEC
+		zanshin_timer = 0.0
+		if is_instance_valid(locked_target):
+			var to_e := locked_target.global_position - global_position
+			if Vector2(to_e.x, to_e.z).length_squared() > 0.04:
+				yaw = atan2(to_e.x, to_e.z)
 	elif Input.is_action_pressed("parry") and not guard_broken:
 		is_guarding = true
 	else:
 		is_guarding = false
 
-	# Micro-Weave [E]
+	# Micro-Weave [E] — picks left (-1), right (+1), or duck (0) from movement stick/keys!
 	if Input.is_action_just_pressed("weave") and weave_cooldown <= 0.0:
+		var mv_w := _get_move_vector()
+		var right_v := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var fwd_v := Vector3(sin(yaw), 0.0, cos(yaw))
+		var lat := mv_w.dot(right_v)
+		var back := mv_w.dot(fwd_v)
+		if absf(lat) > 0.25:
+			weave_dir = -1 if lat < 0.0 else 1
+		elif back < -0.35:
+			weave_dir = 0
+		else:
+			weave_dir = -weave_dir if weave_dir != 0 else 1
 		weave_timer = CombatData.MICRO_WEAVE_DURATION
 		weave_cooldown = CombatData.MICRO_WEAVE_COOLDOWN
 		slip_triggered_this_weave = false
+		zanshin_timer = 0.0
 		FoleyAudio.play_bank("dash", -4.0, 1.05, 1.18)
 		if vfx != null:
 			vfx.spawn_afterimage(global_position, yaw, Color(0.25, 0.88, 1.0))
@@ -255,7 +312,10 @@ func _physics_process(delta: float) -> void:
 		_trigger_dash()
 
 	# Jump & Double-Jump [Space]
-	if is_on_floor():
+	var on_floor := is_on_floor()
+	if on_floor:
+		if not _was_on_floor:
+			land_timer = 0.24
 		coyote_timer = 0.12
 		jumps_left = 2
 		air_dashes_left = 2
@@ -264,6 +324,7 @@ func _physics_process(delta: float) -> void:
 			_detonate_ground_slam()
 	else:
 		coyote_timer = maxf(0.0, coyote_timer - delta)
+	_was_on_floor = on_floor
 
 	if Input.is_action_just_pressed("jump"):
 		jump_buffer = 0.14
@@ -271,11 +332,15 @@ func _physics_process(delta: float) -> void:
 		jump_buffer = maxf(0.0, jump_buffer - delta)
 
 	if jump_buffer > 0.0 and (coyote_timer > 0.0 or jumps_left > 0):
+		var is_double := not on_floor and jumps_left == 1
 		active_attack = {}
+		zanshin_timer = 0.0
 		velocity.y = JUMP_VELOCITY
 		jumps_left = maxi(0, jumps_left - 1)
 		coyote_timer = 0.0
 		jump_buffer = 0.0
+		if is_double:
+			air_flip_timer = 0.36
 		FoleyAudio.play_bank("whoosh_light", -7.0, 1.12, 1.22)
 		if vfx != null:
 			vfx.emit_dust(global_position, 6)
@@ -313,7 +378,6 @@ func _physics_process(delta: float) -> void:
 			and attack_timer <= minf(dur, a_end * 1.18)
 		)
 
-		# Magnetic Pocket Motion-Warping toward locked target during windup/early drive
 		if attack_timer <= a_end and is_instance_valid(locked_target):
 			var to_t := locked_target.global_position - global_position
 			var h_dist := Vector2(to_t.x, to_t.z).length()
@@ -333,6 +397,7 @@ func _physics_process(delta: float) -> void:
 				attack_impact_requested.emit(scaled_spec, global_position, yaw)
 
 		if attack_timer >= dur:
+			last_attack_id = str(active_attack.get("id", ""))
 			active_attack = {}
 			attack_timer = 0.0
 			if buffered_action != "":
@@ -340,6 +405,8 @@ func _physics_process(delta: float) -> void:
 				buffered_action = ""
 				buffer_timer = 0.0
 				_execute_attack(next_act)
+			else:
+				zanshin_timer = 0.42
 	elif combo_window_timer > 0.0:
 		combo_window_timer = maxf(0.0, combo_window_timer - delta)
 		if combo_window_timer <= 0.0:
@@ -363,6 +430,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = lerpf(velocity.x, move_vec.x * spd, 1.0 - exp(-16.0 * delta))
 		velocity.z = lerpf(velocity.z, move_vec.z * spd, 1.0 - exp(-16.0 * delta))
 		if move_vec.length_squared() > 0.01:
+			zanshin_timer = 0.0
 			yaw = lerp_angle(yaw, atan2(move_vec.x, move_vec.z), 1.0 - exp(-18.0 * delta))
 		elif is_guarding and is_instance_valid(locked_target):
 			var d_lock := locked_target.global_position - global_position
@@ -385,7 +453,6 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Keep inside octagonal combat deck perimeter
 	var horiz := Vector2(global_position.x, global_position.z)
 	var limit := arena_radius - 0.85
 	if horiz.length() > limit:
@@ -395,12 +462,70 @@ func _physics_process(delta: float) -> void:
 
 	rotation.y = yaw
 	if rig != null:
-		var pose := str(active_attack.get("pose", ""))
-		var prog := attack_timer / maxf(0.01, float(active_attack.get("duration", 1.0))) if not active_attack.is_empty() else 0.0
-		rig.update_pose(delta, Vector2(velocity.x, velocity.z).length(), is_on_floor(), pose, prog, is_guarding, stagger_timer > 0.0)
+		var h_spd := Vector2(velocity.x, velocity.z).length()
+		var pose_mode := "idle"
+		var sub_prog := 0.0
+		var atk_prog := 0.0
+		var dur_a := maxf(0.01, float(active_attack.get("duration", 1.0)))
+		if parry_anim_timer > 0.0:
+			pose_mode = "parry"
+			sub_prog = 1.0 - clampf(parry_anim_timer / CombatData.PARRY_ANIM_DURATION_SEC, 0.0, 1.0)
+			blade_trail_on = (combat_style == CombatData.CombatStyle.WEAPON and armed and sub_prog <= 0.55)
+		elif not active_attack.is_empty():
+			pose_mode = "attack"
+			atk_prog = clampf(attack_timer / dur_a, 0.0, 1.0)
+		elif weave_timer > 0.0:
+			pose_mode = "weave"
+			sub_prog = 1.0 - clampf(weave_timer / CombatData.MICRO_WEAVE_DURATION, 0.0, 1.0)
+		elif hit_react_timer > 0.0:
+			pose_mode = "hit"
+			sub_prog = 1.0 - clampf(hit_react_timer / 0.34, 0.0, 1.0)
+		elif dash_timer > 0.0:
+			pose_mode = "dash"
+		elif is_guarding:
+			pose_mode = "guard"
+		elif not is_on_floor():
+			pose_mode = "air"
+		elif land_timer > 0.0 and h_spd < 2.2:
+			pose_mode = "land"
+			sub_prog = 1.0 - clampf(land_timer / 0.24, 0.0, 1.0)
+		elif h_spd > 0.55:
+			pose_mode = "run"
+		elif zanshin_timer > 0.0:
+			pose_mode = "zanshin"
+			sub_prog = 1.0 - clampf(zanshin_timer / 0.42, 0.0, 1.0)
+
+		var fwd_d := Vector3(sin(yaw), 0.0, cos(yaw))
+		var right_d := Vector3(cos(yaw), 0.0, -sin(yaw))
+		rig.update_combat_pose({
+			"delta": delta,
+			"mode": pose_mode,
+			"is_hand_to_hand": combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed,
+			"stance": operative_stance,
+			"attack_id": str(active_attack.get("id", "")),
+			"pose_style": str(active_attack.get("pose", "")),
+			"attack_progress": atk_prog,
+			"active_start_frac": float(active_attack.get("active_start", 0.06)) / dur_a,
+			"active_end_frac": float(active_attack.get("active_end", 0.25)) / dur_a,
+			"sub_progress": sub_prog,
+			"guard_recoil": clampf(guard_recoil_timer / CombatData.GUARD_RECOIL_DURATION_SEC, 0.0, 1.0),
+			"weave_dir": weave_dir,
+			"weave_progress": 1.0 - clampf(weave_timer / CombatData.MICRO_WEAVE_DURATION, 0.0, 1.0) if weave_timer > 0.0 else 0.0,
+			"dash_progress": 1.0 - clampf(dash_timer / DASH_DURATION, 0.0, 1.0) if dash_timer > 0.0 else 0.0,
+			"dash_local_x": dash_dir.dot(right_d),
+			"dash_local_z": dash_dir.dot(fwd_d),
+			"move_speed_ratio": clampf(h_spd / (BASE_MOVE_SPEED * speed_mul), 0.0, 1.35),
+			"vertical_vel": velocity.y,
+			"air_flip_progress": 1.0 - clampf(air_flip_timer / 0.36, 0.0, 1.0) if air_flip_timer > 0.0 else 0.0,
+			"last_attack_id": last_attack_id,
+			"hit_zone": hit_react_zone,
+			"hit_side_sign": hit_react_side,
+			"hit_force": 0.72,
+			"hit_skid_speed": h_spd,
+		})
 		if vfx != null:
 			var bp: Dictionary = rig.get_blade_points()
-			var trail_col: Color = active_attack.get("color", op_accent) if not active_attack.is_empty() else op_accent
+			var trail_col: Color = Color(1.0, 0.92, 0.32) if parry_anim_timer > 0.0 else (active_attack.get("color", op_accent) if not active_attack.is_empty() else op_accent)
 			vfx.sample_blade_trail("player", bp["hilt"], bp["tip"], blade_trail_on, trail_col, delta)
 
 	_emit_stats()
@@ -517,6 +642,10 @@ func _execute_attack(kind: String) -> void:
 			if counter_window_timer > 0.0:
 				var c_idx := counter_step % CombatData.counter_combo.size()
 				spec = CombatData.counter_combo[c_idx].duplicate()
+				if combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed:
+					var h2h_poses := ["cg_counter_palm", "cg_spinkick", "cg_palm_cannon"]
+					spec["pose"] = h2h_poses[c_idx]
+					spec["blade_swing"] = false
 				counter_step += 1
 				if counter_step >= CombatData.counter_combo.size():
 					counter_window_timer = 0.0
@@ -597,28 +726,46 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 	if dash_timer > (DASH_DURATION - 0.14) and not is_unblockable:
 		return "evaded"
 
-	# 3. Guard & Tight 0.18s Perfect Parry
+	# 3. Guard & Tight 0.18s Perfect Parry (Combat Gods exact defense resolution!)
 	if is_guarding and not is_unblockable:
+		var to_att := from_pos - global_position
+		to_att.y = 0.0
+		if to_att.length_squared() > 0.01:
+			yaw = atan2(to_att.x, to_att.z)
+			rotation.y = yaw
+		var push_away := (-to_att.normalized()) if to_att.length_squared() > 0.01 else Vector3(-sin(yaw), 0.0, -cos(yaw))
+
 		if parry_window_timer > 0.0:
 			parry_count += 1
+			parry_anim_timer = CombatData.PARRY_ANIM_DURATION_SEC
+			guard_recoil_timer = 0.0
+			active_attack = {}
+			zanshin_timer = 0.0
 			counter_window_timer = CombatData.COUNTER_CHAIN_WINDOW_SEC
 			counter_step = 0
-			guard_meter = minf(CombatData.MAX_GUARD_METER, guard_meter + 30.0)
-			energy = minf(CombatData.MAX_ENERGY, energy + 26.0)
+			guard_meter = minf(CombatData.MAX_GUARD_METER, guard_meter + 28.0)
+			energy = minf(CombatData.MAX_ENERGY, energy + 24.0)
 			HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.92, 0.35))
 			FoleyAudio.play_bank("parry", -0.8)
 			if vfx != null:
 				var contact := global_position.lerp(from_pos, 0.5) + Vector3(0, 1.15, 0)
 				vfx.emit_impact(contact, (from_pos - global_position).normalized(), Color(1.0, 0.92, 0.42), 1.45, 28)
+				vfx.spawn_cut_lines(contact, Color(1.0, 0.94, 0.48), 2)
 			callout_requested.emit(global_position + Vector3(0, 1.95, 0), "PERFECT PARRY!!", Color(1.0, 0.92, 0.28))
 			_emit_stats()
 			return "parry"
 
-		guard_meter = maxf(0.0, guard_meter - dmg * 1.45)
+		var is_heavy := dmg >= 22.0
+		guard_meter = maxf(0.0, guard_meter - maxf(14.0, dmg * (1.85 if is_heavy else 1.35)))
 		guard_regen_delay = CombatData.GUARD_REGEN_DELAY_SEC
 		if guard_meter <= 0.0:
 			guard_broken = true
+			guard_break_timer = CombatData.GUARD_BREAK_STUN_SEC
 			stagger_timer = CombatData.GUARD_BREAK_STUN_SEC
+			guard_recoil_timer = 0.0
+			var gb_push := 14.5 if is_heavy else 11.2
+			velocity.x = push_away.x * gb_push
+			velocity.z = push_away.z * gb_push
 			HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.25, 0.35))
 			FoleyAudio.play_bank("parry", -1.5, 0.76, 0.84)
 			callout_requested.emit(global_position + Vector3(0, 1.95, 0), "GUARD BROKEN!!", Color(1.0, 0.28, 0.38))
@@ -630,17 +777,26 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 			_emit_stats()
 			return "guard_break"
 
+		# Reactive Guard Block: physical pushback slide + shoulder recoil absorption flex!
+		guard_recoil_timer = CombatData.GUARD_RECOIL_DURATION_SEC
+		var push_spd := clampf((9.6 if is_heavy else 6.2) + dmg * 0.1, 5.4, 11.8)
+		velocity.x = push_away.x * push_spd
+		velocity.z = push_away.z * push_spd
 		FoleyAudio.play_bank("block", -2.0)
 		if vfx != null:
 			vfx.emit_impact(global_position + Vector3(0, 1.1, 0), (from_pos - global_position).normalized(), Color(0.75, 0.88, 1.0), 0.75, 8)
+			vfx.emit_dust(global_position, 4)
 		hp = maxf(1.0, hp - dmg * 0.12)
 		_emit_stats()
 		return "block"
 
-	# 4. Direct Hit
+	# 4. Direct Hit (Localized Combat Gods Hit-Reaction Anatomy)
 	var dmg_taken := dmg * (1.35 if stagger_timer > 0.0 else 1.0)
 	hp = maxf(0.0, hp - dmg_taken)
 	combo_count = 0
+	hit_react_timer = 0.34
+	hit_react_zone = "gut_solar" if dmg >= 20.0 else ("shoulder_hook" if randf() > 0.5 else "jaw_head")
+	hit_react_side = -1 if randf() > 0.5 else 1
 	player_daze += dmg * 1.15
 	if player_daze >= 100.0:
 		player_daze = 0.0

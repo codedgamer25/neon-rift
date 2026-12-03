@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const CombatAnatomy = preload("res://scripts/combat_anatomy.gd")
+
 signal defeated(enemy: Node3D)
 signal enemy_attack_landed(enemy: Node3D, dmg: float, from_pos: Vector3, unblockable: bool)
 signal projectile_requested(origin: Vector3, dir: Vector3, speed: float, dmg: float)
@@ -30,9 +32,18 @@ var consecutive_hits_taken: int = 0
 var state: State = State.APPROACH
 var state_timer: float = 0.0
 var windup_duration: float = 0.40
+var attack_duration: float = 0.28
+var current_attack_pose: String = "sword_draw_cut"
 var current_unblockable: bool = false
 var attack_cooldown: float = 1.0
 var hit_stun_timer: float = 0.0
+var hit_react_dur: float = 0.32
+var hit_zone: String = "jaw_head"
+var hit_side_sign: int = -1
+var hit_force: float = 0.72
+var parry_anim_timer: float = 0.0
+var parried_stun_timer: float = 0.0
+var rival_stance: String = "phantom"
 var yaw: float = 0.0
 var strafe_sign: float = 1.0
 var pattern_idx: int = 0
@@ -80,36 +91,42 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 		"martial_rival":
 			display_name = "KAZE-ZERO · MARTIAL RIVAL"
 			is_boss = true
+			rival_stance = "phantom"
 			max_hp = 420.0
 			max_daze = 135.0
-			rig.setup("res://assets/models/actors/Soldier.glb", "res://assets/models/weapons/katana_sasuke.glb", 1.95, Color(1.0, 0.18, 0.43), true)
+			rig.setup("res://assets/models/actors/Soldier.glb", "res://assets/models/weapons/katana_sasuke.glb", 1.95, Color(1.0, 0.18, 0.43), true, "phantom")
 		"boss_sentinel":
 			display_name = "IRON WARDEN"
 			is_boss = true
+			rival_stance = "greatsword"
 			max_hp = 480.0
 			max_daze = 145.0
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/greatsword.glb", 2.45, Color(0.13, 0.90, 1.0), true)
+			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/greatsword.glb", 2.45, Color(0.13, 0.90, 1.0), true, "greatsword")
 		"boss_titan":
 			display_name = "FORGE TITAN"
 			is_boss = true
+			rival_stance = "colossus"
 			max_hp = 540.0
 			max_daze = 155.0
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/kanabo_mace.glb", 2.60, Color(1.0, 0.48, 0.16), true)
+			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/kanabo_mace.glb", 2.60, Color(1.0, 0.48, 0.16), true, "colossus")
 		"boss_overlord":
 			display_name = "APEX OVERLORD"
 			is_boss = true
+			rival_stance = "valkyrie"
 			max_hp = 600.0
 			max_daze = 165.0
-			rig.setup("res://assets/models/actors/BrainStem.glb", "res://assets/models/weapons/halberd.glb", 2.50, Color(0.79, 0.36, 1.0), true)
+			rig.setup("res://assets/models/actors/BrainStem.glb", "res://assets/models/weapons/halberd.glb", 2.50, Color(0.79, 0.36, 1.0), true, "valkyrie")
 		"trooper":
 			display_name = "CYBER TROOPER"
+			rival_stance = "iaido"
 			max_hp = 115.0
-			rig.setup("res://assets/models/actors/Xbot.glb", "res://assets/models/weapons/katana_boruto.glb", 1.88, Color(0.13, 0.9, 1.0), true)
+			rig.setup("res://assets/models/actors/Xbot.glb", "res://assets/models/weapons/katana_boruto.glb", 1.88, Color(0.13, 0.9, 1.0), true, "iaido")
 		_:
 			display_name = "ENFORCER MECH"
+			rival_stance = "iaido"
 			max_hp = 150.0
 			armed = false
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "", 2.02, Color(0.76, 0.33, 1.0), true)
+			rig.setup("res://assets/models/actors/RobotExpressive.glb", "", 2.02, Color(0.76, 0.33, 1.0), true, "iaido")
 
 	hp = max_hp
 
@@ -125,7 +142,10 @@ func is_swinging_blade() -> bool:
 func on_blade_clashed(push_dir: Vector3) -> void:
 	state = State.RECOVER
 	state_timer = 0.42
-	hit_stun_timer = 0.25
+	hit_stun_timer = 0.28
+	hit_react_dur = 0.28
+	hit_zone = "shoulder_hook"
+	hit_force = 0.85
 	daze = minf(max_daze, daze + 24.0)
 	velocity.x = push_dir.x * 12.5
 	velocity.z = push_dir.z * 12.5
@@ -134,9 +154,11 @@ func on_blade_clashed(push_dir: Vector3) -> void:
 
 
 func on_attack_parried() -> void:
+	# Combat Gods exact parry punish: 1.45s wide-open Guard-Break stagger!
 	state = State.RECOVER
-	state_timer = 0.75
-	hit_stun_timer = 0.55
+	state_timer = 1.45
+	hit_stun_timer = 1.45
+	parried_stun_timer = 1.45
 	daze = minf(max_daze, daze + 38.0)
 	if daze >= max_daze:
 		_enter_stagger()
@@ -159,6 +181,9 @@ func get_dojo_dps() -> int:
 func _physics_process(delta: float) -> void:
 	if state == State.KO:
 		return
+
+	parry_anim_timer = maxf(0.0, parry_anim_timer - delta)
+	parried_stun_timer = maxf(0.0, parried_stun_timer - delta)
 
 	# Gravity / Hover
 	if is_drone:
@@ -200,6 +225,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			hp = maxf(0.0, hp - wb_dmg)
 		hit_stun_timer = maxf(hit_stun_timer, 0.48)
+		hit_react_dur = 0.48
+		hit_zone = "gut_solar"
+		hit_force = 1.25
 		HitstopManager.trigger_hitstop(CombatData.HitstopTier.WALL_BOUNCE, Color(1.0, 0.78, 0.25))
 		FoleyAudio.play_bank("wall_bounce", -0.5)
 		if vfx != null:
@@ -212,13 +240,54 @@ func _physics_process(delta: float) -> void:
 		velocity = wb["vel"]
 
 	if rig != null:
-		var atk_pose := ""
-		if state == State.ATTACK:
-			atk_pose = "sword_draw_cut" if armed else "cg_hook"
-		rig.update_pose(delta, Vector2(velocity.x, velocity.z).length(), is_on_floor(), atk_pose, 0.55, false, state == State.STAGGERED)
+		var h_spd := Vector2(velocity.x, velocity.z).length()
+		var pose_mode := "idle"
+		var sub_prog := 0.0
+		var atk_prog := 0.0
+		if parry_anim_timer > 0.0:
+			pose_mode = "parry"
+			sub_prog = 1.0 - clampf(parry_anim_timer / CombatData.PARRY_ANIM_DURATION_SEC, 0.0, 1.0)
+		elif state == State.STAGGERED or parried_stun_timer > 0.0:
+			pose_mode = "guard_break"
+			var ref_dur := 3.4 if state == State.STAGGERED else 1.45
+			var rem := stagger_timer if state == State.STAGGERED else parried_stun_timer
+			sub_prog = 1.0 - clampf(rem / ref_dur, 0.0, 1.0)
+		elif hit_stun_timer > 0.0:
+			pose_mode = "hit"
+			sub_prog = 1.0 - clampf(hit_stun_timer / maxf(0.15, hit_react_dur), 0.0, 1.0)
+		elif state == State.WINDUP:
+			pose_mode = "attack"
+			atk_prog = clampf((1.0 - state_timer / maxf(0.05, windup_duration)) * 0.24, 0.0, 0.24)
+		elif state == State.ATTACK:
+			pose_mode = "attack"
+			atk_prog = 0.24 + (1.0 - clampf(state_timer / maxf(0.05, attack_duration), 0.0, 1.0)) * 0.76
+		elif not is_on_floor() and not is_drone:
+			pose_mode = "air"
+		elif h_spd > 0.55:
+			pose_mode = "run"
+
+		rig.update_combat_pose({
+			"delta": delta,
+			"mode": pose_mode,
+			"is_hand_to_hand": not armed,
+			"stance": rival_stance,
+			"pose_style": current_attack_pose,
+			"attack_progress": atk_prog,
+			"active_start_frac": 0.24,
+			"active_end_frac": 0.72,
+			"sub_progress": sub_prog,
+			"move_speed_ratio": clampf(h_spd / 7.5, 0.0, 1.25),
+			"vertical_vel": velocity.y,
+			"hit_zone": hit_zone,
+			"hit_side_sign": hit_side_sign,
+			"hit_force": hit_force,
+			"hit_skid_speed": h_spd,
+		})
 		if archetype == "martial_rival" and vfx != null:
 			var bp: Dictionary = rig.get_blade_points()
-			vfx.sample_blade_trail("rival", bp["hilt"], bp["tip"], armed and state == State.ATTACK, Color(1.0, 0.20, 0.44), delta)
+			var trail_on := armed and (state == State.ATTACK or (parry_anim_timer > 0.0 and sub_prog <= 0.55))
+			var trail_col := Color(1.0, 0.90, 0.30) if parry_anim_timer > 0.0 else Color(1.0, 0.20, 0.44)
+			vfx.sample_blade_trail("rival", bp["hilt"], bp["tip"], trail_on, trail_col, delta)
 
 
 func _step_ai(delta: float) -> void:
@@ -282,7 +351,7 @@ func _step_ai(delta: float) -> void:
 				if rig != null:
 					rig.set_telegraph(false)
 				state = State.ATTACK
-				state_timer = 0.22
+				state_timer = attack_duration
 				_execute_attack_strike(dir, dist)
 
 		State.ATTACK:
@@ -304,6 +373,12 @@ func _begin_windup(dur: float, unblockable: bool) -> void:
 	windup_duration = maxf(0.18, dur)
 	state_timer = windup_duration
 	current_unblockable = unblockable
+	if armed:
+		var sword_poses := ["sword_draw_cut", "sword_horiz_diag", "sword_lunge_thrust", "sword_guard_breaker"]
+		current_attack_pose = "sword_guard_breaker" if unblockable else sword_poses[pattern_idx % sword_poses.size()]
+	else:
+		var h2h_poses := ["cg_jab", "cg_hook", "cg_spinkick", "cg_palm_cannon"]
+		current_attack_pose = "cg_palm_cannon" if unblockable else h2h_poses[pattern_idx % h2h_poses.size()]
 	var cue_col := Color(1.0, 0.20, 0.38) if unblockable else Color(1.0, 0.86, 0.22)
 	if vfx != null:
 		vfx.emit_impact(global_position + Vector3(0, 1.4, 0), Vector3.UP, cue_col, 0.72, 6)
@@ -344,9 +419,10 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 
 	var prof: Dictionary = CombatData.ai_profiles.get(ai_difficulty, CombatData.ai_profiles["combat_god"])
 
-	# 1v1 Martial Rival Adaptive Defense: Parry or Step-Vanish Cancel!
-	if archetype == "martial_rival" and state in [State.APPROACH, State.RECOVER] and not spec.get("wall_send", false) and is_on_floor():
+	# 1v1 Martial Rival Adaptive Defense: Exact Combat Gods Parry or Step-Vanish Cancel!
+	if archetype == "martial_rival" and state in [State.APPROACH, State.RECOVER] and parried_stun_timer <= 0.0 and not spec.get("wall_send", false) and is_on_floor():
 		if randf() < float(prof["parry_chance"]) * 0.28:
+			parry_anim_timer = CombatData.PARRY_ANIM_DURATION_SEC
 			FoleyAudio.play_bank("parry", -1.5)
 			if vfx != null:
 				vfx.emit_impact(global_position.lerp(attacker_pos, 0.5) + Vector3(0, 1.15, 0), (attacker_pos - global_position).normalized(), Color(1.0, 0.88, 0.35), 1.2, 20)
@@ -405,10 +481,14 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 	elif not is_on_floor() and not is_drone:
 		velocity.y = maxf(velocity.y, 4.4)
 
-	hit_stun_timer = 0.30
+	hit_stun_timer = 0.34
+	hit_react_dur = 0.34
+	hit_zone = CombatAnatomy.classify_strike_zone(str(spec.get("pose", "")))
+	hit_side_sign = -1 if randf() > 0.5 else 1
+	hit_force = clampf(dmg / 32.0, 0.45, 1.45)
 	if state != State.STAGGERED:
 		state = State.RECOVER
-		state_timer = 0.32
+		state_timer = 0.34
 	if rig != null:
 		rig.set_telegraph(false)
 		rig.trigger_hit_flash()
