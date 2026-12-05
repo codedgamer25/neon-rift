@@ -139,7 +139,9 @@ pause={
 
 [physics]
 
-common/physics_ticks_per_second=60
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=8
+common/physics_jitter_fix=0.5
 3d/default_gravity=28.0
 
 [rendering]
@@ -150,3 +152,5 @@ anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/screen_space_aa=1
 lights_and_shadows/directional_shadow/size=4096
 textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=4
+shader_compiler/shader_cache/enabled=true

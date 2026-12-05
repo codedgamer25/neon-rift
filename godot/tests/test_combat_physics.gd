@@ -247,11 +247,66 @@ func _run_tests() -> void:
 		_assert(main_inst.player.velocity.y >= 11.0, "Rival Rising Launcher launches Player skyward")
 		_assert(main_inst.player.armed == false, "Awakened Rival disarming finisher can disarm Player blade")
 
+		# Test v2.8.0 Engine Upgrade, Genshin Model/VFX Systems & Expanded Gameplay Mechanics
+		_assert(Engine.physics_ticks_per_second == 120, "120Hz Combat Physics Engine active")
+		var anime_sh := load("res://shaders/anime_character.gdshader")
+		_assert(anime_sh is Shader, "Genshin anime cel shader compiles & loads: anime_character.gdshader")
+		_assert(main_inst.player.rig._anime_mats.size() > 0, "Player character rig applies Genshin cel shader palette materials")
+		_assert(combat_data.sectors.has("boss_rush") and combat_data.sectors["boss_rush"]["waves"].size() == 4, "6th Mode RIFT GAUNTLET 4-wave Boss Rush configured")
+		var all_passives := true
+		for opk in combat_data.operatives.keys():
+			if not combat_data.operatives[opk].has("passive_name"):
+				all_passives = false
+		_assert(all_passives, "All 5 Operatives configure unique Signature Passives")
+
+		_assert(combat_data.compute_style_rank(980.0) == "SSS", "980 style momentum points achieve SSS rank")
+		var s_b: Dictionary = combat_data.compute_style_bonuses(980.0)
+		_assert(float(s_b["speed_mul"]) > 1.12 and float(s_b["energy_mul"]) >= 1.35, "SSS Style Rank scales movement speed & energy generation")
+
+		var sep_push: Vector3 = combat_data.compute_actor_separation_push(Vector3(0.2, 0.0, 0.0), Vector3(-0.2, 0.0, 0.0), 1.14)
+		var sep_air: Vector3 = combat_data.compute_actor_separation_push(Vector3(0.0, 2.5, 0.0), Vector3(0.0, 0.0, 0.0), 1.14)
+		_assert(sep_push.length() > 0.70 and sep_air == Vector3.ZERO, "Anti-clip separation pushes overlapping grounded models apart while ignoring airborne")
+
+		var hit_l: int = combat_data.compute_directional_hit_side(Vector3(0.0, 0.0, 2.0), Vector3.ZERO, 0.0, -1)
+		var hit_r: int = combat_data.compute_directional_hit_side(Vector3(1.5, 0.0, 0.0), Vector3.ZERO, 0.0, 0)
+		_assert(hit_l == -1 and hit_r == 1, "Directional hit-side resolves both slash_side and attacker relative geometry")
+
+		hitstop.reset()
+		main_inst.player.rig.trigger_local_hitlag(0.052, Vector3.RIGHT, 0.025)
+		_assert(main_inst.player.rig.local_hitlag_timer > 0.04 and is_equal_approx(Engine.time_scale, 1.0), "Local hitlag freezes fighter rig smoothly without stalling global Engine.time_scale")
+		main_inst.player.rig.local_hitlag_timer = 0.0
+
 		# Start Campaign Metro Arena & verify exploding barrels + drones/mechs
 		main_inst.start_sector("neon_city")
 		await process_frame
 		_assert(main_inst.arena_node.barrels.size() == 5, "Metro Arena spawns 5 interactive exploding barrels")
 		_assert(main_inst.enemies.size() == 3, "Metro Arena Wave 1 spawns 3 enemies")
+
+		# Test Mid-Combo Flash Stance Swap, Rift Evade Reflex Slow-Mo & Rift Execution Finisher
+		main_inst.player.armed = true
+		main_inst.player.combat_style = combat_data.CombatStyle.WEAPON
+		main_inst.player._execute_attack("light")
+		main_inst.player.attack_timer = 0.12
+		main_inst.player.stance_cancel_cd = 0.0
+		main_inst.player._execute_attack("stance_flash")
+		_assert(main_inst.player.last_move_name == "FLASH STANCE SWAP" and main_inst.player.style_points > 60.0, "Mid-combo Flash Stance Swap executes cleanly & awards style points")
+
+		main_inst.player.dash_timer = main_inst.player.DASH_DURATION
+		main_inst.player._evade_rewarded_this_dash = false
+		var evade_res: String = main_inst.player.receive_enemy_hit(18.0, Vector3(0.0, 0.0, -1.0), false)
+		_assert(evade_res == "evaded" and main_inst.player.counter_window_timer > 1.0 and Engine.time_scale < 0.6, "Just-Frame Dash Evade triggers Rift Reflex Slow-Mo & counter window")
+		hitstop.reset()
+		_assert(is_equal_approx(Engine.time_scale, 1.0), "HitstopManager.reset() cleanly exits Rift Reflex Slow-Mo")
+
+		var tgt_e: Node3D = main_inst.enemies[0]
+		main_inst.player.position = Vector3(tgt_e.position.x, 0.0, tgt_e.position.z + 2.2)
+		main_inst.player.velocity = Vector3.DOWN * 2.0
+		await physics_frame
+		await physics_frame
+		main_inst.player.locked_target = tgt_e
+		tgt_e.state = tgt_e.State.STAGGERED
+		main_inst.player._execute_attack("heavy")
+		_assert(main_inst.player.last_move_name == "RIFT EXECUTION", "Heavy input near Staggered foe triggers RIFT EXECUTION finisher")
 
 		main_inst.queue_free()
 

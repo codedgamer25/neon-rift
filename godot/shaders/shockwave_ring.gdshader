@@ -1,13 +1,13 @@
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 
-// Combat Gods / ZZZ Stencil-Segmented Graphic Shockwave Ring
-// 4-quadrant stencil arcs with bold dark sumi-ink rim, rotating urban-tech ticks, and secondary inner ring.
+// Clean Genshin Impact Expanding Air / Elemental Pressure Ripple
+// Subtle translucent feathered ring — zero chunky tech-ticks or opaque neon doughnuts.
 
 uniform float u_time = 0.0;
 uniform float u_progress = 0.0;
 uniform vec3 u_color_core : source_color = vec3(1.0, 1.0, 1.0);
-uniform vec3 u_color_edge : source_color = vec3(0.22, 0.95, 1.0);
+uniform vec3 u_color_edge : source_color = vec3(0.45, 0.88, 1.0);
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -16,37 +16,23 @@ void fragment() {
 		discard;
 	}
 
+	float prog = clamp(u_progress, 0.0, 1.0);
+	float band_w = mix(0.11, 0.045, prog);
+	float ring_c = 0.86;
+	float primary = exp(-pow((r - ring_c) / band_w, 2.0));
+	float inner_echo = exp(-pow((r - 0.64) / (band_w * 0.75), 2.0)) * 0.28 * (1.0 - prog);
+
+	// Gentle organic angular shimmer
 	float ang = atan(p.y, p.x);
+	float shimmer = 0.84 + 0.16 * sin(ang * 4.0 + u_time * 3.0);
 
-	// 4 crisp quadrant stencil arcs with dynamic graphic gaps
-	float seg = abs(sin(ang * 2.0 + u_progress * 1.6));
-	float gap_mask = step(0.22, seg);
-
-	float outer_ink = step(0.73, r) * (1.0 - step(0.96, r)) * gap_mask;
-	float outer_fill = step(0.77, r) * (1.0 - step(0.92, r)) * gap_mask;
-	float inner_razor = step(0.83, r) * (1.0 - step(0.87, r)) * gap_mask;
-
-	// Urban-tech rotating radial tick marks inside the ring
-	float tick_wave = step(0.85, cos(ang * 16.0 - u_time * 2.8));
-	float ticks = tick_wave * step(0.55, r) * (1.0 - step(0.73, r));
-
-	// Secondary segmented inner ring
-	float inner_ring = step(0.45, r) * (1.0 - step(0.50, r)) * step(0.42, sin(ang * 4.0 - u_progress * 2.0));
-
-	float mask = max(max(outer_ink, ticks), inner_ring);
-	if (mask < 0.5) {
+	float fade = pow(1.0 - prog, 1.35) * smoothstep(0.0, 0.08, prog);
+	float alpha = (primary + inner_echo) * shimmer * fade * 0.56;
+	if (alpha < 0.015) {
 		discard;
 	}
 
-	float fade = 1.0 - smoothstep(0.45, 1.0, u_progress);
-	if (fade < 0.04) {
-		discard;
-	}
-
-	vec3 ink_col = vec3(0.004, 0.006, 0.018);
-	vec3 col = mix(ink_col, u_color_edge * 1.85, clamp(outer_fill + ticks * 0.92 + inner_ring * 0.78, 0.0, 1.0));
-	col = mix(col, u_color_core * 2.45, inner_razor);
-
+	vec3 col = mix(u_color_edge * 1.10, u_color_core * 1.38, smoothstep(0.55, 0.96, primary));
 	ALBEDO = col;
-	ALPHA = fade * 0.94;
+	ALPHA = clamp(alpha, 0.0, 0.68);
 }

@@ -26,7 +26,7 @@ func _ready() -> void:
 ## to the live arena without rebuilding it. Called on build and whenever F3 is pressed.
 func apply_graphics_settings() -> void:
 	if _env != null:
-		_env.ssr_enabled = GraphicsSettings.use_ssr()
+		_env.ssr_enabled = false
 		_env.ssr_max_steps = maxi(8, GraphicsSettings.ssr_steps())
 		_env.ssao_enabled = GraphicsSettings.use_ssao()
 		_env.volumetric_fog_enabled = GraphicsSettings.use_volumetric_fog()
@@ -35,9 +35,9 @@ func apply_graphics_settings() -> void:
 		var fast_glow := GraphicsSettings.glow_levels_fast()
 		_env.set_glow_level(0, true)
 		_env.set_glow_level(1, true)
-		_env.set_glow_level(2, not fast_glow)
-		_env.set_glow_level(4, not fast_glow)
-		_env.glow_bloom = 0.12 if fast_glow else 0.20
+		_env.set_glow_level(2, false)
+		_env.set_glow_level(4, false)
+		_env.glow_bloom = 0.05 if fast_glow else 0.08
 	if not GraphicsSettings.is_mobile:
 		RenderingServer.environment_set_ssao_quality(
 			RenderingServer.ENV_SSAO_QUALITY_LOW if GraphicsSettings.ssao_quality_low() else RenderingServer.ENV_SSAO_QUALITY_HIGH,
@@ -86,43 +86,43 @@ func build_arena(sector_id: String) -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.72
-	env.ambient_light_energy = 0.95
+	env.ambient_light_sky_contribution = 0.78
+	env.ambient_light_energy = 1.18
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.06
+	env.tonemap_exposure = 1.04
 
-	env.ssr_enabled = true
-	env.ssr_max_steps = 48
+	env.ssr_enabled = false
+	env.ssr_max_steps = 24
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
 
 	env.ssao_enabled = true
-	env.ssao_radius = 1.15
-	env.ssao_intensity = 1.85
+	env.ssao_radius = 0.95
+	env.ssao_intensity = 1.35
 
 	env.glow_enabled = true
 	env.set_glow_level(0, true)
 	env.set_glow_level(1, true)
-	env.set_glow_level(2, true)
-	env.set_glow_level(4, true)
-	env.glow_intensity = 0.92
-	env.glow_bloom = 0.20
-	env.glow_hdr_threshold = 0.92
+	env.set_glow_level(2, false)
+	env.set_glow_level(4, false)
+	env.glow_intensity = 0.42
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.25
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.010
-	env.volumetric_fog_albedo = sky_horizon.lightened(0.15)
+	env.volumetric_fog_density = 0.0055
+	env.volumetric_fog_albedo = sky_horizon.lightened(0.22)
 	env.volumetric_fog_emission = sky_top
-	env.volumetric_fog_emission_energy = 0.35
+	env.volumetric_fog_emission_energy = 0.18
 
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.06
 
-	env.fog_light_color = sky_horizon.lightened(0.1)
-	env.fog_density = 0.006
+	env.fog_light_color = sky_horizon.lightened(0.16)
+	env.fog_density = 0.004
 	env.fog_sky_affect = 0.0
 	_env = env
 
@@ -130,23 +130,23 @@ func build_arena(sector_id: String) -> void:
 	world_env.environment = env
 	add_child(world_env)
 
-	# 2. Dramatic Key, Rim & Fill Directional Lighting
+	# 2. Clean Genshin-Style Balanced Key, Cool Fill & Subtle Rim Lighting
 	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-52.0, -32.0, 0.0)
-	key_light.light_color = Color(1.0, 0.94, 0.88)
-	key_light.light_energy = 1.75
+	key_light.rotation_degrees = Vector3(-44.0, -34.0, 0.0)
+	key_light.light_color = Color(1.0, 0.96, 0.90)
+	key_light.light_energy = 1.65
 	key_light.shadow_enabled = true
-	key_light.directional_shadow_max_distance = 55.0
+	key_light.directional_shadow_max_distance = 48.0
 	add_child(key_light)
 	_key_light = key_light
 
 	var rim_light := DirectionalLight3D.new()
-	rim_light.rotation_degrees = Vector3(-24.0, 148.0, 0.0)
-	rim_light.light_color = accent.lightened(0.2)
-	rim_light.light_energy = 1.05
+	rim_light.rotation_degrees = Vector3(-28.0, 142.0, 0.0)
+	rim_light.light_color = Color(0.68, 0.84, 1.0)
+	rim_light.light_energy = 0.72
 	add_child(rim_light)
 
-	# 3. Rain-Slick Cyber-Slate Combat Deck (StaticBody3D + cyber_deck.gdshader)
+	# 3. Clean Architectural Stone-Slate Combat Deck (StaticBody3D + cyber_deck.gdshader)
 	var deck := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var cyl_shape := CylinderShape3D.new()
@@ -161,13 +161,13 @@ func build_arena(sector_id: String) -> void:
 	cyl_mesh.top_radius = radius + 1.4
 	cyl_mesh.bottom_radius = radius + 2.8
 	cyl_mesh.height = 2.4
-	cyl_mesh.radial_segments = 24
+	cyl_mesh.radial_segments = 32
 	var deck_shader: Shader = load("res://shaders/cyber_deck.gdshader")
 	var deck_smat := ShaderMaterial.new()
 	deck_smat.shader = deck_shader
-	deck_smat.set_shader_parameter("base_color", Color(0.06, 0.07, 0.105))
-	deck_smat.set_shader_parameter("accent_color", accent)
-	deck_smat.set_shader_parameter("secondary_color", secondary)
+	deck_smat.set_shader_parameter("base_color", Color(0.135, 0.155, 0.21))
+	deck_smat.set_shader_parameter("accent_color", accent.lerp(Color(0.42, 0.78, 0.98), 0.35))
+	deck_smat.set_shader_parameter("secondary_color", secondary.lerp(Color(0.88, 0.74, 0.42), 0.40))
 	deck_smat.set_shader_parameter("arena_radius", radius)
 	deck_smat.set_shader_parameter("mobile_fast", GraphicsSettings.use_fast_deck_shader())
 	_deck_smat = deck_smat
@@ -180,40 +180,40 @@ func build_arena(sector_id: String) -> void:
 	# 4. Architectural Steel Wall-Bounce Perimeter Curb
 	var curb_mi := MeshInstance3D.new()
 	var curb_mesh := TorusMesh.new()
-	curb_mesh.inner_radius = radius - 0.98
 	curb_mesh.outer_radius = radius - 0.68
+	curb_mesh.inner_radius = radius - 0.98
 	curb_mesh.rings = 64
 	curb_mesh.ring_segments = 12
 	var curb_mat := StandardMaterial3D.new()
-	curb_mat.albedo_color = Color(0.16, 0.20, 0.28)
-	curb_mat.metallic = 0.80
-	curb_mat.roughness = 0.36
+	curb_mat.albedo_color = Color(0.20, 0.24, 0.32)
+	curb_mat.metallic = 0.55
+	curb_mat.roughness = 0.46
 	curb_mesh.material = curb_mat
 	curb_mi.mesh = curb_mesh
 	curb_mi.position.y = 0.10
 	add_child(curb_mi)
 
-	# 5. 8 Perimeter Neon Pylons + OmniLight3D Pools
+	# 5. 8 Perimeter Architectural Pylons with Restrained Accent Lighting
 	var pylon_mesh := BoxMesh.new()
 	pylon_mesh.size = Vector3(1.15, 6.6, 1.15)
 	var pylon_mat := StandardMaterial3D.new()
-	pylon_mat.albedo_color = Color(0.08, 0.09, 0.15)
-	pylon_mat.metallic = 0.68
-	pylon_mat.roughness = 0.44
+	pylon_mat.albedo_color = Color(0.11, 0.13, 0.20)
+	pylon_mat.metallic = 0.48
+	pylon_mat.roughness = 0.54
 
 	var strip_mesh := BoxMesh.new()
-	strip_mesh.size = Vector3(0.22, 5.8, 1.22)
+	strip_mesh.size = Vector3(0.14, 5.4, 1.18)
 	var strip_mat_a := StandardMaterial3D.new()
 	strip_mat_a.albedo_color = accent
 	strip_mat_a.emission_enabled = true
 	strip_mat_a.emission = accent
-	strip_mat_a.emission_energy_multiplier = 2.8
+	strip_mat_a.emission_energy_multiplier = 1.25
 
 	var strip_mat_b := StandardMaterial3D.new()
 	strip_mat_b.albedo_color = secondary
 	strip_mat_b.emission_enabled = true
 	strip_mat_b.emission = secondary
-	strip_mat_b.emission_energy_multiplier = 2.5
+	strip_mat_b.emission_energy_multiplier = 1.10
 
 	for i in range(8):
 		var ang := (float(i) / 8.0) * TAU + PI / 8.0
@@ -235,10 +235,10 @@ func build_arena(sector_id: String) -> void:
 
 		if i % 2 == 0:
 			var omni := OmniLight3D.new()
-			omni.light_color = accent
-			omni.light_energy = 1.45
-			omni.omni_range = 9.5
-			omni.position = Vector3(0.0, 2.2, 1.2)
+			omni.light_color = accent.lerp(Color(0.85, 0.90, 1.0), 0.55)
+			omni.light_energy = 0.65
+			omni.omni_range = 8.5
+			omni.position = Vector3(0.0, 2.6, 1.2)
 			p_root.add_child(omni)
 			_omni_lights.append(omni)
 
@@ -247,15 +247,10 @@ func build_arena(sector_id: String) -> void:
 	# 6. MultiMeshInstance3D 36-Skyscraper Cyberpunk Horizon Skyline
 	_build_skyline(radius, accent, secondary)
 
-	# 7. GLB HexTile Platforms & Floating Vista Islands
+	# 7. Floating Vista Islands (keep the center dueling floor clean & unobstructed!)
 	if ResourceLoader.exists("res://assets/models/props/hexTile.glb"):
 		var hex_scene: PackedScene = load("res://assets/models/props/hexTile.glb")
 		if hex_scene != null:
-			var center_hex := hex_scene.instantiate()
-			center_hex.scale = Vector3(3.4, 0.16, 3.4)
-			center_hex.position = Vector3(0, 0.01, 0)
-			add_child(center_hex)
-			_override_materials(center_hex, _make_hex_material(accent, 0.55))
 
 			var float_coords := [
 				Vector3(-radius - 11.0, 2.2, -16.0),

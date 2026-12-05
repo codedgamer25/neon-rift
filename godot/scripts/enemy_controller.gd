@@ -155,27 +155,27 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			display_name = "CALIBRATION RIG"
 			is_dummy = true
 			max_hp = 9999.0
-			rig.setup("res://assets/models/actors/Xbot.glb", "", 1.92, Color(0.22, 0.97, 0.70), false)
+			rig.setup("res://assets/models/actors/Xbot.glb", "", 1.92, Color(0.24, 0.90, 0.66), false, "iaido", "dojo_dummy")
 		"drone":
 			display_name = "SKY SENTINEL DRONE"
 			is_drone = true
 			max_hp = 105.0
 			position.y = 1.65
 			attack_cooldown = 0.55
-			rig.setup("res://assets/models/actors/DamagedHelmet.glb", "", 0.95, Color(0.13, 0.90, 1.0), true)
+			rig.setup("res://assets/models/actors/DamagedHelmet.glb", "", 0.95, Color(0.26, 0.84, 0.96), true, "iaido", "drone")
 		"martial_rival":
-			# Over 7x Player HP (850 base + 150 Awakening surge = 1,000 effective HP!)
+			# Over 7x Player HP even vs 150 HP Automaton (1,080 base + 150 Awakening surge = 1,230 effective HP!)
 			display_name = "KAZE-ZERO · MARTIAL RIVAL"
 			is_boss = true
 			rival_stance = "phantom"
-			max_hp = 850.0
+			max_hp = 1080.0
 			max_daze = 200.0
 			max_guard_meter = 240.0
 			guard_meter = max_guard_meter
 			energy = 100.0
 			attack_cooldown = 0.10
 			decision_cooldown = 0.05
-			rig.setup("res://assets/models/actors/Soldier.glb", "res://assets/models/weapons/katana_sasuke.glb", 1.95, Color(1.0, 0.18, 0.43), true, "phantom")
+			rig.setup("res://assets/models/actors/Soldier.glb", "res://assets/models/weapons/katana_sasuke.glb", 1.95, Color(0.96, 0.22, 0.38), true, "phantom", "martial_rival")
 		"boss_sentinel":
 			display_name = "IRON WARDEN"
 			is_boss = true
@@ -186,7 +186,7 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			guard_meter = max_guard_meter
 			energy = 90.0
 			attack_cooldown = 0.28
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/greatsword.glb", 2.45, Color(0.13, 0.90, 1.0), true, "greatsword")
+			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/greatsword.glb", 2.45, Color(0.26, 0.86, 0.98), true, "greatsword", "boss_sentinel")
 		"boss_titan":
 			display_name = "FORGE TITAN"
 			is_boss = true
@@ -197,7 +197,7 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			guard_meter = max_guard_meter
 			energy = 90.0
 			attack_cooldown = 0.30
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/kanabo_mace.glb", 2.60, Color(1.0, 0.48, 0.16), true, "colossus")
+			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/kanabo_mace.glb", 2.60, Color(1.0, 0.54, 0.22), true, "colossus", "boss_titan")
 		"boss_overlord":
 			display_name = "APEX OVERLORD"
 			is_boss = true
@@ -208,7 +208,7 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			guard_meter = max_guard_meter
 			energy = 100.0
 			attack_cooldown = 0.22
-			rig.setup("res://assets/models/actors/BrainStem.glb", "res://assets/models/weapons/halberd.glb", 2.50, Color(0.79, 0.36, 1.0), true, "valkyrie")
+			rig.setup("res://assets/models/actors/BrainStem.glb", "res://assets/models/weapons/halberd.glb", 2.50, Color(0.76, 0.42, 1.0), true, "valkyrie", "boss_overlord")
 		"trooper":
 			display_name = "CYBER TROOPER"
 			rival_stance = "iaido"
@@ -216,14 +216,14 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			max_guard_meter = 110.0
 			guard_meter = max_guard_meter
 			attack_cooldown = 0.42
-			rig.setup("res://assets/models/actors/Xbot.glb", "res://assets/models/weapons/katana_boruto.glb", 1.88, Color(0.13, 0.9, 1.0), true, "iaido")
+			rig.setup("res://assets/models/actors/Xbot.glb", "res://assets/models/weapons/katana_boruto.glb", 1.88, Color(0.26, 0.86, 0.98), true, "iaido", "trooper")
 		_:
 			display_name = "ENFORCER MECH"
 			rival_stance = "iaido"
 			max_hp = 185.0
 			armed = false
 			attack_cooldown = 0.46
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "", 2.02, Color(0.76, 0.33, 1.0), true, "iaido")
+			rig.setup("res://assets/models/actors/RobotExpressive.glb", "", 2.02, Color(0.72, 0.42, 1.0), true, "iaido", "enforcer")
 
 	hp = max_hp
 
@@ -271,22 +271,21 @@ func trigger_awakening() -> void:
 
 	if rig != null:
 		rig.set_telegraph(false)
-		rig.set_awakened(true, Color(1.0, 0.16, 0.36), Color(1.0, 0.88, 0.18))
+		rig.set_awakened(true, Color(1.0, 0.24, 0.42), Color(1.0, 0.88, 0.26))
 	if vfx != null:
-		vfx.emit_awakening_burst(global_position, Color(1.0, 0.16, 0.38), Color(1.0, 0.88, 0.20))
-	HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.20, 0.42))
-	HitstopManager.trigger_speed_lines(1.0, Color(1.0, 0.20, 0.42))
+		vfx.emit_awakening_burst(global_position, Color(1.0, 0.24, 0.42), Color(1.0, 0.88, 0.26))
+	HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.26, 0.42))
 	FoleyAudio.play_bank("parry", -0.4, 0.82, 0.92)
 	callout_requested.emit(
-		global_position + Vector3(0, 2.30, 0),
-		"⚡ AWAKENED · GODSPEED!!" if archetype == "martial_rival" else "⚡ BOSS AWAKENED OVERCLOCK!!",
-		Color(1.0, 0.88, 0.22)
+		global_position + Vector3(0, 2.25, 0),
+		"AWAKENED" if archetype == "martial_rival" else "OVERCLOCKED",
+		Color(1.0, 0.88, 0.30)
 	)
 
 	# Awakening ki shockwave repulses the player if standing right on top
 	if player_ref != null and is_instance_valid(player_ref):
-		if global_position.distance_to(player_ref.global_position) <= 4.6:
-			last_strike_meta = {"knockback": 15.0, "launch_up": 0.0, "disarms": false}
+		if global_position.distance_to(player_ref.global_position) <= 4.2:
+			last_strike_meta = {"knockback": 13.5, "launch_up": 0.0, "disarms": false, "slash_side": 0}
 			enemy_attack_landed.emit(self, 8.0, global_position, false)
 	state = State.APPROACH
 	decision_cooldown = 0.0
@@ -438,6 +437,12 @@ func _physics_process(delta: float) -> void:
 	if state == State.KO:
 		return
 
+	if rig != null and rig.local_hitlag_timer > 0.0:
+		velocity.x *= exp(-16.0 * delta)
+		velocity.z *= exp(-16.0 * delta)
+		_update_rig_and_trails(delta)
+		return
+
 	# Tick Combat Gods AI timers
 	parry_anim_timer = maxf(0.0, parry_anim_timer - delta)
 	parried_stun_timer = maxf(0.0, parried_stun_timer - delta)
@@ -455,14 +460,14 @@ func _physics_process(delta: float) -> void:
 	combo_breaker_cooldown = maxf(0.0, combo_breaker_cooldown - delta)
 	read_confidence = maxf(0.0, read_confidence - 0.14 * delta)
 
-	# Continuous Awakened Aura Lightning Crackle & Afterimage Ghosting!
+	# Continuous Subtle Awakened Elemental Wisps
 	if is_awakened:
 		_awaken_crackle_cd -= delta
 		_awaken_ghost_cd -= delta
 		if _awaken_crackle_cd <= 0.0:
-			_awaken_crackle_cd = 0.25 if GraphicsSettings.is_mobile else 0.17
+			_awaken_crackle_cd = 0.34 if GraphicsSettings.is_mobile else 0.24
 			if vfx != null:
-				vfx.emit_awakened_crackle(global_position, Color(1.0, 0.18, 0.38), Color(1.0, 0.88, 0.20))
+				vfx.emit_awakened_crackle(global_position, Color(1.0, 0.24, 0.42), Color(1.0, 0.88, 0.28))
 
 	# Combat Energy & Guard Regeneration (turbocharged while Awakened!)
 	if is_boss or archetype == "martial_rival":
@@ -523,11 +528,11 @@ func _physics_process(delta: float) -> void:
 		hit_react_dur = 0.48
 		hit_zone = "gut_solar"
 		hit_force = 1.25
-		HitstopManager.trigger_hitstop(CombatData.HitstopTier.WALL_BOUNCE, Color(1.0, 0.78, 0.25))
+		HitstopManager.trigger_hitstop(CombatData.HitstopTier.WALL_BOUNCE, Color(1.0, 0.80, 0.30))
 		FoleyAudio.play_bank("wall_bounce", -0.5)
 		if vfx != null:
 			vfx.emit_wall_bounce(global_position + Vector3(0, 1.0, 0), wb["normal"])
-		callout_requested.emit(global_position + Vector3(0, 1.9, 0), "WALL BOUNCE!! -%d" % int(wb_dmg), Color(1.0, 0.78, 0.22))
+		callout_requested.emit(global_position + Vector3(0, 1.9, 0), "WALL BOUNCE -%d" % int(wb_dmg), Color(1.0, 0.82, 0.28))
 		wall_bounced.emit(self, wb_dmg)
 		if hp <= 0.0 and not is_dummy:
 			_trigger_ko()
@@ -608,12 +613,12 @@ func _update_rig_and_trails(delta: float) -> void:
 	if archetype == "martial_rival" and vfx != null:
 		var bp: Dictionary = rig.get_blade_points()
 		var trail_on := _using_blade() and (state in [State.ATTACK, State.AIR_JUGGLE] or (is_awakened and state == State.DASH) or (parry_anim_timer > 0.0 and sub_prog <= 0.55))
-		var trail_col := Color(1.0, 0.88, 0.22) if (parry_anim_timer > 0.0 or is_awakened) else Color(1.0, 0.20, 0.44)
+		var trail_col := Color(1.0, 0.88, 0.30) if (parry_anim_timer > 0.0 or is_awakened) else Color(0.96, 0.24, 0.42)
 		vfx.sample_blade_trail("rival", bp["hilt"], bp["tip"], trail_on, trail_col, delta)
 
 
 # =========================================================================
-# COMBAT GODS AWAKENED HIGH-INTENSITY AI BRAIN
+# COMBAT GODS AWAKENED HIGH-INTENSITY AI BRAIN (GENSHIN MODEL INTERACTION)
 # =========================================================================
 
 func _step_ai(delta: float) -> void:
@@ -628,15 +633,24 @@ func _step_ai(delta: float) -> void:
 	var horiz := Vector3(to_player.x, 0.0, to_player.z)
 	var dist := horiz.length()
 	var dir := horiz.normalized() if dist > 0.01 else Vector3.FORWARD
-	var turn_rate := 28.0 if is_awakened else (24.0 if archetype == "martial_rival" else 18.0)
-	yaw = lerp_angle(yaw, atan2(dir.x, dir.z), 1.0 - exp(-turn_rate * delta))
+
+	# Genshin-Style Strike Commitment: track cleanly during movement & early windup,
+	# then COMMIT to the strike line during late windup & active swing so dodging feels crisp & earned!
+	var lock_strike_yaw := (state == State.ATTACK and not current_is_flurry and not current_is_tempest)
+	if state == State.WINDUP:
+		var w_prog := 1.0 - clampf(state_timer / maxf(0.05, windup_duration), 0.0, 1.0)
+		if w_prog >= 0.72:
+			lock_strike_yaw = true
+	if not lock_strike_yaw:
+		var turn_rate := 18.0 if is_awakened else (16.0 if archetype == "martial_rival" else 13.0)
+		yaw = lerp_angle(yaw, atan2(dir.x, dir.z), 1.0 - exp(-turn_rate * delta))
 	rotation.y = yaw
 
 	var prof := _get_profile()
 	var lvl: int = int(prof.get("level", 4))
 	var is_god := lvl >= 4
 	var aw_speed := CombatData.RIVAL_AWAKENING_SPEED_MUL if is_awakened else 1.0
-	var phase_speed := aw_speed * (1.08 if (is_god and is_awakened) else 1.0)
+	var phase_speed := aw_speed * (1.18 if (is_god and is_awakened) else (1.12 if is_god else 1.0))
 	attack_cooldown = maxf(0.0, attack_cooldown - delta * phase_speed)
 
 	# Ongoing multi-shot Drone Volley
@@ -652,9 +666,8 @@ func _step_ai(delta: float) -> void:
 	match state:
 		State.AIR_JUGGLE:
 			air_juggle_timer -= delta
-			# Home smoothly toward airborne player mid-air
-			velocity.x = lerpf(velocity.x, dir.x * 11.5, 1.0 - exp(-12.0 * delta))
-			velocity.z = lerpf(velocity.z, dir.z * 11.5, 1.0 - exp(-12.0 * delta))
+			velocity.x = lerpf(velocity.x, dir.x * 10.5, 1.0 - exp(-12.0 * delta))
+			velocity.z = lerpf(velocity.z, dir.z * 10.5, 1.0 - exp(-12.0 * delta))
 			if air_juggle_timer <= 0.0:
 				if air_juggle_hits_left > 0 and dist <= 4.2:
 					air_juggle_hits_left -= 1
@@ -662,15 +675,13 @@ func _step_ai(delta: float) -> void:
 					current_attack_pose = "sword_sakate_spin" if _using_blade() else "cg_spinkick"
 					FoleyAudio.play_bank("whoosh_light", -2.5, 1.12, 1.26)
 					if vfx != null:
-						vfx.emit_attack_slash(global_position, yaw, current_attack_pose, Color(1.0, 0.88, 0.22) if is_awakened else Color(1.0, 0.22, 0.45), true)
+						vfx.emit_attack_slash(global_position, yaw, current_attack_pose, Color(1.0, 0.86, 0.30) if is_awakened else Color(0.96, 0.26, 0.44), true)
 					if dist <= 3.8:
-						last_strike_meta = {"knockback": 3.5, "launch_up": 5.2, "disarms": false}
+						last_strike_meta = {"knockback": 3.5, "launch_up": 5.2, "disarms": false, "slash_side": 1}
 						enemy_attack_landed.emit(self, 13.0, global_position, false)
 				else:
-					# Finish every Air Juggle with a diving METEOR GROUND-SLAM!!
 					state = State.GROUND_SLAM_DIVE
 					slam_count += 1
-					callout_requested.emit(global_position + Vector3(0, 1.8, 0), "METEOR GROUND-SLAM!!", Color(1.0, 0.46, 0.16))
 
 		State.GROUND_SLAM_DIVE:
 			velocity.x = lerpf(velocity.x, dir.x * 9.0, 1.0 - exp(-8.0 * delta))
@@ -691,7 +702,7 @@ func _step_ai(delta: float) -> void:
 		State.WEAVE:
 			state_timer -= delta
 			var right_v := Vector3(cos(yaw), 0.0, -sin(yaw))
-			var slip_v := right_v * float(weave_dir) * (10.5 if is_awakened else 8.5) if weave_dir != 0 else (-dir * 5.5)
+			var slip_v := right_v * float(weave_dir) * (10.2 if is_awakened else 8.2) if weave_dir != 0 else (-dir * 5.2)
 			velocity.x = lerpf(velocity.x, slip_v.x, 1.0 - exp(-18.0 * delta))
 			velocity.z = lerpf(velocity.z, slip_v.z, 1.0 - exp(-18.0 * delta))
 			if state_timer <= 0.0:
@@ -701,14 +712,15 @@ func _step_ai(delta: float) -> void:
 
 		State.DASH:
 			state_timer -= delta
-			var dash_spd := RIVAL_DASH_SPEED * (1.22 if is_awakened else 1.0)
+			var dash_spd := RIVAL_DASH_SPEED * (1.18 if is_awakened else 1.0)
 			velocity.x = dash_dir.x * dash_spd
 			velocity.z = dash_dir.z * dash_spd
-			if state_timer <= 0.0 or (dash_followup_queued and dist <= 2.75):
+			var stop_dist := 2.10 if _using_blade() else 1.45
+			if state_timer <= 0.0 or (dash_followup_queued and dist <= stop_dist):
 				state = State.APPROACH
-				velocity.x *= 0.40
-				velocity.z *= 0.40
-				if dash_followup_queued and dist <= 4.8:
+				velocity.x *= 0.35
+				velocity.z *= 0.35
+				if dash_followup_queued and dist <= 4.6:
 					dash_followup_queued = false
 					_launch_dash_followup(dir, dist, prof)
 				else:
@@ -724,12 +736,12 @@ func _step_ai(delta: float) -> void:
 
 		State.WINDUP:
 			state_timer -= delta
-			var standoff := 2.10 if _using_blade() else 1.55
-			if dist > standoff and dist <= 6.8:
-				var warp := CombatData.compute_motion_warp_step(global_position, player_ref.global_position, standoff, 6.8, delta * phase_speed)
-				global_position += warp * (1.0 if archetype == "martial_rival" else 0.78)
-			velocity.x *= 0.84
-			velocity.z *= 0.84
+			var standoff := 1.78 if _using_blade() else 1.32
+			if dist > standoff and dist <= 6.2:
+				var warp := CombatData.compute_motion_warp_step(global_position, player_ref.global_position, standoff, 6.2, delta * phase_speed)
+				global_position += warp * (0.85 if archetype == "martial_rival" else 0.72)
+			velocity.x *= exp(-10.0 * delta)
+			velocity.z *= exp(-10.0 * delta)
 			if rig != null:
 				var prog := 1.0 - clampf(state_timer / maxf(0.05, windup_duration), 0.0, 1.0)
 				rig.set_telegraph(true, current_unblockable, prog)
@@ -738,7 +750,7 @@ func _step_ai(delta: float) -> void:
 					rig.set_telegraph(false)
 				state = State.ATTACK
 				state_timer = attack_duration
-				_execute_attack_strike(dir, dist)
+				_execute_attack_strike(Vector3(sin(yaw), 0.0, cos(yaw)), dist)
 
 		State.ATTACK:
 			state_timer -= delta
@@ -777,7 +789,7 @@ func _step_ai(delta: float) -> void:
 				and combo_step <= 5
 				and dist <= 4.3
 			):
-				var dc_chance := minf(0.96, float(prof.get("dash_cancel_chance", 0.5)) * (1.25 if is_awakened else 1.0) * 0.45)
+				var dc_chance := minf(0.96, float(prof.get("dash_cancel_chance", 0.5)) * (1.25 if is_awakened else 1.0) * 0.45) * minf(1.0, delta * 60.0)
 				if randf() < dc_chance:
 					dash_cancels_in_chain += 1
 					_trigger_dash_cancel(dir)
@@ -856,7 +868,7 @@ func _step_combat_gods_melee_ai(delta: float, dir: Vector3, dist: float, prof: D
 
 	# 0b. Live Mid-Duel Stance Switching (Kaze-Zero mixes Swordplay & Bare-Handed Martial Arts!)
 	if is_rival and armed and stance_switch_cooldown <= 0.0 and dist > 2.8 and dist < 6.5 and lvl >= 3:
-		if randf() < 0.35:
+		if randf() < 0.35 * minf(1.0, delta * 60.0):
 			toggle_rival_stance()
 
 	# 1. Immediate 3-Step Counter Chain Punish right after Rival Parry / Perfect Slip!
@@ -876,8 +888,6 @@ func _step_combat_gods_melee_ai(delta: float, dir: Vector3, dist: float, prof: D
 		if randf() < minf(0.99, float(prof.get("punish_whiff_chance", 0.6)) * pun_mul):
 			punish_count += 1
 			read_confidence = maxf(0.0, read_confidence - 0.15)
-			if is_rival:
-				callout_requested.emit(global_position + Vector3(0, 2.05, 0), "WHIFF PUNISH!!", Color(1.0, 0.28, 0.48))
 			if is_rival and dist <= 3.6 and lvl >= 3 and randf() < (0.34 if is_awakened else 0.22):
 				_start_rising_launcher(prof)
 				return
@@ -926,7 +936,7 @@ func _step_combat_gods_melee_ai(delta: float, dir: Vector3, dist: float, prof: D
 		return
 
 	# 5. High-Speed Gap-Closing Dash or Phantom Blink Pierce when outside strike pocket!
-	var close_pocket := (2.85 if is_god else 3.20) if _using_blade() else 2.25
+	var close_pocket := (3.25 if is_god else 3.20) if _using_blade() else 2.35
 	if dist > close_pocket and dist <= 15.0 and decision_cooldown <= 0.0:
 		if is_rival and dist <= (7.5 if is_awakened else 6.6) and energy >= RIVAL_SPECIAL_COST and special_cooldown <= 0.0:
 			if randf() < float(prof.get("special_chance", 0.6)) * (0.85 if is_awakened else 0.72):
@@ -938,27 +948,28 @@ func _step_combat_gods_melee_ai(delta: float, dir: Vector3, dist: float, prof: D
 				_trigger_gap_close_dash(dir, true)
 				return
 
-	# 6. Blistering Pursuit / Flanking Strafe Movement
-	var base_spd := 9.8 if is_rival else (7.2 if is_boss else (7.6 if archetype == "trooper" else 6.4))
-	var spd := base_spd * phase_speed * (1.14 if is_god else 1.0)
-	var engage_range := (3.25 if _using_blade() else 2.40) if is_rival else (3.45 if is_boss else (2.80 if _using_blade() else 2.20))
+	# 6. Fluid Genshin Duelist Footwork & Clean Spacing (never walks into player torso!)
+	var base_spd := 9.4 if is_rival else (7.0 if is_boss else (7.4 if archetype == "trooper" else 6.2))
+	var spd := base_spd * phase_speed * (1.12 if is_god else 1.0)
+	var engage_range := ((3.20 if is_god else 2.95) if _using_blade() else 2.25) if is_rival else (3.15 if is_boss else (2.65 if _using_blade() else 2.05))
+	var min_duel_gap := 1.72 if _using_blade() else 1.25
 
 	if dist > engage_range:
-		var tang_mul := (3.0 if is_awakened else 2.4) if is_rival else (1.5 if archetype == "trooper" else 0.9)
+		var tang_mul := (2.8 if is_awakened else 2.2) if is_rival else (1.4 if archetype == "trooper" else 0.9)
 		var tang := Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * tang_mul
 		velocity.x = lerpf(velocity.x, dir.x * spd + tang.x, 1.0 - exp(-14.0 * delta))
 		velocity.z = lerpf(velocity.z, dir.z * spd + tang.z, 1.0 - exp(-14.0 * delta))
 		if is_awakened and _awaken_ghost_cd <= 0.0:
-			_awaken_ghost_cd = 0.16
+			_awaken_ghost_cd = 0.24
 			if vfx != null:
-				vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.18, 0.42))
+				vfx.spawn_afterimage(global_position, yaw, Color(0.98, 0.26, 0.44))
 	else:
-		var tang := Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * (4.4 if is_awakened else (3.6 if is_rival else 1.8))
-		velocity.x = lerpf(velocity.x, tang.x, 1.0 - exp(-12.0 * delta))
-		velocity.z = lerpf(velocity.z, tang.z, 1.0 - exp(-12.0 * delta))
+		var tang := Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * (3.8 if is_awakened else (3.1 if is_rival else 1.7))
+		var back_bias := -dir * 3.8 if dist < min_duel_gap else Vector3.ZERO
+		velocity.x = lerpf(velocity.x, tang.x + back_bias.x, 1.0 - exp(-12.0 * delta))
+		velocity.z = lerpf(velocity.z, tang.z + back_bias.z, 1.0 - exp(-12.0 * delta))
 
 		if attack_cooldown <= 0.0 and decision_cooldown <= 0.0:
-			# Close-range Special / Launcher / Full Flowing Combo Mixups!
 			if is_rival and lvl >= 3 and randf() < (0.20 if is_awakened else 0.13):
 				_start_rising_launcher(prof)
 				return
@@ -994,14 +1005,9 @@ func toggle_rival_stance() -> void:
 	if rig != null:
 		rig.set_weapon_visible(_using_blade())
 	FoleyAudio.play_bank("blade_draw", -2.5, 1.02, 1.15)
-	callout_requested.emit(
-		global_position + Vector3(0, 2.05, 0),
-		"⚡ RIVAL: SWORDPLAY STANCE" if _using_blade() else "⚡ RIVAL: MARTIAL FIST STANCE",
-		Color(1.0, 0.86, 0.24) if is_awakened else Color(1.0, 0.26, 0.48)
-	)
 
 
-func _enter_parry_guard(was_read: bool) -> void:
+func _enter_parry_guard(_was_read: bool) -> void:
 	state = State.GUARD
 	state_timer = RIVAL_GUARD_DURATION
 	guard_elapsed = 0.0
@@ -1010,11 +1016,9 @@ func _enter_parry_guard(was_read: bool) -> void:
 	_clear_attack_flags()
 	if rig != null:
 		rig.set_telegraph(false)
-	if was_read and archetype == "martial_rival":
-		callout_requested.emit(global_position + Vector3(0, 2.05, 0), "COMBO READ!!", Color(1.0, 0.88, 0.25))
 
 
-func _enter_micro_weave(was_read: bool) -> void:
+func _enter_micro_weave(_was_read: bool) -> void:
 	state = State.WEAVE
 	state_timer = RIVAL_WEAVE_DURATION * (0.85 if is_awakened else 1.0)
 	weave_dir = -weave_dir if weave_dir != 0 else 1
@@ -1023,10 +1027,8 @@ func _enter_micro_weave(was_read: bool) -> void:
 	if rig != null:
 		rig.set_telegraph(false)
 	if vfx != null:
-		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.22) if is_awakened else Color(1.0, 0.20, 0.45))
+		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.28) if is_awakened else Color(0.96, 0.26, 0.46))
 	FoleyAudio.play_bank("dash", -3.0, 1.12, 1.24)
-	if archetype == "martial_rival":
-		callout_requested.emit(global_position + Vector3(0, 2.0, 0), "READ SLIP!!" if was_read else "RIVAL WEAVE!", Color(1.0, 0.30, 0.55))
 
 
 func _trigger_gap_close_dash(dir: Vector3, queue_followup: bool) -> void:
@@ -1037,26 +1039,25 @@ func _trigger_gap_close_dash(dir: Vector3, queue_followup: bool) -> void:
 	dash_cooldown = (0.26 if is_awakened else 0.40) if _get_profile().get("level", 4) >= 4 else 0.68
 	decision_cooldown = 0.05
 	if vfx != null:
-		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.22) if is_awakened else (Color(1.0, 0.20, 0.45) if archetype == "martial_rival" else Color(0.22, 0.97, 1.0)))
+		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.28) if is_awakened else (Color(0.96, 0.26, 0.46) if archetype == "martial_rival" else Color(0.36, 0.90, 1.0)))
 		if is_on_floor():
-			vfx.emit_dust(global_position, 6)
+			vfx.emit_dust(global_position, 5)
 	FoleyAudio.play_bank("dash", -2.5, 1.05, 1.18)
 
 
 func _trigger_dash_cancel(dir: Vector3) -> void:
 	dash_cancel_count += 1
 	strafe_sign = -strafe_sign
-	var flank := (dir * 0.62 + Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * 0.78).normalized()
+	var flank := (dir * 0.78 + Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * 0.62).normalized()
 	state = State.DASH
-	state_timer = RIVAL_DASH_DURATION * (0.76 if is_awakened else 0.85)
+	state_timer = RIVAL_DASH_DURATION * (0.62 if is_awakened else 0.70)
 	dash_dir = flank
 	dash_followup_queued = true
 	dash_cooldown = 0.34 if is_awakened else 0.52
 	if vfx != null:
-		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.88, 0.22) if is_awakened else Color(1.0, 0.22, 0.48))
-		vfx.emit_dust(global_position, 5)
+		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.88, 0.30) if is_awakened else Color(0.96, 0.26, 0.48))
+		vfx.emit_dust(global_position, 4)
 	FoleyAudio.play_bank("dash", -2.0, 1.12, 1.24)
-	callout_requested.emit(global_position + Vector3(0, 2.05, 0), "⚡ GODSPEED DASH-CANCEL!!" if is_awakened else "RIVAL DASH-CANCEL!!", Color(1.0, 0.86, 0.24) if is_awakened else Color(1.0, 0.30, 0.55))
 
 
 func _launch_dash_followup(dir: Vector3, _dist: float, prof: Dictionary) -> void:
@@ -1130,7 +1131,7 @@ func _start_next_chain_hit(prof: Dictionary, phase_speed: float) -> void:
 	var base_w := (0.21 if combo_step > 0 else 0.27) if archetype == "martial_rival" else (0.29 if combo_step > 0 else 0.35)
 	if unblockable:
 		base_w += 0.16
-	var min_w := (0.13 if is_awakened else 0.16) if not unblockable else (0.32 if is_awakened else 0.36)
+	var min_w := (0.115 if is_awakened else (0.13 if int(prof.get("level", 4)) >= 4 else 0.16)) if not unblockable else (0.30 if is_awakened else 0.35)
 	var w := maxf(min_w, (base_w * float(prof.get("windup_mul", 0.8))) / phase_speed)
 	var dmg := ((24.0 if is_finisher else 16.0) * (1.15 if is_awakened else 1.0)) if is_boss else (15.0 if is_finisher else 10.5)
 	if unblockable:
@@ -1147,7 +1148,6 @@ func _start_rising_launcher(prof: Dictionary) -> void:
 	launcher_count += 1
 	current_is_launcher = true
 	chain_remaining = 0
-	callout_requested.emit(global_position + Vector3(0, 2.1, 0), "TENGU RISING LAUNCH!!", Color(0.22, 0.97, 0.70))
 	var aw_cut := 0.82 if is_awakened else 1.0
 	_begin_windup(maxf(0.18, 0.26 * float(prof.get("windup_mul", 0.8)) * aw_cut), false, "cg_knee", 17.0, 3.8, true, 4.5, 11.4, false)
 
@@ -1158,8 +1158,8 @@ func _enter_air_juggle() -> void:
 	air_juggle_hits_left = 2 if is_awakened else 1
 	air_juggle_timer = 0.18
 	if vfx != null:
-		vfx.emit_dust(global_position, 8)
-		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.22) if is_awakened else Color(1.0, 0.22, 0.48))
+		vfx.emit_dust(global_position, 6)
+		vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.28) if is_awakened else Color(0.96, 0.26, 0.48))
 	FoleyAudio.play_bank("whoosh_light", -3.0, 1.15, 1.28)
 
 
@@ -1167,11 +1167,11 @@ func _detonate_rival_ground_slam(dist: float) -> void:
 	state = State.RECOVER
 	state_timer = 0.22 if is_awakened else 0.34
 	if vfx != null:
-		vfx.emit_shockwave(global_position, Color(1.0, 0.46, 0.16), 5.0)
-	HitstopManager.trigger_hitstop(CombatData.HitstopTier.FINISHER, Color(1.0, 0.50, 0.16))
+		vfx.emit_shockwave(global_position, Color(1.0, 0.52, 0.22), 3.8)
+	HitstopManager.trigger_hitstop(CombatData.HitstopTier.FINISHER, Color(1.0, 0.54, 0.22))
 	FoleyAudio.play_bank("hit_finisher", -0.8)
 	if dist <= 4.8:
-		last_strike_meta = {"knockback": 21.5, "launch_up": 0.0, "disarms": false}
+		last_strike_meta = {"knockback": 19.5, "launch_up": 0.0, "disarms": false, "slash_side": 0}
 		enemy_attack_landed.emit(self, 24.0 if is_awakened else 20.0, global_position, true)
 
 
@@ -1183,7 +1183,6 @@ func _start_godspeed_flurry(prof: Dictionary) -> void:
 	flurry_beat_timer = 0.11 if is_awakened else 0.135
 	chain_remaining = 0
 	attack_duration = 0.78 if is_awakened else 0.66
-	callout_requested.emit(global_position + Vector3(0, 2.1, 0), "⚡ GODSPEED 6-BEAT FLURRY!!" if is_awakened else "GODSPEED FLURRY!!", Color(1.0, 0.86, 0.22) if is_awakened else Color(1.0, 0.25, 0.50))
 	_begin_windup(maxf(0.20, 0.26 * float(prof.get("windup_mul", 0.8))), false, "sword_iaido_flurry" if _using_blade() else "cg_flurry", 11.5, 4.3 if _using_blade() else 3.3, true, 5.0, 0.0, false)
 
 
@@ -1192,8 +1191,7 @@ func _start_guard_shatter_shockwave(prof: Dictionary) -> void:
 	special_cooldown = (1.8 if is_awakened else 2.5) if int(prof.get("level", 4)) >= 4 else 3.6
 	current_is_shockwave = true
 	chain_remaining = 0
-	callout_requested.emit(global_position + Vector3(0, 2.1, 0), "GUARD SHATTER!!", Color(1.0, 0.18, 0.38))
-	_begin_windup(maxf(0.34, 0.44 * float(prof.get("windup_mul", 0.8))), true, "cg_shockwave", 25.0, 5.6, true, 20.5, 0.0, false)
+	_begin_windup(maxf(0.34, 0.44 * float(prof.get("windup_mul", 0.8))), true, "cg_shockwave", 25.0, 5.4, true, 19.5, 0.0, false)
 
 
 func _start_severing_tempest(prof: Dictionary) -> void:
@@ -1205,8 +1203,7 @@ func _start_severing_tempest(prof: Dictionary) -> void:
 	tempest_wave_timer = 0.16
 	chain_remaining = 0
 	attack_duration = 0.66
-	HitstopManager.trigger_speed_lines(0.95, Color(1.0, 0.20, 0.42))
-	callout_requested.emit(global_position + Vector3(0, 2.25, 0), "⚡ SEVERING TEMPEST ULTIMATE!!", Color(1.0, 0.88, 0.20))
+	callout_requested.emit(global_position + Vector3(0, 2.25, 0), "SEVERING TEMPEST", Color(1.0, 0.88, 0.28))
 	_begin_windup(maxf(0.30, 0.38 * float(prof.get("windup_mul", 0.8))), false, "sword_iaido_flurry" if _using_blade() else "cg_spinkick", 15.0, 6.2, true, 16.0, 0.0, false)
 
 
@@ -1214,23 +1211,22 @@ func _execute_phantom_pierce(dir: Vector3, prof: Dictionary) -> void:
 	energy = maxf(0.0, energy - RIVAL_SPECIAL_COST)
 	special_cooldown = (1.8 if is_awakened else 2.5) if int(prof.get("level", 4)) >= 4 else 3.6
 	var start_pos := global_position
-	var dest := player_ref.global_position + dir * 2.15
+	var dest := player_ref.global_position + dir * 2.05
 	var h_dest := Vector2(dest.x, dest.z)
 	if h_dest.length() > arena_radius - 0.9:
 		h_dest = h_dest.normalized() * (arena_radius - 0.9)
 	dest = Vector3(h_dest.x, global_position.y, h_dest.y)
 
 	if vfx != null:
-		vfx.spawn_afterimage(start_pos, yaw, Color(1.0, 0.88, 0.22) if is_awakened else Color(1.0, 0.18, 0.44))
-		vfx.spawn_afterimage(start_pos.lerp(dest, 0.5), yaw, Color(0.76, 0.33, 1.0))
-		vfx.spawn_cut_lines(start_pos.lerp(dest, 0.5) + Vector3(0, 1.15, 0), Color(1.0, 0.20, 0.45), 5)
-		vfx.emit_lightning_arc(start_pos + Vector3(0, 1.15, 0), dest + Vector3(0, 1.15, 0), Color(1.0, 0.86, 0.22) if is_awakened else Color(1.0, 0.22, 0.46), 0.13, 0.40, 0.25)
+		var blink_col := Color(1.0, 0.86, 0.28) if is_awakened else Color(0.96, 0.24, 0.44)
+		vfx.spawn_afterimage(start_pos, yaw, blink_col)
+		vfx.emit_space_cut(start_pos.lerp(dest, 0.5) + Vector3(0, 1.12, 0), atan2(dir.x, dir.z) + PI * 0.5, 0.0, blink_col, start_pos.distance_to(dest), 0.16, 0.18, 0.0)
+		vfx.emit_lightning_arc(start_pos + Vector3(0, 1.12, 0), dest + Vector3(0, 1.12, 0), blink_col, 0.042, 0.18, 0.16)
 
 	global_position = dest
 	yaw = wrapf(atan2(-dir.x, -dir.z), -PI, PI)
 	rotation.y = yaw
 	FoleyAudio.play_bank("blade_draw", -1.5, 1.08, 1.22)
-	callout_requested.emit(global_position + Vector3(0, 2.1, 0), "⚡ PHANTOM PIERCE!!" if is_awakened else "PHANTOM PIERCE!!", Color(1.0, 0.22, 0.48))
 
 	_begin_windup(maxf(0.18, 0.26 * float(prof.get("windup_mul", 0.8))), false, "sword_lunge_thrust" if _using_blade() else "cg_spinkick", 21.0, 4.4, true, 16.5, 0.0, false)
 	chain_remaining = 2 if is_awakened else 1
@@ -1263,12 +1259,9 @@ func _try_combo_breaker_escape() -> void:
 		energy = maxf(0.0, energy - RIVAL_SPECIAL_COST)
 		special_cooldown = 1.8 if is_awakened else 2.4
 		if vfx != null:
-			vfx.emit_shockwave(global_position, Color(1.0, 0.20, 0.45), 4.6)
-			vfx.spawn_cut_lines(global_position + Vector3(0, 1.15, 0), Color(1.0, 0.20, 0.45), 3)
-		HitstopManager.trigger_speed_lines(0.75, Color(1.0, 0.20, 0.45))
+			vfx.emit_shockwave(global_position, Color(1.0, 0.26, 0.44), 3.4)
 		FoleyAudio.play_bank("parry", -1.0, 0.85, 0.95)
-		callout_requested.emit(global_position + Vector3(0, 2.1, 0), "⚡ AWAKENED BURST BREAKER!!" if is_awakened else "RIVAL BURST BREAKER!!", Color(1.0, 0.22, 0.46))
-		last_strike_meta = {"knockback": 15.0, "launch_up": 0.0, "disarms": false}
+		last_strike_meta = {"knockback": 13.5, "launch_up": 0.0, "disarms": false, "slash_side": 0}
 		enemy_attack_landed.emit(self, 9.0, global_position, false)
 		state = State.APPROACH
 	elif parry_cooldown <= 0.0 and randf() < (0.78 if lvl >= 4 else 0.55):
@@ -1279,7 +1272,7 @@ func _try_combo_breaker_escape() -> void:
 
 func _begin_windup(dur: float, unblockable: bool, pose: String = "", dmg: float = 16.0, reach: float = 3.6, has_poise: bool = false, kb: float = 5.5, launch_up: float = 0.0, disarms: bool = false) -> void:
 	state = State.WINDUP
-	windup_duration = maxf(0.13, dur)
+	windup_duration = maxf(0.115, dur)
 	state_timer = windup_duration
 	current_unblockable = unblockable
 	current_attack_dmg = dmg
@@ -1300,8 +1293,8 @@ func _begin_windup(dur: float, unblockable: bool, pose: String = "", dmg: float 
 		current_attack_pose = "cg_palm_cannon" if unblockable else h2h_poses[pattern_idx % h2h_poses.size()]
 
 	if vfx != null:
-		var glint_scale := 1.54 if is_boss else 1.24
-		vfx.emit_telegraph_glint(global_position + Vector3(0, 1.48, 0), unblockable, glint_scale, windup_duration, self, Vector3(0, 1.48, 0))
+		var glint_scale := 1.25 if is_boss else 1.05
+		vfx.emit_telegraph_glint(global_position + Vector3(0, 1.44, 0), unblockable, glint_scale, windup_duration, self, Vector3(0, 1.44, 0))
 	FoleyAudio.play_bank("blade_draw", -8.0, 1.25, 1.38)
 
 
@@ -1325,48 +1318,51 @@ func _execute_attack_strike(dir: Vector3, dist: float) -> void:
 			var b_dir := Vector3(sin(ang), 0.0, cos(ang))
 			projectile_requested.emit(global_position + Vector3(0, 1.1, 0) + b_dir * 0.8, b_dir, 16.0, 14.0)
 
-	var lunge_step := minf(maxf(0.0, dist - 1.35), (0.95 if is_awakened else 0.75) if archetype == "martial_rival" else 0.48)
-	if lunge_step > 0.05:
-		global_position += dir * lunge_step
-		dist -= lunge_step
-
-	var lunge_spd := (18.5 if archetype == "martial_rival" else 14.0) * (1.18 if is_awakened else 1.0)
+	# Smooth velocity-driven root-motion lunge (ZERO teleport snapping, clamped at weapon contact distance!)
+	var standoff := 1.65 if _using_blade() else 1.22
+	var lunge_scale := clampf((dist - standoff) / 1.4, 0.20, 1.0)
+	var lunge_spd := (15.5 if archetype == "martial_rival" else 12.0) * (1.14 if is_awakened else 1.0) * lunge_scale
 	velocity.x = dir.x * lunge_spd
 	velocity.z = dir.z * lunge_spd
 	FoleyAudio.play_bank("whoosh_heavy", -3.5)
 
 	if vfx != null:
-		var enemy_slash_col := Color(1.0, 0.16, 0.36) if current_unblockable else (Color(1.0, 0.86, 0.20) if is_awakened else (Color(1.0, 0.22, 0.45) if archetype == "martial_rival" else Color(1.0, 0.56, 0.18)))
+		var enemy_slash_col := Color(1.0, 0.24, 0.38) if current_unblockable else (Color(1.0, 0.86, 0.30) if is_awakened else (Color(0.96, 0.26, 0.44) if archetype == "martial_rival" else Color(1.0, 0.58, 0.24)))
 		if current_is_shockwave:
-			vfx.emit_shockwave(global_position, Color(1.0, 0.18, 0.38), 5.4)
+			vfx.emit_shockwave(global_position, Color(1.0, 0.26, 0.40), 3.8)
 		elif current_is_tempest:
 			_emit_tempest_vfx()
 		else:
-			vfx.emit_attack_slash(global_position, yaw, current_attack_pose, enemy_slash_col, is_boss or current_unblockable or is_awakened)
-			if is_awakened:
-				vfx.emit_lightning_arc(global_position + Vector3(0, 1.15, 0), global_position + dir * 3.4 + Vector3(0, 1.1, 0), Color(1.0, 0.20, 0.44), 0.10, 0.32, 0.18)
+			vfx.emit_attack_slash(global_position, yaw, current_attack_pose, enemy_slash_col, is_boss or current_unblockable)
 
-	if dist <= current_attack_reach:
+	# Committed Genshin Melee Cone Check: dodging cleanly behind an enemy's swing genuinely evades the blade!
+	var is_aoe := current_is_shockwave or current_is_tempest or current_attack_pose in ["sword_sakate_spin", "cg_spinkick", "cg_ground_slam"]
+	var strike_arc := PI if is_aoe else PI * 0.62
+	var in_arc := CombatData.compute_arc_hit(global_position, yaw, player_ref.global_position, current_attack_reach, strike_arc)
+	if in_arc:
 		if current_unblockable and not current_is_shockwave and vfx != null:
-			vfx.emit_shockwave(global_position, Color(1.0, 0.24, 0.38), 3.6)
+			vfx.emit_shockwave(global_position, Color(1.0, 0.28, 0.40), 2.8)
+		var s_side := 1 if current_attack_pose in ["sword_draw_cut", "sword_sakate_spin", "cg_jab"] else (-1 if current_attack_pose in ["sword_horiz_diag", "sword_iaido_flurry", "cg_hook", "cg_spinkick"] else 0)
 		last_strike_meta = {
 			"knockback": current_knockback,
 			"launch_up": current_launch_up,
 			"disarms": current_disarms,
+			"slash_side": s_side,
 		}
 		enemy_attack_landed.emit(self, current_attack_dmg, global_position, current_unblockable)
 
 
 func _execute_flurry_beat(dir: Vector3, dist: float) -> void:
-	velocity.x = dir.x * (15.5 if is_awakened else 13.0)
-	velocity.z = dir.z * (15.5 if is_awakened else 13.0)
+	var lunge_s := 12.0 if dist > 1.75 else 3.5
+	velocity.x = dir.x * lunge_s
+	velocity.z = dir.z * lunge_s
 	FoleyAudio.play_bank("whoosh_light", -3.0, 1.08, 1.24)
 	if vfx != null:
-		var tilt := -28.0 if flurry_beats_left % 2 == 0 else 28.0
-		var col := Color(1.0, 0.88, 0.22) if is_awakened else Color(1.0, 0.22, 0.46)
-		vfx.emit_slash_arc(global_position + Vector3(0, 1.18, 0) + dir * 0.4, yaw, col, 1.22 if is_awakened else 1.15, tilt, randf_range(-6.0, 6.0), flurry_beats_left % 2 == 0, false, 0.19, 8.8)
-	if dist <= current_attack_reach:
-		last_strike_meta = {"knockback": 4.5, "launch_up": 0.0, "disarms": false}
+		var tilt := -24.0 if flurry_beats_left % 2 == 0 else 24.0
+		var col := Color(1.0, 0.86, 0.30) if is_awakened else Color(0.96, 0.26, 0.46)
+		vfx.emit_slash_arc(global_position + Vector3(0, 1.14, 0) + dir * 0.32, yaw, col, 0.94, tilt, randf_range(-4.0, 4.0), flurry_beats_left % 2 == 0, false, 0.16, 7.6)
+	if CombatData.compute_arc_hit(global_position, yaw, player_ref.global_position, current_attack_reach, PI * 0.68):
+		last_strike_meta = {"knockback": 4.2, "launch_up": 0.0, "disarms": false, "slash_side": 1 if flurry_beats_left % 2 == 0 else -1}
 		enemy_attack_landed.emit(self, 11.5 if is_awakened else 10.0, global_position, false)
 
 
@@ -1374,19 +1370,17 @@ func _execute_tempest_wave(dist: float) -> void:
 	_emit_tempest_vfx()
 	FoleyAudio.play_bank("whoosh_heavy", -2.0, 1.05, 1.22)
 	if dist <= 6.2:
-		last_strike_meta = {"knockback": 18.0 if tempest_waves_left == 0 else 6.0, "launch_up": 0.0, "disarms": false}
+		last_strike_meta = {"knockback": 17.0 if tempest_waves_left == 0 else 5.5, "launch_up": 0.0, "disarms": false, "slash_side": 1 if tempest_waves_left % 2 == 0 else -1}
 		enemy_attack_landed.emit(self, 15.0, global_position, false)
 
 
 func _emit_tempest_vfx() -> void:
 	if vfx == null:
 		return
-	vfx.emit_slash_arc(global_position + Vector3(0, 1.2, 0), yaw + randf_range(-0.6, 0.6), Color(1.0, 0.18, 0.38), 1.65, randf_range(-34.0, 34.0), 0.0, randf() > 0.5, true, 0.24, 10.5)
-	vfx.emit_slash_arc(global_position + Vector3(0, 1.05, 0), yaw + PI * 0.7, Color(1.0, 0.88, 0.22), 1.48, randf_range(-28.0, 28.0), 0.0, randf() > 0.5, false, 0.22, 10.5)
-	vfx.spawn_cut_lines(global_position + Vector3(0, 1.25, 0), Color(1.0, 0.22, 0.45), 3)
-	for i in range(2):
-		var a := randf() * TAU
-		vfx.emit_lightning_arc(global_position + Vector3(0, 1.1, 0), global_position + Vector3(cos(a) * 4.5, randf_range(0.3, 2.2), sin(a) * 4.5), Color(1.0, 0.88, 0.22), 0.11, 0.42, 0.22)
+	vfx.emit_slash_arc(global_position + Vector3(0, 1.16, 0), yaw + randf_range(-0.5, 0.5), Color(1.0, 0.24, 0.42), 1.32, randf_range(-26.0, 26.0), 0.0, randf() > 0.5, false, 0.20, 9.2)
+	vfx.emit_slash_arc(global_position + Vector3(0, 1.04, 0), yaw + PI * 0.65, Color(1.0, 0.86, 0.28), 1.18, randf_range(-22.0, 22.0), 0.0, randf() > 0.5, false, 0.18, 9.2)
+	var a := randf() * TAU
+	vfx.emit_lightning_arc(global_position + Vector3(0, 1.1, 0), global_position + Vector3(cos(a) * 3.4, randf_range(0.4, 1.9), sin(a) * 3.4), Color(1.0, 0.88, 0.30), 0.042, 0.20, 0.16)
 
 
 # =========================================================================
@@ -1401,6 +1395,10 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 	var dmg_raw: float = float(spec.get("damage", 20.0))
 	var is_heavy := dmg_raw >= 30.0 or bool(spec.get("wall_send", false))
 	var guard_dmg: float = float(spec.get("guard_damage", dmg_raw * 1.4))
+	var blade_contact := global_position.lerp(attacker_pos, 0.48) + Vector3(0, 1.16, 0)
+	if rig != null:
+		var bp: Dictionary = rig.get_blade_points()
+		blade_contact = (bp["hilt"] as Vector3).lerp(bp["tip"] as Vector3, 0.55)
 
 	# 1. Active Micro-Weave Perfect Slip!
 	if state == State.WEAVE:
@@ -1408,8 +1406,7 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 		energy = minf(100.0, energy + 20.0)
 		FoleyAudio.play_bank("dash", -1.8, 1.16, 1.26)
 		if vfx != null:
-			vfx.emit_punch_ring(global_position + Vector3(0, 1.15, 0), (attacker_pos - global_position).normalized(), Color(1.0, 0.86, 0.22) if is_awakened else Color(1.0, 0.24, 0.48), 1.28)
-		callout_requested.emit(global_position + Vector3(0, 2.05, 0), "RIVAL PERFECT SLIP!!", Color(1.0, 0.28, 0.52))
+			vfx.emit_punch_ring(global_position + Vector3(0, 1.12, 0), (attacker_pos - global_position).normalized(), Color(1.0, 0.86, 0.28) if is_awakened else Color(0.96, 0.28, 0.48), 0.92)
 		return {"hit": false, "dodged": true}
 
 	# 2. Active Guard / Tight 0.18s Rival Perfect Parry!
@@ -1421,11 +1418,11 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 			state = State.APPROACH
 			energy = minf(100.0, energy + 26.0)
 			guard_meter = minf(max_guard_meter, guard_meter + 28.0)
-			HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.86, 0.25))
+			HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.88, 0.30))
 			FoleyAudio.play_bank("parry", -1.2)
 			if vfx != null:
-				vfx.emit_parry_burst(global_position.lerp(attacker_pos, 0.5) + Vector3(0, 1.15, 0), (attacker_pos - global_position).normalized(), true)
-			callout_requested.emit(global_position + Vector3(0, 2.05, 0), "⚡ GOD PARRY!!" if is_awakened else "RIVAL PARRY!!", Color(1.0, 0.88, 0.30))
+				vfx.emit_parry_burst(blade_contact, (attacker_pos - global_position).normalized(), true)
+			callout_requested.emit(global_position + Vector3(0, 2.05, 0), "RIVAL PARRY", Color(1.0, 0.88, 0.32))
 			return {"hit": false, "parried": true}
 
 		# Standard Reactive Guard Block (can be Guard-Broken by heavy attacks!)
@@ -1438,30 +1435,32 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 			state = State.STAGGERED
 			stagger_timer = 2.6
 			guard_recoil_timer = 0.0
-			velocity.x = push_away.x * 13.5
-			velocity.z = push_away.z * 13.5
-			HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.82, 0.22))
+			velocity.x = push_away.x * 13.0
+			velocity.z = push_away.z * 13.0
+			HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.84, 0.28))
 			FoleyAudio.play_bank("parry", -1.2, 0.78, 0.86)
 			if vfx != null:
-				vfx.emit_guard_break(global_position + Vector3(0, 1.15, 0), -push_away)
-			callout_requested.emit(global_position + Vector3(0, 2.1, 0), "RIVAL GUARD BROKEN!!", Color(1.0, 0.85, 0.22))
+				vfx.emit_guard_break(blade_contact, -push_away)
+			callout_requested.emit(global_position + Vector3(0, 2.1, 0), "GUARD BROKEN", Color(1.0, 0.86, 0.28))
 			if archetype == "martial_rival" and armed and rig != null and rig.weapon_scene != null:
 				armed = false
 				weapon_holstered_by_stance = false
 				rig.set_weapon_visible(false)
 				rival_disarmed.emit(global_position, rig.weapon_scene)
-			return {"hit": true, "damage": dmg_raw * 0.5, "crit": false, "points": 320}
+			return {"hit": true, "damage": dmg_raw * 0.5, "crit": false, "points": 320, "local_hitlag": 0.06}
 
 		guard_recoil_timer = CombatData.GUARD_RECOIL_DURATION_SEC
-		velocity.x = push_away.x * (9.5 if is_heavy else 6.0)
-		velocity.z = push_away.z * (9.5 if is_heavy else 6.0)
+		velocity.x = push_away.x * (8.5 if is_heavy else 5.2)
+		velocity.z = push_away.z * (8.5 if is_heavy else 5.2)
+		if rig != null:
+			rig.trigger_local_hitlag(0.044, push_away, 0.024)
 		FoleyAudio.play_bank("block", -2.0)
 		if vfx != null:
-			vfx.emit_impact(global_position.lerp(attacker_pos, 0.45) + Vector3(0, 1.15, 0), -push_away, Color(0.75, 0.88, 1.0), 0.85, 10)
-		callout_requested.emit(global_position + Vector3(0, 1.95, 0), "GUARDED!", Color(0.75, 0.88, 1.0))
-		return {"hit": false, "blocked": true}
+			vfx.emit_impact(blade_contact, -push_away, Color(0.76, 0.90, 1.0), 0.74, 8)
+			vfx.emit_dust(global_position, 3)
+		return {"hit": false, "blocked": true, "local_hitlag": 0.044}
 
-	# 3. Last-millisecond Instinctive Parry / Step-Vanish (if not stunned or parried)
+	# 3. Last-millisecond Instinctive Parry / Smooth Evasive Sidestep (ZERO 1-frame teleport!)
 	if (
 		archetype == "martial_rival"
 		and state in [State.APPROACH, State.STRAFE, State.RECOVER]
@@ -1477,25 +1476,27 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 			parry_anim_timer = CombatData.PARRY_ANIM_DURATION_SEC
 			counter_window_timer = 1.35
 			energy = minf(100.0, energy + 24.0)
-			HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.86, 0.25))
+			HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.88, 0.30))
 			FoleyAudio.play_bank("parry", -1.4)
 			if vfx != null:
-				vfx.emit_parry_burst(global_position.lerp(attacker_pos, 0.5) + Vector3(0, 1.15, 0), (attacker_pos - global_position).normalized(), true)
-			callout_requested.emit(global_position + Vector3(0, 2.0, 0), "⚡ GOD PARRY!!" if is_awakened else "RIVAL PARRY!!", Color(1.0, 0.88, 0.32))
+				vfx.emit_parry_burst(blade_contact, (attacker_pos - global_position).normalized(), true)
+			callout_requested.emit(global_position + Vector3(0, 2.0, 0), "RIVAL PARRY", Color(1.0, 0.88, 0.32))
 			attack_cooldown = 0.04
 			return {"hit": false, "parried": true}
 		elif weave_cooldown <= 0.0 and randf() < float(prof.get("dodge_chance", 0.5)) * (0.34 if is_awakened else 0.24):
 			weave_cooldown = 0.32 if is_awakened else 0.45
 			var side := Vector3(-(attacker_pos.z - global_position.z), 0.0, attacker_pos.x - global_position.x).normalized() * strafe_sign
+			state = State.DASH
+			state_timer = 0.14
+			dash_dir = side
+			dash_followup_queued = true
 			if vfx != null:
-				vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.22) if is_awakened else Color(1.0, 0.20, 0.45))
-			global_position += side * 2.6
+				vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.86, 0.28) if is_awakened else Color(0.96, 0.26, 0.46))
 			counter_window_timer = 1.05
 			FoleyAudio.play_bank("dash", -3.0, 1.1, 1.2)
-			callout_requested.emit(global_position + Vector3(0, 2.0, 0), "RIVAL STEP-VANISH!", Color(1.0, 0.28, 0.52))
 			return {"hit": false, "dodged": true}
 
-	# 4. Direct Clean Hit Resolution (respects strike poise on Counter-Punishes / Specials / Awakened Finishers!)
+	# 4. Direct Clean Hit Resolution (True Directional Recoil + Genshin Local Hitlag + Poise Shudder!)
 	var poise_held := (
 		current_has_poise
 		and state in [State.WINDUP, State.ATTACK, State.AIR_JUGGLE, State.GROUND_SLAM_DIVE]
@@ -1528,11 +1529,15 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 		weapon_holstered_by_stance = false
 		rig.set_weapon_visible(false)
 		rival_disarmed.emit(global_position, rig.weapon_scene)
-		callout_requested.emit(global_position + Vector3(0, 2.1, 0), "DISARMED!!", Color(1.0, 0.84, 0.22))
+		callout_requested.emit(global_position + Vector3(0, 2.1, 0), "DISARMED", Color(1.0, 0.86, 0.28))
 
 	var dir := global_position - attacker_pos
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length_squared() > 0.001 else Vector3.FORWARD
+	var calc_side := CombatData.compute_directional_hit_side(attacker_pos, global_position, yaw, int(spec.get("slash_side", 0)))
+	var lateral_v := Vector3(cos(yaw), 0.0, -sin(yaw)) * float(calc_side)
+	var hitlag_sec := 0.068 if is_heavy else 0.048
+
 	if not poise_held:
 		var kb: float = float(spec.get("knockback", 5.0))
 		velocity.x = dir.x * kb
@@ -1545,30 +1550,41 @@ func take_hit(spec: Dictionary, attacker_pos: Vector3) -> Dictionary:
 		hit_stun_timer = (0.24 if is_awakened else 0.28) if archetype == "martial_rival" else 0.32
 		hit_react_dur = hit_stun_timer
 		hit_zone = CombatAnatomy.classify_strike_zone(str(spec.get("pose", "")))
-		hit_side_sign = -1 if randf() > 0.5 else 1
+		hit_side_sign = calc_side
 		hit_force = clampf(dmg / 32.0, 0.45, 1.45)
 		if state != State.STAGGERED:
 			state = State.RECOVER
 			state_timer = (0.16 if is_awakened else 0.22) if archetype == "martial_rival" else 0.30
 		if rig != null:
 			rig.set_telegraph(false)
-			rig.trigger_hit_flash()
+			rig.trigger_hit_flash(0.11)
+			rig.trigger_local_hitlag(hitlag_sec, (lateral_v + dir * 0.45).normalized(), 0.036 if is_heavy else 0.024)
+		if kb >= 7.5 and is_on_floor() and vfx != null:
+			vfx.emit_dust(global_position, 5)
 	elif rig != null:
-		rig.trigger_hit_flash(0.08)
+		hitlag_sec = 0.038
+		rig.trigger_poise_flinch((lateral_v + dir * 0.4).normalized())
 
-	HitstopManager.trigger_hitstop(int(spec.get("tier", CombatData.HitstopTier.LIGHT)), spec.get("color", Color.WHITE))
+	# Genshin Hitlag Rule: crisp LOCAL per-actor freeze on normal/heavy hits (zero camera/world stutter!),
+	# reserving global Engine.time_scale hitstop for massive Finishers / Wall-Sends / Guard Breaks!
+	var tier: int = int(spec.get("tier", CombatData.HitstopTier.LIGHT))
+	if tier in [CombatData.HitstopTier.FINISHER, CombatData.HitstopTier.GUARD_BREAK, CombatData.HitstopTier.PARRY] or bool(spec.get("wall_send", false)):
+		HitstopManager.trigger_hitstop(tier, spec.get("color", Color.WHITE))
+	else:
+		HitstopManager.add_trauma(0.14 if is_heavy else 0.07)
+
 	FoleyAudio.play_bank("hit_finisher" if spec.get("wall_send", false) else ("hit_heavy" if dmg >= 32.0 else "hit_light"), -1.0)
 	if vfx != null:
-		var contact := global_position.lerp(attacker_pos, 0.42) + Vector3(0, 1.15, 0)
+		var contact := global_position.lerp(attacker_pos, 0.36) + Vector3(0, 1.14, 0)
 		var is_big := bool(spec.get("wall_send", false)) or is_crit or dmg >= 34.0
-		var vfx_scale := 1.45 if bool(spec.get("wall_send", false)) else (1.22 if is_big else 0.96)
-		var spark_n := 26 if bool(spec.get("wall_send", false)) else (18 if is_big else 12)
+		var vfx_scale := 1.25 if bool(spec.get("wall_send", false)) else (1.05 if is_big else 0.82)
+		var spark_n := 16 if bool(spec.get("wall_send", false)) else (11 if is_big else 7)
 		vfx.emit_impact(contact, -dir, spec.get("color", Color.WHITE), vfx_scale, spark_n)
 
 	if hp <= 0.0 and not is_dummy:
 		_trigger_ko()
 
-	return {"hit": true, "damage": dmg, "crit": is_crit, "points": int(dmg * 10.0)}
+	return {"hit": true, "damage": dmg, "crit": is_crit, "points": int(dmg * 10.0), "local_hitlag": hitlag_sec}
 
 
 func _enter_stagger() -> void:
@@ -1579,8 +1595,8 @@ func _enter_stagger() -> void:
 		rig.set_telegraph(false)
 	if vfx != null:
 		vfx.emit_guard_break(global_position + Vector3(0, 1.15, 0), Vector3.UP)
-	HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.82, 0.22))
-	callout_requested.emit(global_position + Vector3(0, 2.05, 0), "STAGGER BREAK!! 1.5x DMG", Color(1.0, 0.85, 0.25))
+	HitstopManager.trigger_hitstop(CombatData.HitstopTier.GUARD_BREAK, Color(1.0, 0.84, 0.28))
+	callout_requested.emit(global_position + Vector3(0, 2.05, 0), "STAGGER BREAK", Color(1.0, 0.86, 0.30))
 
 
 func _trigger_ko() -> void:
@@ -1590,8 +1606,7 @@ func _trigger_ko() -> void:
 		rig.set_telegraph(false)
 		rig.set_awakened(false)
 	if vfx != null:
-		vfx.emit_shockwave(global_position, Color(1.0, 0.32, 0.52), 3.6)
-		vfx.spawn_cut_lines(global_position + Vector3(0, 1.1, 0), Color(1.0, 0.25, 0.48), 4)
+		vfx.emit_shockwave(global_position, Color(1.0, 0.34, 0.50), 3.0)
 	defeated.emit(self)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector3.ONE * 0.05, 0.28).set_ease(Tween.EASE_IN)

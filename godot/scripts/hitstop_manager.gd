@@ -1,10 +1,21 @@
 extends Node
 
-## Rhythmic Hitstop, FOV Punch, Screen Flash & Camera Trauma Manager (PROCESS_MODE_ALWAYS)
+## Rhythmic Hitstop, FOV Punch, Engine Combat Pace, Reflex Slow-Mo & Camera Trauma Manager (PROCESS_MODE_ALWAYS)
+signal pace_changed(label: String)
+
+const PACE_SCALES := [1.0, 1.15, 1.30]
+const PACE_LABELS := ["1.0x STANDARD", "1.15x TURBO", "1.30x GODSPEED"]
+
+var pace_index: int = 0
+var base_time_scale: float = 1.0
+
 var _freeze_timer: float = 0.0
 var _release_timer: float = 0.0
 var _release_duration: float = 0.08
 var _min_scale: float = 0.04
+var _reflex_timer: float = 0.0
+var _reflex_duration: float = 0.22
+var _reflex_scale: float = 0.42
 var _camera_trauma: float = 0.0
 var _fov_offset: float = 0.0
 var _flash_alpha: float = 0.0
@@ -48,6 +59,30 @@ var effect_accent: Color:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func pace_label() -> String:
+	return PACE_LABELS[pace_index]
+
+
+func cycle_pace() -> String:
+	pace_index = (pace_index + 1) % PACE_SCALES.size()
+	base_time_scale = float(PACE_SCALES[pace_index])
+	if _freeze_timer <= 0.0 and _release_timer <= 0.0 and _reflex_timer <= 0.0 and not get_tree().paused:
+		Engine.time_scale = base_time_scale
+	var lbl := pace_label()
+	pace_changed.emit(lbl)
+	return lbl
+
+
+func trigger_reflex_slowmo(duration: float = 0.22, min_scale: float = 0.42) -> void:
+	_reflex_duration = maxf(0.06, duration)
+	_reflex_timer = maxf(_reflex_timer, _reflex_duration)
+	_reflex_scale = clampf(min_scale, 0.15, 0.90)
+	trigger_speed_lines(0.55, Color(0.28, 0.94, 1.0))
+	trigger_fov_kick(2.8)
+	if _freeze_timer <= 0.0 and not get_tree().paused:
+		Engine.time_scale = _reflex_scale * base_time_scale
 
 
 func trigger_hitstop(tier: int, flash_col: Color = Color(1.0, 0.94, 0.72)) -> void:
@@ -123,22 +158,35 @@ func _process(delta: float) -> void:
 		_release_timer -= real_dt
 		var u: float = 1.0 - clampf(_release_timer / _release_duration, 0.0, 1.0)
 		var eased: float = u * u * (3.0 - 2.0 * u)
-		Engine.time_scale = lerpf(_min_scale, 1.0, eased)
+		Engine.time_scale = lerpf(_min_scale, base_time_scale, eased)
 		if _release_timer <= 0.0:
 			_release_timer = 0.0
 			_min_scale = 0.04
-			Engine.time_scale = 1.0
-	elif not is_equal_approx(Engine.time_scale, 1.0):
-		Engine.time_scale = 1.0
+			Engine.time_scale = base_time_scale
+	elif _reflex_timer > 0.0:
+		_reflex_timer -= real_dt
+		var prog: float = 1.0 - clampf(_reflex_timer / _reflex_duration, 0.0, 1.0)
+		if prog < 0.5:
+			Engine.time_scale = _reflex_scale * base_time_scale
+		else:
+			var t: float = (prog - 0.5) * 2.0
+			var eased_r: float = t * t * (3.0 - 2.0 * t)
+			Engine.time_scale = lerpf(_reflex_scale * base_time_scale, base_time_scale, eased_r)
+		if _reflex_timer <= 0.0:
+			_reflex_timer = 0.0
+			Engine.time_scale = base_time_scale
+	elif not is_equal_approx(Engine.time_scale, base_time_scale):
+		Engine.time_scale = base_time_scale
 
 
 func reset() -> void:
 	_freeze_timer = 0.0
 	_release_timer = 0.0
+	_reflex_timer = 0.0
 	_min_scale = 0.04
 	_camera_trauma = 0.0
 	_fov_offset = 0.0
 	_flash_alpha = 0.0
 	_impact_frame_alpha = 0.0
 	_speed_lines_alpha = 0.0
-	Engine.time_scale = 1.0
+	Engine.time_scale = base_time_scale

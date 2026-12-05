@@ -41,13 +41,32 @@ var _r_thumbs: Array[int] = []
 var _l_fingers: Array[int] = []
 var _l_thumbs: Array[int] = []
 var _meshes: Array[MeshInstance3D] = []
+var _anime_mats: Array[ShaderMaterial] = []
 var _flash_mat: StandardMaterial3D
 var _hit_flash_timer: float = 0.0
+var _hit_flash_dur: float = 0.09
+var _poise_shimmer_timer: float = 0.0
 var _is_awakened: bool = false
 var _awakened_mat: ShaderMaterial = null
 var _aura_light: OmniLight3D = null
 var _accent_color: Color = Color(0.76, 0.33, 1.0)
+var outfit_id: String = "raikiri"
 var _anim_cache: Dictionary = {}
+
+# Genshin-style local per-actor hitlag, tactile impact shudder, grounded contact shadow & spring cloth
+var local_hitlag_timer: float = 0.0
+var _shudder_timer: float = 0.0
+var _shudder_amp: float = 0.0
+var _shudder_dir: Vector3 = Vector3.RIGHT
+var _contact_shadow: MeshInstance3D = null
+var _contact_shadow_mat: StandardMaterial3D = null
+var _scarf_pivots: Array[Node3D] = []
+var _scarf_angles: PackedFloat32Array = PackedFloat32Array()
+var _scarf_vels: PackedFloat32Array = PackedFloat32Array()
+var _scaled_attachments: Array[Node3D] = []
+var _prev_world_pos: Vector3 = Vector3.ZERO
+var _prev_world_yaw: float = 0.0
+var _world_track_init: bool = false
 
 # Pose state & C1/C2 damped springs (matching modelCatalog.ts poseState)
 var _ps_init: bool = false
@@ -131,9 +150,10 @@ func _ready() -> void:
 	process_priority = 100
 
 
-func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: float = 1.92, tint: Color = Color.WHITE, with_telegraph: bool = false, op_stance: String = "iaido") -> void:
+func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: float = 1.92, tint: Color = Color.WHITE, with_telegraph: bool = false, op_stance: String = "iaido", p_outfit_id: String = "") -> void:
 	_accent_color = tint
 	stance_profile = op_stance
+	outfit_id = p_outfit_id if p_outfit_id != "" else op_stance
 	rig_kind = "xbot" if actor_glb_path.contains("Xbot") else ("robot" if actor_glb_path.contains("Robot") else ("soldier" if actor_glb_path.contains("Soldier") else "prop"))
 
 	for c in get_children():
@@ -146,7 +166,11 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	weapon_pivot = null
 	weapon_flip_pivot = null
 	weapon_node = null
+	_contact_shadow = null
+	_contact_shadow_mat = null
+	_aura_light = null
 	_meshes.clear()
+	_anime_mats.clear()
 	_bones.clear()
 	_r_fingers.clear()
 	_r_thumbs.clear()
@@ -154,8 +178,16 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	_l_thumbs.clear()
 	_anim_cache.clear()
 	_prev_bone_quats.clear()
+	_scarf_pivots.clear()
+	_scarf_angles.clear()
+	_scarf_vels.clear()
+	_scaled_attachments.clear()
 	_ps_init = false
+	_world_track_init = false
 	_prev_mode = ""
+	local_hitlag_timer = 0.0
+	_shudder_timer = 0.0
+	_poise_shimmer_timer = 0.0
 
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -192,6 +224,14 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	if skeleton != null:
 		_sk_in_model_xf = _transform_to_root(skeleton)
 
+	# Upgrade raw GLB PBR materials into clean Genshin-style cel-shaded anime character palettes!
+	var palette := _resolve_outfit_palette(outfit_id, tint)
+	_apply_anime_cel_materials(palette)
+
+	# Attach distinct sculpted anime silhouette armor, headcrest, scabbard & spring-physics scarf!
+	if rig_kind in ["soldier", "xbot"] and skeleton != null:
+		_build_stylized_silhouette_gear(outfit_id, weapon_glb_path != "", palette)
+
 	blade_hilt_marker = Node3D.new()
 	blade_tip_marker = Node3D.new()
 	blade_lower_grip_marker = Node3D.new()
@@ -209,17 +249,401 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 		blade_hilt_marker.position = Vector3(-0.35, 1.1, 0.35)
 		blade_tip_marker.position = Vector3(-0.35, 1.1, 1.35)
 
+	if rig_kind != "prop":
+		_build_contact_shadow(target_height)
+
 	if with_telegraph:
 		_build_telegraph_ring()
 
 
+func _resolve_outfit_palette(oid: String, fallback_accent: Color) -> Dictionary:
+	match oid:
+		"raikiri", "iaido":
+			return {
+				"primary": Color(0.78, 0.80, 0.90),
+				"secondary": Color(0.16, 0.19, 0.34),
+				"trim": Color(0.60, 0.40, 0.98),
+				"shadow": Color(0.56, 0.60, 0.76),
+				"cloth": Color(0.52, 0.34, 0.96),
+				"metal": 0.38,
+				"blend": 0.92,
+			}
+		"martial_rival":
+			return {
+				"primary": Color(0.22, 0.22, 0.28),
+				"secondary": Color(0.11, 0.11, 0.15),
+				"trim": Color(0.94, 0.22, 0.36),
+				"shadow": Color(0.46, 0.46, 0.58),
+				"cloth": Color(0.86, 0.18, 0.30),
+				"metal": 0.48,
+				"blend": 0.94,
+			}
+		"shibu", "phantom":
+			return {
+				"primary": Color(0.24, 0.28, 0.38),
+				"secondary": Color(0.12, 0.14, 0.22),
+				"trim": Color(0.96, 0.30, 0.48),
+				"shadow": Color(0.48, 0.52, 0.66),
+				"cloth": Color(0.88, 0.22, 0.40),
+				"metal": 0.40,
+				"blend": 0.92,
+			}
+		"vanguard", "greatsword":
+			return {
+				"primary": Color(0.82, 0.78, 0.86),
+				"secondary": Color(0.26, 0.18, 0.28),
+				"trim": Color(0.96, 0.46, 0.74),
+				"shadow": Color(0.58, 0.52, 0.66),
+				"cloth": Color(0.94, 0.42, 0.68),
+				"metal": 0.42,
+				"blend": 0.92,
+			}
+		"seraph", "valkyrie":
+			return {
+				"primary": Color(0.78, 0.84, 0.92),
+				"secondary": Color(0.18, 0.30, 0.42),
+				"trim": Color(0.28, 0.88, 0.98),
+				"shadow": Color(0.54, 0.64, 0.78),
+				"cloth": Color(0.24, 0.82, 0.96),
+				"metal": 0.44,
+				"blend": 0.92,
+			}
+		"automaton", "colossus":
+			return {
+				"primary": Color(0.86, 0.84, 0.80),
+				"secondary": Color(0.26, 0.22, 0.20),
+				"trim": Color(0.98, 0.78, 0.28),
+				"shadow": Color(0.56, 0.52, 0.50),
+				"cloth": Color(0.96, 0.72, 0.24),
+				"metal": 0.56,
+				"blend": 0.84,
+			}
+		"trooper":
+			return {
+				"primary": Color(0.34, 0.40, 0.52),
+				"secondary": Color(0.15, 0.18, 0.26),
+				"trim": Color(0.28, 0.86, 0.98),
+				"shadow": Color(0.48, 0.54, 0.66),
+				"cloth": Color(0.22, 0.74, 0.90),
+				"metal": 0.48,
+				"blend": 0.90,
+			}
+		"boss_sentinel", "boss_titan", "boss_overlord":
+			return {
+				"primary": Color(0.28, 0.30, 0.38),
+				"secondary": Color(0.13, 0.14, 0.20),
+				"trim": fallback_accent,
+				"shadow": Color(0.46, 0.48, 0.60),
+				"cloth": fallback_accent,
+				"metal": 0.54,
+				"blend": 0.86,
+			}
+		"dojo_dummy":
+			return {
+				"primary": Color(0.78, 0.84, 0.82),
+				"secondary": Color(0.22, 0.28, 0.30),
+				"trim": Color(0.26, 0.92, 0.68),
+				"shadow": Color(0.52, 0.60, 0.62),
+				"cloth": Color(0.24, 0.90, 0.66),
+				"metal": 0.35,
+				"blend": 0.86,
+			}
+		_:
+			return {
+				"primary": Color(0.80, 0.82, 0.88),
+				"secondary": Color(0.20, 0.22, 0.30),
+				"trim": fallback_accent,
+				"shadow": Color(0.54, 0.58, 0.70),
+				"cloth": fallback_accent,
+				"metal": 0.38,
+				"blend": 0.84,
+			}
+
+
+func _make_anime_mat(palette: Dictionary, albedo_tex: Texture2D = null, primary_override: Color = Color(-1, 0, 0), outfit_blend_override: float = -1.0, body_zoning: bool = false) -> ShaderMaterial:
+	var sh: Shader = load("res://shaders/anime_character.gdshader")
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	if albedo_tex != null:
+		sm.set_shader_parameter("u_albedo_tex", albedo_tex)
+		sm.set_shader_parameter("u_has_tex", true)
+	else:
+		sm.set_shader_parameter("u_has_tex", false)
+	sm.set_shader_parameter("u_body_zoning", body_zoning)
+	var p_col: Color = palette["primary"] if primary_override.r < 0.0 else primary_override
+	sm.set_shader_parameter("u_primary_col", p_col)
+	sm.set_shader_parameter("u_secondary_col", palette["secondary"])
+	sm.set_shader_parameter("u_trim_col", palette["trim"])
+	sm.set_shader_parameter("u_shadow_tint", palette["shadow"])
+	sm.set_shader_parameter("u_outfit_blend", float(palette["blend"]) if outfit_blend_override < 0.0 else outfit_blend_override)
+	sm.set_shader_parameter("u_metallic_sheen", float(palette["metal"]))
+	sm.set_shader_parameter("u_rim_strength", 0.46)
+	sm.set_shader_parameter("u_hit_flash", 0.0)
+	sm.set_shader_parameter("u_poise_shimmer", 0.0)
+	_anime_mats.append(sm)
+	return sm
+
+
+func _apply_anime_cel_materials(palette: Dictionary) -> void:
+	for m in _meshes:
+		if not is_instance_valid(m) or m.mesh == null:
+			continue
+		var surf_cnt := m.mesh.get_surface_count()
+		for si in range(surf_cnt):
+			var orig_mat: Material = m.get_active_material(si)
+			var tex: Texture2D = null
+			if orig_mat is BaseMaterial3D:
+				tex = (orig_mat as BaseMaterial3D).albedo_texture
+			var cel_mat := _make_anime_mat(palette, tex, Color(-1, 0, 0), -1.0, true)
+			m.set_surface_override_material(si, cel_mat)
+
+
+func _attach_gear_to_bone(bone_key: String, node: Node3D, char_offset: Vector3, char_euler_deg: Vector3 = Vector3.ZERO) -> Node3D:
+	if skeleton == null or not _bones.has(bone_key):
+		return null
+	var bi: int = _bones[bone_key]
+	var ba := BoneAttachment3D.new()
+	ba.bone_idx = bi
+	skeleton.add_child(ba)
+
+	var pivot := Node3D.new()
+	ba.add_child(pivot)
+	var bone_xf: Transform3D = model_root.transform * _sk_in_model_xf * skeleton.get_bone_global_rest(bi)
+	var bone_basis := bone_xf.basis.orthonormalized()
+	var chain_scale: float = maxf(0.0001, bone_xf.basis.get_scale().x)
+	var desired_basis := Basis.from_euler(Vector3(deg_to_rad(char_euler_deg.x), deg_to_rad(char_euler_deg.y), deg_to_rad(char_euler_deg.z)))
+	pivot.basis = (bone_basis.inverse() * desired_basis).scaled(Vector3.ONE / chain_scale)
+	pivot.position = (bone_basis.inverse() * char_offset) / chain_scale
+	pivot.add_child(node)
+	_scaled_attachments.append(pivot)
+	return pivot
+
+
+func _fix_attachment_world_scales() -> void:
+	for p in _scaled_attachments:
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			continue
+		var par := p.get_parent() as Node3D
+		if par == null:
+			continue
+		var ps: float = par.global_transform.basis.get_scale().x
+		if ps > 0.00001:
+			var rot := p.basis.orthonormalized()
+			p.basis = rot.scaled(Vector3.ONE / ps)
+
+
+func _build_stylized_silhouette_gear(oid: String, has_weapon: bool, palette: Dictionary) -> void:
+	var armor_mat := _make_anime_mat(palette, null, palette["secondary"].lightened(0.10), 1.0, false)
+	var trim_mat := _make_anime_mat(palette, null, palette["trim"], 1.0, false)
+	var cloth_mat := _make_anime_mat(palette, null, palette["cloth"], 1.0, false)
+	var ivory_mat := _make_anime_mat(palette, null, palette["primary"], 1.0, false)
+	var is_rival := (oid == "martial_rival")
+
+	# 1. Sleek Curved Sculpted Shoulder Caps (attached to clavicle shoulder bones so arms never flip them!)
+	for side_s in [-1.0, 1.0]:
+		var pref_key := "r_shoulder" if side_s < 0.0 else "l_shoulder"
+		var b_key := pref_key if _bones.has(pref_key) else ("r_upper_arm" if side_s < 0.0 else "l_upper_arm")
+		var pauldron_root := Node3D.new()
+		var cap := MeshInstance3D.new()
+		var sm_cap := SphereMesh.new()
+		sm_cap.radius = 0.115
+		sm_cap.height = 0.095
+		sm_cap.radial_segments = 14
+		sm_cap.rings = 8
+		cap.mesh = sm_cap
+		cap.material_override = armor_mat if is_rival else ivory_mat
+		cap.scale = Vector3(1.15, 0.72, 1.25)
+		cap.position = Vector3(side_s * 0.145, 0.045, 0.0)
+		cap.rotation_degrees = Vector3(0.0, 0.0, -side_s * 22.0)
+		pauldron_root.add_child(cap)
+
+		var trim_rib := MeshInstance3D.new()
+		var tr_m := BoxMesh.new()
+		tr_m.size = Vector3(0.16, 0.018, 0.18)
+		trim_rib.mesh = tr_m
+		trim_rib.material_override = trim_mat
+		trim_rib.position = Vector3(side_s * 0.165, 0.018, 0.0)
+		trim_rib.rotation_degrees = Vector3(0.0, 0.0, -side_s * 28.0)
+		pauldron_root.add_child(trim_rib)
+
+		var sh_off := Vector3(0.0, 0.01, 0.0) if _bones.has(pref_key) else Vector3(side_s * 0.02, 0.03, 0.0)
+		_attach_gear_to_bone(b_key, pauldron_root, sh_off)
+
+	# 2. Iconic Distinct Headgear Silhouette (Kaze-Zero Kabuto Horns + Visor vs Raikiri Curved Circlet + Wing-Fins)
+	var head_gear := Node3D.new()
+	if is_rival:
+		var band := MeshInstance3D.new()
+		var band_m := CylinderMesh.new()
+		band_m.top_radius = 0.132
+		band_m.bottom_radius = 0.136
+		band_m.height = 0.044
+		band.mesh = band_m
+		band.material_override = armor_mat
+		band.position = Vector3(0.0, 0.115, 0.01)
+		head_gear.add_child(band)
+
+		var visor := MeshInstance3D.new()
+		var vm := BoxMesh.new()
+		vm.size = Vector3(0.175, 0.024, 0.048)
+		visor.mesh = vm
+		var v_mat := StandardMaterial3D.new()
+		v_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		v_mat.albedo_color = Color(1.0, 0.24, 0.38)
+		visor.material_override = v_mat
+		visor.position = Vector3(0.0, 0.106, 0.132)
+		head_gear.add_child(visor)
+
+		for horn_s in [-1.0, 1.0]:
+			var horn := MeshInstance3D.new()
+			var hm := PrismMesh.new()
+			hm.size = Vector3(0.036, 0.23, 0.018)
+			horn.mesh = hm
+			horn.material_override = trim_mat
+			horn.position = Vector3(horn_s * 0.088, 0.215, 0.105)
+			horn.rotation_degrees = Vector3(14.0, 0.0, -horn_s * 34.0)
+			head_gear.add_child(horn)
+	else:
+		# Sleek curved metallic circlet headband (no boxy corners!)
+		var circlet := MeshInstance3D.new()
+		var cm_ring := CylinderMesh.new()
+		cm_ring.top_radius = 0.130
+		cm_ring.bottom_radius = 0.133
+		cm_ring.height = 0.030
+		circlet.mesh = cm_ring
+		circlet.material_override = armor_mat
+		circlet.position = Vector3(0.0, 0.125, 0.005)
+		head_gear.add_child(circlet)
+
+		# Glowing crisp forehead gem emblem
+		var gem := MeshInstance3D.new()
+		var gm := PrismMesh.new()
+		gm.size = Vector3(0.048, 0.068, 0.018)
+		gem.mesh = gm
+		var gem_mat := StandardMaterial3D.new()
+		gem_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		gem_mat.albedo_color = palette["trim"].lightened(0.28)
+		gem.material_override = gem_mat
+		gem.position = Vector3(0.0, 0.140, 0.126)
+		gem.rotation_degrees = Vector3(10.0, 0.0, 0.0)
+		head_gear.add_child(gem)
+
+		# Twin swept-back sleek anime Valkyrie/Kitsune temple wing-fins
+		for ws in [-1.0, 1.0]:
+			var fin := MeshInstance3D.new()
+			var fm := PrismMesh.new()
+			fm.size = Vector3(0.022, 0.185, 0.045)
+			fin.mesh = fm
+			fin.material_override = trim_mat
+			fin.position = Vector3(ws * 0.128, 0.145, -0.025)
+			fin.rotation_degrees = Vector3(-52.0, ws * 16.0, -ws * 18.0)
+			head_gear.add_child(fin)
+	_attach_gear_to_bone("head", head_gear, Vector3(0.0, 0.02, 0.0))
+
+	# 3. Left-Hip Katana Scabbard (saya) + Sleek Waist Obi Sash
+	var hip_gear := Node3D.new()
+	var obi := MeshInstance3D.new()
+	var obim := TorusMesh.new()
+	obim.outer_radius = 0.212
+	obim.inner_radius = 0.162
+	obim.rings = 20
+	obim.ring_segments = 10
+	obi.mesh = obim
+	obi.material_override = trim_mat
+	obi.position = Vector3(0.0, 0.025, 0.0)
+	hip_gear.add_child(obi)
+
+	if has_weapon:
+		var saya := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.019
+		sm.bottom_radius = 0.015
+		sm.height = 0.98
+		saya.mesh = sm
+		saya.material_override = armor_mat
+		saya.position = Vector3(0.21, -0.04, -0.17)
+		saya.rotation_degrees = Vector3(68.0, 12.0, 14.0)
+		hip_gear.add_child(saya)
+	_attach_gear_to_bone("hips", hip_gear, Vector3(0.0, 0.02, 0.0))
+
+	# 4. Twin Sleek Tapered Genshin-Style Silk Scarf Ribbons (gracefully draped down the back!)
+	var scarf_root := Node3D.new()
+	var collar := MeshInstance3D.new()
+	var col_m := TorusMesh.new()
+	col_m.outer_radius = 0.165
+	col_m.inner_radius = 0.115
+	col_m.rings = 16
+	col_m.ring_segments = 8
+	collar.mesh = col_m
+	collar.material_override = cloth_mat
+	collar.position = Vector3(0.0, 0.10, -0.005)
+	scarf_root.add_child(collar)
+
+	var seg_lens := [0.20, 0.21, 0.20, 0.18]
+	var seg_widths := [0.088, 0.076, 0.058, 0.032]
+	for tail_side in [-1.0, 1.0]:
+		var parent_seg: Node3D = scarf_root
+		for si in range(seg_lens.size()):
+			var piv := Node3D.new()
+			if si == 0:
+				piv.position = Vector3(tail_side * 0.058, 0.08, -0.135)
+				piv.rotation_degrees = Vector3(12.0, 0.0, tail_side * 6.0)
+			else:
+				piv.position = Vector3(0.0, -seg_lens[si - 1], 0.0)
+			parent_seg.add_child(piv)
+
+			var seg_mi := MeshInstance3D.new()
+			var sb := BoxMesh.new()
+			sb.size = Vector3(seg_widths[si], seg_lens[si], 0.009)
+			seg_mi.mesh = sb
+			seg_mi.material_override = cloth_mat if (si < 3) else trim_mat
+			seg_mi.position = Vector3(0.0, -seg_lens[si] * 0.5, 0.0)
+			piv.add_child(seg_mi)
+
+			_scarf_pivots.append(piv)
+			_scarf_angles.append(0.18 if si == 0 else 0.02)
+			_scarf_vels.append(0.0)
+			parent_seg = piv
+
+	_attach_gear_to_bone("spine2", scarf_root, Vector3(0.0, 0.06, 0.0))
+	_fix_attachment_world_scales.call_deferred()
+
+
+func _build_contact_shadow(target_height: float) -> void:
+	var quad := QuadMesh.new()
+	var sz := clampf(target_height * 0.78, 1.15, 2.2)
+	quad.size = Vector2(sz, sz)
+	_contact_shadow = MeshInstance3D.new()
+	_contact_shadow.mesh = quad
+	_contact_shadow.rotation.x = -PI * 0.5
+	_contact_shadow.position = Vector3(0.0, 0.018, 0.0)
+	_contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var u := (float(x) + 0.5) / 16.0 - 1.0
+			var v := (float(y) + 0.5) / 16.0 - 1.0
+			var r := sqrt(u * u + v * v)
+			var a := clampf(pow(maxf(0.0, 1.0 - r), 1.85) * 0.58, 0.0, 0.58)
+			img.set_pixel(x, y, Color(0.02, 0.03, 0.06, a))
+	var tex := ImageTexture.create_from_image(img)
+
+	_contact_shadow_mat = StandardMaterial3D.new()
+	_contact_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_contact_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_contact_shadow_mat.albedo_texture = tex
+	_contact_shadow_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_contact_shadow.material_override = _contact_shadow_mat
+	add_child(_contact_shadow)
+
+
 func _build_telegraph_ring() -> void:
 	var quad := QuadMesh.new()
-	quad.size = Vector2(2.6, 2.6)
+	quad.size = Vector2(2.4, 2.4)
 	telegraph_disc = MeshInstance3D.new()
 	telegraph_disc.mesh = quad
 	telegraph_disc.rotation.x = -PI * 0.5
-	telegraph_disc.position.y = 0.04
+	telegraph_disc.position.y = 0.035
 	telegraph_disc.visible = false
 	telegraph_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -233,10 +657,11 @@ func _build_telegraph_ring() -> void:
 func set_telegraph(active: bool, is_unblockable: bool = false, progress: float = 0.0) -> void:
 	if telegraph_disc == null or telegraph_mat == null:
 		return
-	telegraph_disc.visible = active
-	if active:
-		var col := Color(1.0, 0.20, 0.36, 1.0) if is_unblockable else Color(1.0, 0.84, 0.18, 1.0)
-		telegraph_mat.set_shader_parameter("ring_color", col)
+	# Show clean floor AoE ring ONLY on unblockable heavies (normal parryables read cleanly via stance + hilt glint!)
+	var show_disc := active and is_unblockable
+	telegraph_disc.visible = show_disc
+	if show_disc:
+		telegraph_mat.set_shader_parameter("ring_color", Color(1.0, 0.24, 0.36, 1.0))
 		telegraph_mat.set_shader_parameter("progress", clampf(progress, 0.0, 1.0))
 
 
@@ -440,13 +865,13 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 	var stack: Array[Node] = [weapon_node]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is MeshInstance3D:
+		if n is MeshInstance3D and n.mesh != null and n.mesh.get_surface_count() > 0:
 			var mat: Material = n.get_active_material(0)
 			if mat is StandardMaterial3D:
 				var dup := mat.duplicate() as StandardMaterial3D
 				dup.emission_enabled = true
 				dup.emission = tint
-				dup.emission_energy_multiplier = 0.72
+				dup.emission_energy_multiplier = 0.36
 				n.set_surface_override_material(0, dup)
 		for c in n.get_children():
 			stack.append(c)
@@ -493,14 +918,31 @@ func set_weapon_visible(vis: bool) -> void:
 		weapon_node.visible = vis
 
 
-func trigger_hit_flash(duration: float = 0.09) -> void:
+func trigger_hit_flash(duration: float = 0.10) -> void:
 	_hit_flash_timer = duration
-	for m in _meshes:
-		if is_instance_valid(m):
-			m.material_overlay = _flash_mat
+	_hit_flash_dur = maxf(0.04, duration)
+	for sm in _anime_mats:
+		if is_instance_valid(sm):
+			sm.set_shader_parameter("u_hit_flash", 1.0)
 
 
-func set_awakened(enabled: bool, primary_col: Color = Color(1.0, 0.85, 0.22), secondary_col: Color = Color(0.18, 0.96, 1.0)) -> void:
+func trigger_local_hitlag(duration: float = 0.052, shudder_dir: Vector3 = Vector3.ZERO, shudder_amp: float = 0.0) -> void:
+	local_hitlag_timer = maxf(local_hitlag_timer, duration)
+	if shudder_amp > 0.001:
+		_shudder_timer = maxf(_shudder_timer, duration + 0.03)
+		_shudder_amp = maxf(_shudder_amp, shudder_amp)
+		_shudder_dir = shudder_dir.normalized() if shudder_dir.length_squared() > 0.001 else Vector3.RIGHT
+
+
+func trigger_poise_flinch(shudder_dir: Vector3 = Vector3.RIGHT) -> void:
+	_poise_shimmer_timer = 0.18
+	trigger_local_hitlag(0.038, shudder_dir, 0.028)
+	for sm in _anime_mats:
+		if is_instance_valid(sm):
+			sm.set_shader_parameter("u_poise_shimmer", 1.0)
+
+
+func set_awakened(enabled: bool, primary_col: Color = Color(1.0, 0.85, 0.28), secondary_col: Color = Color(0.40, 0.88, 1.0)) -> void:
 	_is_awakened = enabled
 	if enabled:
 		if _awakened_mat == null:
@@ -508,26 +950,24 @@ func set_awakened(enabled: bool, primary_col: Color = Color(1.0, 0.85, 0.22), se
 			_awakened_mat.shader = load("res://shaders/awakening_aura.gdshader")
 		_awakened_mat.set_shader_parameter("u_primary_col", primary_col)
 		_awakened_mat.set_shader_parameter("u_secondary_col", secondary_col)
-		_awakened_mat.set_shader_parameter("u_intensity", 1.55)
-		if _hit_flash_timer <= 0.0:
-			for m in _meshes:
-				if is_instance_valid(m):
-					m.material_overlay = _awakened_mat
+		_awakened_mat.set_shader_parameter("u_intensity", 0.72)
+		for m in _meshes:
+			if is_instance_valid(m):
+				m.material_overlay = _awakened_mat
 		if GraphicsSettings.use_omni_lights():
 			if _aura_light == null:
 				_aura_light = OmniLight3D.new()
 				_aura_light.position = Vector3(0.0, 1.25, 0.0)
-				_aura_light.omni_range = 4.6
-				_aura_light.light_energy = 2.6
+				_aura_light.omni_range = 3.8
+				_aura_light.light_energy = 1.05
 				_aura_light.shadow_enabled = false
 				add_child(_aura_light)
 			_aura_light.light_color = primary_col
 			_aura_light.visible = true
 	else:
-		if _hit_flash_timer <= 0.0:
-			for m in _meshes:
-				if is_instance_valid(m):
-					m.material_overlay = null
+		for m in _meshes:
+			if is_instance_valid(m):
+				m.material_overlay = null
 		if _aura_light != null:
 			_aura_light.visible = false
 
@@ -560,13 +1000,18 @@ func update_pose(delta: float, move_speed: float, grounded: bool, attack_pose: S
 func update_combat_pose(params: Dictionary) -> void:
 	var delta: float = float(params.get("delta", 0.016))
 	if _hit_flash_timer > 0.0:
-		_hit_flash_timer -= delta
-		if _hit_flash_timer <= 0.0:
-			_hit_flash_timer = 0.0
-			var restore_mat: Material = _awakened_mat if _is_awakened else null
-			for m in _meshes:
-				if is_instance_valid(m):
-					m.material_overlay = restore_mat
+		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
+		var f_val := clampf(_hit_flash_timer / _hit_flash_dur, 0.0, 1.0)
+		for sm in _anime_mats:
+			if is_instance_valid(sm):
+				sm.set_shader_parameter("u_hit_flash", f_val)
+
+	if _poise_shimmer_timer > 0.0:
+		_poise_shimmer_timer = maxf(0.0, _poise_shimmer_timer - delta)
+		var p_val := clampf(_poise_shimmer_timer / 0.18, 0.0, 1.0)
+		for sm in _anime_mats:
+			if is_instance_valid(sm):
+				sm.set_shader_parameter("u_poise_shimmer", p_val)
 
 	for k in params.keys():
 		_pose_input[k] = params[k]
@@ -581,7 +1026,52 @@ func update_combat_pose(params: Dictionary) -> void:
 			anim_key = "run" if spd > 0.45 else "walk"
 		var target_anim: String = _anim_cache.get(anim_key, "")
 		if target_anim != "" and anim_player.has_animation(target_anim) and anim_player.current_animation != target_anim:
-			anim_player.play(target_anim, 0.14)
+			anim_player.play(target_anim, 0.16)
+
+
+func _step_contact_shadow() -> void:
+	if _contact_shadow == null or not is_inside_tree():
+		return
+	var alt := maxf(0.0, global_position.y)
+	_contact_shadow.global_position = Vector3(global_position.x, 0.018, global_position.z)
+	var sc := clampf(1.0 - alt * 0.11, 0.42, 1.0)
+	_contact_shadow.scale = Vector3.ONE * sc
+	if _contact_shadow_mat != null:
+		_contact_shadow_mat.albedo_color = Color(1.0, 1.0, 1.0, clampf(1.0 - alt * 0.16, 0.22, 1.0))
+
+
+func _step_cloth_physics(dt: float) -> void:
+	if _scarf_pivots.is_empty() or not is_inside_tree():
+		return
+	var cur_pos := global_position
+	var cur_yaw := global_rotation.y
+	var world_vel := Vector3.ZERO
+	var yaw_rate := 0.0
+	if _world_track_init:
+		world_vel = (cur_pos - _prev_world_pos) / maxf(0.004, dt)
+		yaw_rate = wrapf(cur_yaw - _prev_world_yaw, -PI, PI) / maxf(0.004, dt)
+	_prev_world_pos = cur_pos
+	_prev_world_yaw = cur_yaw
+	_world_track_init = true
+
+	var fwd := Vector3(sin(cur_yaw), 0.0, cos(cur_yaw))
+	var right := Vector3(cos(cur_yaw), 0.0, -sin(cur_yaw))
+	var fwd_spd := world_vel.dot(fwd)
+	var lat_spd := world_vel.dot(right)
+	var vert_spd := world_vel.y
+
+	for i in range(_scarf_pivots.size()):
+		var piv := _scarf_pivots[i]
+		if not is_instance_valid(piv):
+			continue
+		var phase := _elapsed_time * 4.2 - float(i) * 0.9
+		var breeze := 0.14 + sin(phase) * (0.06 + float(i) * 0.03)
+		var target_pitch := clampf(breeze + maxf(0.0, fwd_spd) * 0.085 - vert_spd * 0.035 + absf(yaw_rate) * 0.04, -0.35, 1.25)
+		var s := CombatAnatomy.step_damped_spring_scalar(_scarf_angles[i], _scarf_vels[i], target_pitch, 4.5 - float(i) * 0.45, 0.62, dt)
+		_scarf_angles[i] = s.x
+		_scarf_vels[i] = s.y
+		var sway_z := clampf(-lat_spd * 0.055 + yaw_rate * 0.065 + cos(phase * 0.85) * 0.05, -0.68, 0.68)
+		piv.rotation = Vector3(_scarf_angles[i], 0.0, sway_z)
 
 
 # ==============================================================================
@@ -731,10 +1221,30 @@ func _weapon_marker_in_root(sk_xf: Transform3D, local_pos: Vector3) -> Vector3:
 
 
 func _process(delta: float) -> void:
-	if skeleton == null or not (_bones.has("r_upper_arm") or _bones.has("spine")):
-		return
 	var dt := clampf(delta, 0.001, 0.06)
 	_elapsed_time += dt
+	_step_contact_shadow()
+
+	if _shudder_timer > 0.0:
+		_shudder_timer = maxf(0.0, _shudder_timer - dt)
+		if _shudder_timer <= 0.0:
+			_shudder_amp = 0.0
+
+	if local_hitlag_timer > 0.0:
+		local_hitlag_timer = maxf(0.0, local_hitlag_timer - dt)
+		if anim_player != null:
+			anim_player.speed_scale = 0.0
+		if visual_pivot != null:
+			var sh_off := _shudder_dir * (sin(_elapsed_time * 115.0) * _shudder_amp) if _shudder_timer > 0.0 else Vector3.ZERO
+			visual_pivot.position = Vector3(_smoothed_com_x, _smoothed_visual_y, _smoothed_com_z) + sh_off
+		return
+	elif anim_player != null and not is_equal_approx(anim_player.speed_scale, 1.0):
+		anim_player.speed_scale = 1.0
+
+	_step_cloth_physics(dt)
+
+	if skeleton == null or not (_bones.has("r_upper_arm") or _bones.has("spine")):
+		return
 
 	var mode: String = str(_pose_input.get("mode", "idle"))
 	var stance: String = str(_pose_input.get("stance", stance_profile))
@@ -1695,7 +2205,8 @@ func _process(delta: float) -> void:
 	if weapon_flip_pivot != null:
 		weapon_flip_pivot.rotation.x = _smoothed_grip_flip
 
-	visual_pivot.position = Vector3(_smoothed_com_x, _smoothed_visual_y, _smoothed_com_z)
+	var shudder_off := _shudder_dir * (sin(_elapsed_time * 115.0) * _shudder_amp * clampf(_shudder_timer / 0.06, 0.0, 1.0)) if _shudder_timer > 0.0 else Vector3.ZERO
+	visual_pivot.position = Vector3(_smoothed_com_x, _smoothed_visual_y, _smoothed_com_z) + shudder_off
 	visual_pivot.rotation = Vector3(float(active_hit.get("kb_tilt_x", 0.0)), _smoothed_body_yaw, float(active_hit.get("kb_tilt_z", 0.0)))
 
 	# ==========================================================================

@@ -19,6 +19,7 @@ var title_root: Control
 var sector_buttons: Dictionary = {}
 var op_buttons: Dictionary = {}
 var diff_buttons: Dictionary = {}
+var op_passive_lbl: Label
 var deploy_btn: Button
 
 # In-Game HUD
@@ -48,6 +49,8 @@ var score_val_lbl: Label
 var sector_tag_lbl: Label
 
 var combo_panel: PanelContainer
+var style_rank_lbl: Label
+var style_fill_bar: ColorRect
 var combo_num_lbl: Label
 var combo_move_lbl: Label
 
@@ -175,7 +178,7 @@ func _build_title() -> void:
 	left_col.add_child(crest)
 
 	var sub := Label.new()
-	sub.text = "COMBAT GODS · SWORDPLAY & MARTIAL ARTS (GODOT 4 EDITION)"
+	sub.text = "GODOT 4 · 120HZ COMBAT ENGINE · SWORDPLAY & MARTIAL ARTS"
 	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", Color(0.15, 0.92, 1.0))
 	left_col.add_child(sub)
@@ -198,6 +201,7 @@ func _build_title() -> void:
 		["neon_city", "METRO ARENA", Color(0.13, 0.90, 1.0)],
 		["reactor", "REACTOR CORE", Color(1.0, 0.48, 0.16)],
 		["sky_tower", "APEX TOWER", Color(0.79, 0.36, 1.0)],
+		["boss_rush", "RIFT GAUNTLET", Color(1.0, 0.76, 0.22)],
 		["dojo", "TRAINING DOJO", Color(0.22, 0.97, 0.70)],
 	]
 	for item in sec_order:
@@ -228,6 +232,13 @@ func _build_title() -> void:
 		b.pressed.connect(func(): operative_selected.emit(op_key))
 		op_grid.add_child(b)
 		op_buttons[op_key] = b
+
+	op_passive_lbl = Label.new()
+	op_passive_lbl.text = "★ ELECTRO RESONANCE — +30% Energy Gain & Chain Lightning Arcs on Finishers/Counters"
+	op_passive_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	op_passive_lbl.add_theme_font_size_override("font_size", 11)
+	op_passive_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 1.0))
+	left_col.add_child(op_passive_lbl)
 
 	# AI Difficulty Selection
 	var ai_hdr := Label.new()
@@ -267,7 +278,7 @@ func _build_title() -> void:
 
 	var gfx_btn := _make_btn("GFX: " + GraphicsSettings.preset_label() + " [F3]", Color(0.45, 1.0, 0.70))
 	gfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gfx_btn.tooltip_text = "Graphics quality (auto-detected for: %s). F2 = FPS counter, F4 = V-Sync." % GraphicsSettings.detected_gpu
+	gfx_btn.tooltip_text = "Graphics quality (auto-detected for: %s). F2 = FPS telemetry, F4 = V-Sync." % GraphicsSettings.detected_gpu
 	gfx_btn.pressed.connect(func(): GraphicsSettings.cycle_preset())
 	GraphicsSettings.preset_changed.connect(func(_p): gfx_btn.text = "GFX: " + GraphicsSettings.preset_label() + " [F3]")
 	util_row.add_child(gfx_btn)
@@ -277,12 +288,28 @@ func _build_title() -> void:
 	quit_btn.pressed.connect(func(): quit_requested.emit())
 	util_row.add_child(quit_btn)
 
+	var engine_row := HBoxContainer.new()
+	engine_row.add_theme_constant_override("separation", 8)
+	left_col.add_child(engine_row)
+
+	var pace_btn := _make_btn("PACE: " + HitstopManager.pace_label() + " [F6]", Color(1.0, 0.80, 0.28))
+	pace_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pace_btn.pressed.connect(func(): HitstopManager.cycle_pace())
+	HitstopManager.pace_changed.connect(func(lbl): pace_btn.text = "PACE: " + lbl + " [F6]")
+	engine_row.add_child(pace_btn)
+
+	var fps_btn := _make_btn("FPS: " + GraphicsSettings.fps_cap_label() + " [F7]", Color(0.28, 0.94, 1.0))
+	fps_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fps_btn.pressed.connect(func(): GraphicsSettings.cycle_fps_cap())
+	GraphicsSettings.fps_cap_changed.connect(func(lbl): fps_btn.text = "FPS: " + lbl + " [F7]")
+	engine_row.add_child(fps_btn)
+
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer_v.add_child(spacer)
 
 	var controls_hint := Label.new()
-	controls_hint.text = "WASD Move · Space Double-Jump · Shift Dash-Cancel · E Slip · L Parry · J Combo · K Heavy/Slam · R Launch · 1/2/3/Q Specials · Tab Lock · C Stance · F3 Graphics · F2 FPS"
+	controls_hint.text = "WASD Move · Space Jump · Shift Dash · E Slip · L Parry · J Combo · K Heavy/Execute · C Swap · F2 HUD · F3 GFX · F6 Pace · F7 FPS"
 	controls_hint.add_theme_font_size_override("font_size", 12)
 	controls_hint.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94))
 	outer_v.add_child(controls_hint)
@@ -506,7 +533,21 @@ func _build_hud() -> void:
 	hud_root.add_child(combo_panel)
 
 	var cb_v := VBoxContainer.new()
+	cb_v.add_theme_constant_override("separation", 4)
 	combo_panel.add_child(cb_v)
+	style_rank_lbl = Label.new()
+	style_rank_lbl.text = "STYLE · D"
+	style_rank_lbl.add_theme_font_size_override("font_size", 14)
+	style_rank_lbl.add_theme_color_override("font_color", Color(0.62, 0.78, 0.96))
+	cb_v.add_child(style_rank_lbl)
+	var style_bg := ColorRect.new()
+	style_bg.custom_minimum_size = Vector2(180, 4)
+	style_bg.color = Color(0.10, 0.14, 0.22)
+	cb_v.add_child(style_bg)
+	style_fill_bar = ColorRect.new()
+	style_fill_bar.size = Vector2(0, 4)
+	style_fill_bar.color = Color(0.24, 0.92, 1.0)
+	style_bg.add_child(style_fill_bar)
 	combo_num_lbl = Label.new()
 	combo_num_lbl.text = "1 HIT"
 	combo_num_lbl.add_theme_font_size_override("font_size", 24)
@@ -524,7 +565,7 @@ func _build_hud() -> void:
 	br_hint.position = Vector2(-780, -32)
 	br_hint.custom_minimum_size = Vector2(756, 20)
 	br_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	br_hint.text = "WASD Move · Space Jump · Shift Dash-Cancel · E Slip · L Parry · J Combo · K Heavy/Slam · R Launch · 1/2/3/Q Specials · Tab Lock · Y AI"
+	br_hint.text = "WASD Move · Space Jump · Shift Dash · E Slip · L Parry · J Combo · K Heavy/Execute · C Swap · F6 Pace · F7 FPS"
 	br_hint.add_theme_font_size_override("font_size", 11)
 	br_hint.add_theme_color_override("font_color", Color(0.64, 0.72, 0.84, 0.88))
 	br_hint.visible = not GraphicsSettings.touch_controls_enabled
@@ -602,6 +643,24 @@ func _build_modal() -> void:
 	GraphicsSettings.preset_changed.connect(func(_p): modal_gfx_btn.text = "GRAPHICS: " + GraphicsSettings.preset_label())
 	v.add_child(modal_gfx_btn)
 
+	var modal_eng_row := HBoxContainer.new()
+	modal_eng_row.add_theme_constant_override("separation", 8)
+	v.add_child(modal_eng_row)
+
+	var modal_pace_btn := _make_btn("PACE: " + HitstopManager.pace_label(), Color(1.0, 0.80, 0.28))
+	modal_pace_btn.custom_minimum_size = Vector2(0, 36)
+	modal_pace_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	modal_pace_btn.pressed.connect(func(): HitstopManager.cycle_pace())
+	HitstopManager.pace_changed.connect(func(lbl): modal_pace_btn.text = "PACE: " + lbl)
+	modal_eng_row.add_child(modal_pace_btn)
+
+	var modal_fps_btn := _make_btn("FPS: " + GraphicsSettings.fps_cap_label(), Color(0.28, 0.94, 1.0))
+	modal_fps_btn.custom_minimum_size = Vector2(0, 36)
+	modal_fps_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	modal_fps_btn.pressed.connect(func(): GraphicsSettings.cycle_fps_cap())
+	GraphicsSettings.fps_cap_changed.connect(func(lbl): modal_fps_btn.text = "FPS: " + lbl)
+	modal_eng_row.add_child(modal_fps_btn)
+
 	modal_restart_btn = _make_btn("REMATCH / RESTART", Color(0.15, 0.90, 1.0))
 	modal_restart_btn.custom_minimum_size = Vector2(0, 40)
 	modal_restart_btn.pressed.connect(func(): restart_requested.emit())
@@ -630,7 +689,16 @@ func set_screen_mode(mode: String) -> void:
 func highlight_title_selections(sector_id: String, op_id: String, diff_id: String) -> void:
 	var cfg: Dictionary = CombatData.sectors[sector_id]
 	if deploy_btn != null:
-		deploy_btn.text = "START 1V1 DUEL" if sector_id == "duel_1v1" else ("ENTER TRAINING DOJO" if sector_id == "dojo" else "DEPLOY TO " + str(cfg["name"]))
+		deploy_btn.text = "START 1V1 DUEL" if sector_id == "duel_1v1" else ("ENTER TRAINING DOJO" if sector_id == "dojo" else ("ENTER RIFT GAUNTLET" if sector_id == "boss_rush" else "DEPLOY TO " + str(cfg["name"])))
+	if op_passive_lbl != null and CombatData.operatives.has(op_id):
+		var op_cfg: Dictionary = CombatData.operatives[op_id]
+		op_passive_lbl.text = "★ %s — %s" % [str(op_cfg.get("passive_name", "")), str(op_cfg.get("passive_desc", ""))]
+	for sid in sector_buttons.keys():
+		(sector_buttons[sid] as Button).modulate = Color(1.22, 1.22, 1.26) if sid == sector_id else Color(0.76, 0.80, 0.88)
+	for oid in op_buttons.keys():
+		(op_buttons[oid] as Button).modulate = Color(1.22, 1.22, 1.26) if oid == op_id else Color(0.76, 0.80, 0.88)
+	for did in diff_buttons.keys():
+		(diff_buttons[did] as Button).modulate = Color(1.22, 1.22, 1.26) if did == diff_id else Color(0.76, 0.80, 0.88)
 
 
 func show_announcement(msg: String, duration: float = 2.2) -> void:
@@ -721,10 +789,26 @@ func update_player_hud(s: Dictionary, is_dojo: bool, dojo_dps: int, sector_text:
 	sector_tag_lbl.text = sector_text
 
 	var c_cnt: int = int(s["combo"])
-	combo_panel.visible = c_cnt > 0
-	if c_cnt > 0:
-		combo_num_lbl.text = "%d %s" % [c_cnt, "HIT" if c_cnt == 1 else "HITS"]
-		combo_move_lbl.text = str(s["move_name"])
+	var s_rank: String = str(s.get("style_rank", "D"))
+	var s_idx: int = int(s.get("style_idx", 0))
+	combo_panel.visible = (c_cnt > 0 or s_rank != "D")
+	if combo_panel.visible:
+		var rank_cols := [
+			Color(0.62, 0.78, 0.96),
+			Color(0.62, 0.78, 0.96),
+			Color(0.24, 0.92, 1.0),
+			Color(0.24, 0.92, 1.0),
+			Color(1.0, 0.84, 0.26),
+			Color(1.0, 0.42, 0.36),
+			Color(0.86, 0.48, 1.0),
+		]
+		var r_col: Color = rank_cols[clampi(s_idx, 0, rank_cols.size() - 1)]
+		style_rank_lbl.text = "STYLE · SSS · GODLIKE" if s_rank == "SSS" else ("STYLE · " + s_rank)
+		style_rank_lbl.add_theme_color_override("font_color", r_col)
+		style_fill_bar.color = r_col
+		style_fill_bar.size.x = 180.0 * clampf(float(s.get("style_pct", 0.0)), 0.0, 1.0)
+		combo_num_lbl.text = ("%d %s" % [c_cnt, "HIT" if c_cnt == 1 else "HITS"]) if c_cnt > 0 else "MOMENTUM"
+		combo_move_lbl.text = str(s["move_name"]) if str(s["move_name"]) != "" else "CHAIN ATTACKS · DODGE · PARRY"
 
 
 func update_target_hud(target: Node3D) -> void:

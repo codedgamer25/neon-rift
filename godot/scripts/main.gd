@@ -20,8 +20,9 @@ var hard_locked_enemy: Node3D = null
 var elapsed_sec: float = 0.0
 var last_player_stats: Dictionary = {}
 
-var _cam_pos: Vector3 = Vector3(0.0, 4.8, 12.0)
-var _cam_look: Vector3 = Vector3(0.0, 1.2, 0.0)
+var _cam_pos: Vector3 = Vector3(0.0, 2.8, 7.5)
+var _cam_look: Vector3 = Vector3(0.0, 1.15, 0.0)
+var _cam_yaw: float = 0.0
 var _title_orbit_angle: float = 0.0
 var _clash_cooldown: float = 0.0
 var _proj_mesh: SphereMesh
@@ -247,15 +248,24 @@ func _physics_process(delta: float) -> void:
 	player.locked_target = active_target
 	ui.update_target_hud(active_target)
 
-	# 2. Check Active Sword Blade Clashes!
+	# 2. Physical Actor-to-Actor Anti-Clip Separation (models NEVER clip inside each other!)
+	_resolve_actor_separation(delta)
+
+	# 3. Check Active Sword Blade Clashes (exact 3D steel-on-steel contact midpoint!)
 	if _clash_cooldown <= 0.0 and player.is_swinging_blade():
 		for e in enemies:
 			if not is_instance_valid(e) or not e.is_swinging_blade():
 				continue
 			var dist := player.global_position.distance_to(e.global_position)
-			if dist <= 3.9:
+			if dist <= 3.6:
 				_clash_cooldown = 0.50
-				var mid := player.global_position.lerp(e.global_position, 0.5) + Vector3(0, 1.15, 0)
+				var mid := player.global_position.lerp(e.global_position, 0.5) + Vector3(0, 1.16, 0)
+				if player.rig != null and e.rig != null:
+					var pb: Dictionary = player.rig.get_blade_points()
+					var eb: Dictionary = e.rig.get_blade_points()
+					var raw_mid := (pb["hilt"] as Vector3).lerp(pb["tip"] as Vector3, 0.55).lerp((eb["hilt"] as Vector3).lerp(eb["tip"] as Vector3, 0.55), 0.5)
+					if raw_mid.distance_to(mid) <= 1.6:
+						mid = raw_mid
 				var push := (player.global_position - e.global_position)
 				push.y = 0.0
 				push = push.normalized() if push.length_squared() > 0.001 else Vector3.BACK
@@ -264,21 +274,63 @@ func _physics_process(delta: float) -> void:
 				vfx_node.emit_blade_clash(mid, push)
 				HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.92, 0.38))
 				FoleyAudio.play_bank("parry", -0.5, 0.95, 1.06)
-				ui.spawn_world_popup(mid + Vector3(0, 0.5, 0), "BLADE CLASH!!", Color(1.0, 0.92, 0.28), true)
+				ui.spawn_world_popup(mid + Vector3(0, 0.48, 0), "BLADE CLASH", Color(1.0, 0.90, 0.32), true)
 				break
 
-	# 3. Auto-pickup fallen player weapon when running over it (+ Rival weapon recovery!)
+	# 4. Auto-pickup fallen player weapon when running over it (+ Rival weapon recovery!)
 	if not player.armed:
 		_try_pickup_player_weapon(1.75)
 	_step_rival_weapon_pickup()
 
-	# 4. Step Plasma Projectiles & Deflections
+	# 5. Step Plasma Projectiles & Deflections
 	_step_projectiles(delta)
 
-	# 5. Check Enemy Collisions into Exploding Barrels
+	# 6. Check Enemy Collisions into Exploding Barrels
 	for e in enemies:
 		if is_instance_valid(e) and Vector2(e.velocity.x, e.velocity.z).length() > 7.5:
 			_check_barrel_proximity(e.global_position, 1.85)
+
+
+func _resolve_actor_separation(delta: float) -> void:
+	var cfg: Dictionary = CombatData.sectors.get(current_sector, CombatData.sectors["duel_1v1"])
+	var lim: float = float(cfg["arena_radius"]) - 0.90
+	var blend := 1.0 - exp(-22.0 * delta)
+
+	# Player <-> Enemy grounded body separation
+	for e in enemies:
+		if not is_instance_valid(e) or e.state == e.State.KO or e.is_drone:
+			continue
+		var min_sep := 1.32 if (e.is_boss and e.archetype != "martial_rival") else 1.14
+		var push: Vector3 = CombatData.compute_actor_separation_push(player.global_position, e.global_position, min_sep)
+		if push.length_squared() > 0.0001:
+			var p_step := push * (0.48 * blend)
+			var e_step := -push * (0.52 * blend)
+			player.global_position += p_step
+			e.global_position += e_step
+			var ph := Vector2(player.global_position.x, player.global_position.z)
+			if ph.length() > lim:
+				ph = ph.normalized() * lim
+				player.global_position.x = ph.x
+				player.global_position.z = ph.y
+			var eh := Vector2(e.global_position.x, e.global_position.z)
+			if eh.length() > lim:
+				eh = eh.normalized() * lim
+				e.global_position.x = eh.x
+				e.global_position.z = eh.y
+
+	# Enemy <-> Enemy separation in multi-enemy arenas
+	for i in range(enemies.size()):
+		var a := enemies[i]
+		if not is_instance_valid(a) or a.state == a.State.KO or a.is_drone:
+			continue
+		for j in range(i + 1, enemies.size()):
+			var b := enemies[j]
+			if not is_instance_valid(b) or b.state == b.State.KO or b.is_drone:
+				continue
+			var epush: Vector3 = CombatData.compute_actor_separation_push(a.global_position, b.global_position, 1.18)
+			if epush.length_squared() > 0.0001:
+				a.global_position += epush * (0.5 * blend)
+				b.global_position -= epush * (0.5 * blend)
 
 
 func _process(delta: float) -> void:
@@ -300,36 +352,49 @@ func _update_camera(delta: float) -> void:
 	real_dt = minf(real_dt, 0.05)
 
 	if game_state == "title":
-		_title_orbit_angle += 0.28 * real_dt
-		var center := player.global_position + Vector3(-0.9, 1.15, 0.0)
-		var orbit_pos := player.global_position + Vector3(sin(_title_orbit_angle) * 4.4 - 0.8, 2.05, cos(_title_orbit_angle) * 4.4)
+		_title_orbit_angle += 0.24 * real_dt
+		var center := player.global_position + Vector3(-0.75, 1.10, 0.0)
+		var orbit_pos := player.global_position + Vector3(sin(_title_orbit_angle) * 3.8 - 0.65, 1.72, cos(_title_orbit_angle) * 3.8)
 		_cam_pos = _cam_pos.lerp(orbit_pos, 1.0 - exp(-6.0 * real_dt))
 		_cam_look = _cam_look.lerp(center, 1.0 - exp(-8.0 * real_dt))
-		camera.fov = lerpf(camera.fov, 52.0, 1.0 - exp(-6.0 * real_dt))
+		camera.fov = lerpf(camera.fov, 48.0, 1.0 - exp(-6.0 * real_dt))
 		camera.global_position = _cam_pos
 		camera.look_at(_cam_look, Vector3.UP)
 		return
 
-	var focus := player.global_position + Vector3(0.0, 1.25, 0.0)
-	var dist_back := 8.4
-	var height_up := 4.3
+	# Genshin Impact Heroic Third-Person Action Camera:
+	# Grounded lower elevation + dynamic 3/4 dueling offset so BOTH models & sword arcs stay crisp and prominent!
+	var focus := player.global_position + Vector3(0.0, 1.18, 0.0)
+	var dist_back := 5.65
+	var height_up := 2.15
+	var target_yaw := _cam_yaw
+
 	if is_instance_valid(player.locked_target):
 		var lt: Node3D = player.locked_target
-		var t_pos: Vector3 = lt.global_position + Vector3(0.0, 1.2, 0.0)
-		focus = focus.lerp(t_pos, 0.34)
-		var sep := clampf(player.global_position.distance_to(t_pos), 2.5, 13.0)
-		dist_back = 7.8 + sep * 0.24
-		height_up = 4.0 + sep * 0.12
+		var t_pos: Vector3 = lt.global_position + Vector3(0.0, 1.14, 0.0)
+		focus = focus.lerp(t_pos, 0.42)
+		var to_t := Vector2(lt.global_position.x - player.global_position.x, lt.global_position.z - player.global_position.z)
+		var sep := clampf(to_t.length(), 1.8, 12.0)
+		dist_back = 5.15 + sep * 0.28
+		height_up = 1.95 + sep * 0.09
+		if sep > 0.35:
+			# Frame both fighters at a clean 3/4 heroic duel angle (~32 deg off axis) so neither hides the other!
+			var duel_yaw := atan2(to_t.x, to_t.y) + PI + 0.56
+			target_yaw = duel_yaw
 
-	var desired_pos := focus + Vector3(0.0, height_up - 1.1, dist_back)
-	_cam_pos = _cam_pos.lerp(desired_pos, 1.0 - exp(-10.0 * real_dt))
-	_cam_look = _cam_look.lerp(focus, 1.0 - exp(-14.0 * real_dt))
+	_cam_yaw = lerp_angle(_cam_yaw, target_yaw, 1.0 - exp(-3.4 * real_dt))
+	player.camera_yaw = _cam_yaw
 
-	var shake := HitstopManager.camera_trauma * HitstopManager.camera_trauma * 0.44
+	var cam_offset := Vector3(sin(_cam_yaw) * dist_back, height_up - 0.88, cos(_cam_yaw) * dist_back)
+	var desired_pos := focus + cam_offset
+	_cam_pos = _cam_pos.lerp(desired_pos, 1.0 - exp(-8.5 * real_dt))
+	_cam_look = _cam_look.lerp(focus, 1.0 - exp(-12.5 * real_dt))
+
+	var shake := HitstopManager.camera_trauma * HitstopManager.camera_trauma * 0.30
 	var offset := Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0)
 	camera.global_position = _cam_pos + offset
 	camera.look_at(_cam_look, Vector3.UP)
-	camera.fov = lerpf(camera.fov, 62.0 + HitstopManager.fov_offset, 1.0 - exp(-14.0 * real_dt))
+	camera.fov = lerpf(camera.fov, 54.0 + HitstopManager.fov_offset, 1.0 - exp(-12.0 * real_dt))
 
 
 func _on_player_attack_started(spec: Dictionary) -> void:
@@ -340,22 +405,60 @@ func _on_player_attack_started(spec: Dictionary) -> void:
 
 
 func _on_player_attack_impact(spec: Dictionary, origin: Vector3, yaw: float) -> void:
-	var reach: float = float(spec["reach"])
-	var half_arc: float = float(spec["half_arc"])
+	var eff_spec := spec.duplicate()
+	if player.operative_id == "vanguard" and player.combat_style == CombatData.CombatStyle.WEAPON and player.armed:
+		eff_spec["guard_damage"] = float(eff_spec.get("guard_damage", 16.0)) * 1.40
+		eff_spec["daze"] = float(eff_spec.get("daze", 12.0)) * 1.40
+
+	var reach: float = float(eff_spec["reach"])
+	var half_arc: float = float(eff_spec["half_arc"])
 	_check_barrel_proximity(origin + Vector3(sin(yaw), 0.0, cos(yaw)) * (reach * 0.55), reach * 0.65)
 
+	var max_local_hitlag := 0.0
 	for e in enemies:
 		if not is_instance_valid(e):
 			continue
 		if CombatData.compute_arc_hit(origin, yaw, e.global_position, reach, half_arc):
-			var res: Dictionary = e.take_hit(spec, origin)
+			var target_spec := eff_spec.duplicate()
+			if player.operative_id == "shibu":
+				var e_fwd := Vector3(sin(e.yaw), 0.0, cos(e.yaw))
+				var to_p := player.global_position - e.global_position
+				to_p.y = 0.0
+				if to_p.length_squared() > 0.01 and e_fwd.dot(to_p.normalized()) < -0.10:
+					target_spec["damage"] = float(target_spec["damage"]) * 1.25
+			var res: Dictionary = e.take_hit(target_spec, origin)
+			max_local_hitlag = maxf(max_local_hitlag, float(res.get("local_hitlag", 0.0)))
 			if res.get("hit", false):
 				var dmg_int := int(round(float(res.get("damage", 20.0))))
 				var is_crit := bool(res.get("crit", false))
 				player.register_hit_success(false, int(res.get("points", 120)))
-				var txt := ("CRIT!! %d" % dmg_int) if is_crit else str(dmg_int)
-				var col := Color(1.0, 0.88, 0.25) if is_crit else Color(0.95, 0.98, 1.0)
-				ui.spawn_world_popup(e.global_position + Vector3(0, 1.55, 0), txt, col, is_crit)
+				var txt := ("%d!" % dmg_int) if is_crit else str(dmg_int)
+				var col := Color(1.0, 0.88, 0.34) if is_crit else Color(0.96, 0.98, 1.0)
+				ui.spawn_world_popup(e.global_position + Vector3(randf_range(-0.35, 0.35), 1.48, randf_range(-0.25, 0.25)), txt, col, is_crit)
+
+				if bool(target_spec.get("is_execution", false)):
+					player.hp = minf(player.max_hp, player.hp + 18.0)
+					ui.spawn_world_popup(player.global_position + Vector3(0, 2.0, 0), "RIFT EXECUTION · +18 HP", Color(1.0, 0.88, 0.28), true)
+
+				if player.operative_id == "raikiri" and (int(target_spec.get("tier", 0)) in [CombatData.HitstopTier.FINISHER, CombatData.HitstopTier.PARRY] or bool(target_spec.get("is_execution", false))):
+					var chain_tgt: Node3D = null
+					var chain_d := 7.5
+					for other in enemies:
+						if is_instance_valid(other) and other != e and other.state != other.State.KO:
+							var od := e.global_position.distance_to(other.global_position)
+							if od <= chain_d:
+								chain_d = od
+								chain_tgt = other
+					if chain_tgt != null:
+						chain_tgt.take_hit({"damage": 18.0, "knockback": 3.5, "daze": 10.0, "tier": CombatData.HitstopTier.LIGHT, "color": Color(0.72, 0.42, 1.0)}, e.global_position)
+						vfx_node.emit_lightning_arc(e.global_position + Vector3(0, 1.15, 0), chain_tgt.global_position + Vector3(0, 1.15, 0), Color(0.76, 0.42, 1.0), 0.045, 0.22, 0.20)
+					else:
+						vfx_node.emit_lightning_arc(e.global_position + Vector3(0.2, 3.4, 0.0), e.global_position + Vector3(0, 1.15, 0), Color(0.76, 0.42, 1.0), 0.045, 0.22, 0.20)
+				elif player.operative_id == "automaton" and int(target_spec.get("tier", 0)) == CombatData.HitstopTier.FINISHER:
+					vfx_node.emit_shockwave(e.global_position, Color(1.0, 0.72, 0.22), 2.8)
+
+	if max_local_hitlag > 0.005:
+		player.trigger_attacker_hitlag(max_local_hitlag)
 
 
 func _check_barrel_proximity(center: Vector3, trigger_radius: float) -> void:
@@ -499,9 +602,12 @@ func _on_enemy_attack_landed(enemy: Node3D, dmg: float, from_pos: Vector3, unblo
 	var kb: float = float(meta.get("knockback", 0.0))
 	var launch_up: float = float(meta.get("launch_up", 0.0))
 	var disarms: bool = bool(meta.get("disarms", false))
-	var outcome: String = player.receive_enemy_hit(dmg, from_pos, unblockable, kb, launch_up, disarms)
+	var s_side: int = int(meta.get("slash_side", 0))
+	var outcome: String = player.receive_enemy_hit(dmg, from_pos, unblockable, kb, launch_up, disarms, s_side)
 	if outcome == "parry" and is_instance_valid(enemy):
 		enemy.on_attack_parried()
+	elif outcome in ["hit", "block"] and is_instance_valid(enemy) and enemy.rig != null:
+		enemy.rig.trigger_local_hitlag(0.044 if outcome == "hit" else 0.040, Vector3.ZERO, 0.0)
 
 
 func _on_enemy_wall_bounced(_enemy: Node3D, _damage: float) -> void:
@@ -514,6 +620,12 @@ func _on_enemy_defeated(enemy: Node3D) -> void:
 		hard_locked_enemy = null
 	if enemies.is_empty() and game_state == "playing":
 		current_wave += 1
+		var cfg: Dictionary = CombatData.sectors[current_sector]
+		if current_wave < cfg["waves"].size():
+			player.hp = minf(player.max_hp, player.hp + 28.0)
+			player.energy = minf(CombatData.MAX_ENERGY, player.energy + 24.0)
+			player._emit_stats()
+			ui.spawn_world_popup(player.global_position + Vector3(0, 2.1, 0), "WAVE SURGE · +28 HP", Color(0.24, 0.96, 0.72), true)
 		_spawn_wave(current_wave)
 
 
@@ -531,7 +643,7 @@ func _finish_run(victory: bool) -> void:
 	player.gameplay_active = false
 	FoleyAudio.play_bank("parry" if victory else "wall_bounce", -1.5, 0.9, 1.0)
 
-	var next_map := {"neon_city": "reactor", "reactor": "sky_tower"}
+	var next_map := {"neon_city": "reactor", "reactor": "sky_tower", "sky_tower": "boss_rush"}
 	var cfg: Dictionary = CombatData.sectors[current_sector]
 	var rank := CombatData.compute_score_rank(player.score, player.max_combo, player.parry_count, elapsed_sec)
 	ui.show_end_modal(victory, {

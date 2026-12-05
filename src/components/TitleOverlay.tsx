@@ -337,20 +337,27 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             </button>
           )}
 
-          {/* Godot 4 WebAssembly Launch + Standalone Windows Desktop .EXE Download Bar */}
-          <div className="grid grid-cols-2 gap-2 pt-0.5">
+          {/* Godot 4 WebAssembly Launch + Standalone Windows .EXE ZIP + Android .APK Download Bar */}
+          <div className="grid grid-cols-3 gap-2 pt-0.5">
             <a
               href="/godot/index.html"
-              className="cyber-cut-sm flex items-center justify-center gap-1.5 border border-purple-400/80 bg-[#1a0d2e]/95 px-2.5 py-2 text-center font-mono-tech text-[10px] font-bold tracking-[0.13em] text-purple-200 uppercase transition-colors hover:border-purple-300 hover:bg-[#2a1448] hover:text-white"
+              className="cyber-cut-sm flex items-center justify-center gap-1 border border-purple-400/80 bg-[#1a0d2e]/95 px-2 py-2 text-center font-mono-tech text-[10px] font-bold tracking-[0.11em] text-purple-200 uppercase transition-colors hover:border-purple-300 hover:bg-[#2a1448] hover:text-white"
             >
-              <span>▶ PLAY GODOT 4 (WEB)</span>
+              <span>▶ WEB 3D</span>
             </a>
             <a
               href="https://github.com/codedgamer25/neon-rift/raw/main/public/downloads/NeonRift3D-Windows.zip"
               download="NeonRift3D-Windows.zip"
-              className="cyber-cut-sm flex items-center justify-center gap-1.5 border border-emerald-400/80 bg-[#092222]/95 px-2.5 py-2 text-center font-mono-tech text-[10px] font-bold tracking-[0.13em] text-emerald-200 uppercase transition-colors hover:border-emerald-300 hover:bg-[#0f3535] hover:text-white"
+              className="cyber-cut-sm flex items-center justify-center gap-1 border border-emerald-400/80 bg-[#092222]/95 px-2 py-2 text-center font-mono-tech text-[10px] font-bold tracking-[0.11em] text-emerald-200 uppercase transition-colors hover:border-emerald-300 hover:bg-[#0f3535] hover:text-white"
             >
-              <span>⬇ WINDOWS .EXE (ZIP)</span>
+              <span>⬇ WIN .EXE</span>
+            </a>
+            <a
+              href="https://github.com/codedgamer25/neon-rift/raw/main/public/downloads/NeonRift3D.apk"
+              download="NeonRift3D.apk"
+              className="cyber-cut-sm flex items-center justify-center gap-1 border border-amber-400/80 bg-[#231908]/95 px-2 py-2 text-center font-mono-tech text-[10px] font-bold tracking-[0.11em] text-amber-200 uppercase transition-colors hover:border-amber-300 hover:bg-[#38270c] hover:text-white"
+            >
+              <span>⬇ ANDROID APK</span>
             </a>
           </div>
         </div>

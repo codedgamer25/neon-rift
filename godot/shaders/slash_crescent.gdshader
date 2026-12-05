@@ -1,17 +1,16 @@
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 
-// Combat Gods / ZZZ 3D Inked Crescent Slash Arc
-// Balanced vivid neon body, 45-degree Ben-Day comic halftones, speed-slit gaps,
-// bold sumi-ink outer/inner borders, razor white leading edge, and RGB chromatic fringe!
+// Clean Genshin Impact Silky Luminous Sword Slash Crescent
+// Translucent tapered blade arc with razor-sharp glowing outer edge and smooth painterly elemental trail.
 
 uniform float u_time = 0.0;
 uniform float u_progress = 0.55;
 uniform float u_dissolve = 0.0;
 uniform float u_reverse = 0.0;
 uniform vec3 u_color_core : source_color = vec3(1.0, 1.0, 1.0);
-uniform vec3 u_color_edge : source_color = vec3(0.76, 0.33, 1.0);
-uniform vec3 u_color_aura : source_color = vec3(0.09, 0.22, 0.72);
+uniform vec3 u_color_edge : source_color = vec3(0.66, 0.42, 1.0);
+uniform vec3 u_color_aura : source_color = vec3(0.18, 0.28, 0.78);
 
 float hash21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -30,75 +29,36 @@ float vnoise(vec2 p) {
 
 void fragment() {
 	float u = mix(UV.x, 1.0 - UV.x, u_reverse);
-	float v = UV.y; // 0 = inner wake, 1 = outer razor cutting edge
+	float v = UV.y; // 0 = inner wake, 1 = outer cutting edge
 
-	float head_cut = 1.0 - step(u_progress, u);
+	// Smooth swept leading head and tapered silk tail
+	float head_mask = 1.0 - smoothstep(u_progress - 0.03, u_progress + 0.015, u);
 	float dist_behind = max(0.0, u_progress - u);
-	float tail_len = 0.90;
-	float tail_frac = clamp(1.0 - dist_behind / tail_len, 0.0, 1.0);
-	if (head_cut < 0.5 || tail_frac <= 0.01) {
+	float tail_frac = clamp(1.0 - dist_behind / 0.78, 0.0, 1.0);
+	if (head_mask < 0.01 || tail_frac <= 0.01) {
 		discard;
 	}
 
-	float end_taper = pow(max(sin(clamp(u, 0.0, 1.0) * 3.14159265), 0.0), 0.40);
-	float tail_taper = pow(tail_frac, 0.62);
+	float end_taper = pow(max(sin(clamp(u, 0.0, 1.0) * 3.14159265), 0.0), 0.55);
+	float tail_taper = pow(tail_frac, 1.15);
+	float fade_out = 1.0 - smoothstep(0.45, 1.02, u_dissolve);
 
-	float band_id = floor(v * 18.0);
-	float streak_rand = hash21(vec2(band_id, 7.3));
-	float long_noise = vnoise(vec2(u * 9.0 - u_time * 7.5 + streak_rand * 3.0, band_id * 0.7));
-	float streak_keep = step(u_dissolve, (tail_frac * 0.80 + long_noise * 0.45) - streak_rand * 0.15);
-	if (streak_keep < 0.5) {
-		discard;
-	}
+	// Delicate radial crescent shape concentrated near the outer blade edge (v = 0.55..1.0)
+	float inner_start = mix(0.86, 0.28, end_taper * tail_taper);
+	float radial_mask = smoothstep(inner_start, inner_start + 0.22, v) * (1.0 - smoothstep(0.95, 1.0, v));
 
-	float half_band = 0.48 * end_taper * tail_taper;
-	if (half_band < 0.025) {
-		discard;
-	}
+	// Subtle silky wispy flow streaks along the sweep direction
+	float wisp = 0.72 + 0.28 * vnoise(vec2(u * 10.0 - u_time * 6.0, v * 14.0));
+	float razor_edge = smoothstep(0.82, 0.95, v) * (1.0 - smoothstep(0.96, 1.0, v));
+	float tip_glint = exp(-pow((u - min(u_progress, 0.92)) * 12.0, 2.0)) * smoothstep(0.68, 0.96, v);
 
-	float center_v = 0.60;
-	float dist_from_ribbon = abs(v - center_v) / half_band;
-	if (dist_from_ribbon > 1.0) {
-		discard;
-	}
+	vec3 col = mix(u_color_aura * 0.75, u_color_edge * 1.15, smoothstep(0.35, 0.88, v));
+	col = mix(col, u_color_core * 1.45, clamp(razor_edge * 0.85 + tip_glint * 0.75, 0.0, 1.0));
 
-	// Sharp longitudinal speed-slit gaps slicing through the inner wake
-	float slit_wave = sin(v * 42.0 + streak_rand * 2.5);
-	float inner_slit_gap = step(0.12, slit_wave + (v - 0.32) * 1.4 - u_dissolve * 0.60);
-	if (v < center_v - 0.08 && dist_from_ribbon > 0.46 && inner_slit_gap < 0.5) {
-		discard;
-	}
-
-	// Bold Sumi-Ink Comic Outer & Inner Border
-	float ink_edge = step(0.79, dist_from_ribbon);
-	float mid_band = step(0.32, dist_from_ribbon) * (1.0 - ink_edge);
-
-	// 45-degree rotated Ben-Day Halftone Comic Screen in the inner wake
-	vec2 ht_coord = vec2(u * 62.0, v * 30.0);
-	vec2 ht_rot = vec2(ht_coord.x * 0.7071 - ht_coord.y * 0.7071, ht_coord.x * 0.7071 + ht_coord.y * 0.7071);
-	float ht_dot = length(fract(ht_rot) - 0.5);
-	float halftone_ink = (1.0 - step(0.34 * dist_from_ribbon, ht_dot)) * step(v, center_v + 0.02) * (1.0 - ink_edge);
-
-	// Crisp razor white leading blade edge (leaves rich colored neon & halftone body clearly visible!)
-	float razor_band = step(0.77, v) * step(dist_from_ribbon, 0.79);
-	float inner_speed_line = step(0.92, sin(v * 38.0 + u * 6.0)) * step(dist_from_ribbon, 0.68);
-	float head_flare = step(abs(u - min(u_progress, 0.96)), 0.08) * step(dist_from_ribbon, 0.76);
-
-	// Vivid Cyan/Magenta RGB chromatic split fringe right inside the ink border
-	float chroma_fringe = step(0.70, dist_from_ribbon) * step(dist_from_ribbon, 0.81);
-	vec3 chroma_col = mix(vec3(0.01, 0.88, 1.0), vec3(1.0, 0.03, 0.34), step(center_v, v));
-
-	vec3 ink_col = vec3(0.003, 0.005, 0.016);
-	vec3 col = mix(u_color_aura * 1.55, u_color_edge * 2.10, 1.0 - mid_band * 0.30);
-	col = mix(col, ink_col, halftone_ink * 0.88);
-	col = mix(col, u_color_core * 2.55, clamp(razor_band + head_flare + inner_speed_line * 0.68, 0.0, 1.0));
-	col = mix(col, chroma_col * 1.95, chroma_fringe * 0.74);
-	col = mix(col, ink_col, ink_edge);
-
-	float alpha = (1.0 - smoothstep(0.78, 1.02, u_dissolve)) * 0.98;
-	if (alpha < 0.04) {
+	float alpha = radial_mask * head_mask * tail_taper * end_taper * wisp * fade_out * 0.62;
+	if (alpha < 0.015) {
 		discard;
 	}
 	ALBEDO = col;
-	ALPHA = alpha;
+	ALPHA = clamp(alpha, 0.0, 0.78);
 }

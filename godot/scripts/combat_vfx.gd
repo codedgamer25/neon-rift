@@ -81,6 +81,7 @@ func _ready() -> void:
 	_build_blade_trails()
 	_build_pools()
 	_build_shard_multimesh()
+	call_deferred("warm_up_shaders")
 
 
 func _build_shared_meshes() -> void:
@@ -133,18 +134,14 @@ func _build_crescent_mesh(inner_r: float, outer_r: float, arc_span: float, segme
 
 
 func _build_chevron_wake_mesh() -> ArrayMesh:
-	# Combines the 7 Vital-View speed chevron wake ribbons into 1 single-draw-call ArrayMesh
+	# 3 sleek aerodynamic Genshin wind-slip dash ribbons trailing cleanly behind the body
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	var streaks := [
-		[Vector3(0.0, 1.44, -0.35), 1.65, 0.14, 0.0],
-		[Vector3(0.0, 1.44, -0.35), 1.65, 0.14, PI * 0.5],
-		[Vector3(-0.28, 1.12, -0.45), 1.85, 0.22, 0.28],
-		[Vector3(0.26, 1.08, -0.42), 1.75, 0.20, -0.28],
-		[Vector3(0.0, 0.88, -0.50), 2.00, 0.30, PI * 0.5],
-		[Vector3(-0.22, 0.32, -0.55), 2.10, 0.18, 0.12],
-		[Vector3(0.22, 0.32, -0.55), 2.10, 0.18, -0.12],
+		[Vector3(-0.24, 1.18, -0.55), 1.45, 0.075, 0.16],
+		[Vector3(0.24, 1.06, -0.52), 1.40, 0.070, -0.16],
+		[Vector3(0.0, 0.62, -0.62), 1.65, 0.085, PI * 0.5],
 	]
 
 	for item in streaks:
@@ -153,7 +150,6 @@ func _build_chevron_wake_mesh() -> ArrayMesh:
 		var height: float = item[2]
 		var rot_z: float = item[3]
 
-		# Plane lying along Z (tail at -Z, head at +Z) rotated around Z by rot_z
 		var basis := Basis.from_euler(Vector3(0.0, -PI * 0.5, rot_z))
 		var hl := length * 0.5
 		var hh := height * 0.5
@@ -175,19 +171,19 @@ func _build_chevron_wake_mesh() -> ArrayMesh:
 
 
 func _build_particle_materials() -> void:
-	# 1. Razor-sharp high-velocity metallic spark needles
+	# 1. Fine directional steel spark needles (crisp, never noisy)
 	_spark_mat = ParticleProcessMaterial.new()
-	_spark_mat.direction = Vector3(0, 1, 0)
-	_spark_mat.spread = 82.0
-	_spark_mat.initial_velocity_min = 9.0
-	_spark_mat.initial_velocity_max = 21.0
-	_spark_mat.gravity = Vector3(0, -22.0, 0)
+	_spark_mat.direction = Vector3(0, 0.8, 0)
+	_spark_mat.spread = 72.0
+	_spark_mat.initial_velocity_min = 6.5
+	_spark_mat.initial_velocity_max = 15.0
+	_spark_mat.gravity = Vector3(0, -18.0, 0)
 	_spark_mat.particle_flag_align_y = true
-	_spark_mat.scale_min = 0.65
-	_spark_mat.scale_max = 1.55
+	_spark_mat.scale_min = 0.55
+	_spark_mat.scale_max = 1.15
 
 	_spark_mesh = BoxMesh.new()
-	_spark_mesh.size = Vector3(0.026, 0.34, 0.026)
+	_spark_mesh.size = Vector3(0.015, 0.22, 0.015)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.vertex_color_use_as_albedo = true
@@ -203,18 +199,18 @@ func _build_particle_materials() -> void:
 	_dust_mat.gravity = Vector3(0, -2.5, 0)
 	_dust_mat.damping_min = 4.0
 	_dust_mat.damping_max = 7.0
-	_dust_mat.scale_min = 0.7
-	_dust_mat.scale_max = 1.5
+	_dust_mat.scale_min = 0.42
+	_dust_mat.scale_max = 0.88
 
 	_dust_mesh = SphereMesh.new()
-	_dust_mesh.radius = 0.16
-	_dust_mesh.height = 0.28
+	_dust_mesh.radius = 0.085
+	_dust_mesh.height = 0.14
 	_dust_mesh.radial_segments = 8
 	_dust_mesh.rings = 4
 	var dm := StandardMaterial3D.new()
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.albedo_color = Color(0.76, 0.82, 0.90, 0.34)
-	dm.roughness = 0.95
+	dm.albedo_color = Color(0.82, 0.86, 0.94, 0.20)
+	dm.roughness = 0.98
 	_dust_mesh.material = dm
 
 
@@ -354,7 +350,7 @@ func _build_shard_multimesh() -> void:
 	_shard_mm.instance_count = _max_shards
 
 	var q := QuadMesh.new()
-	q.size = Vector2(0.34, 0.34)
+	q.size = Vector2(0.14, 0.14)
 	_shard_mm.mesh = q
 
 	_shard_mmi = MultiMeshInstance3D.new()
@@ -401,6 +397,28 @@ func clear_all() -> void:
 		_shards[i]["active"] = false
 		_shard_mm.set_instance_transform(i, hidden_xf)
 		_shard_mm.set_instance_color(i, Color(1, 1, 1, 0))
+
+
+func warm_up_shaders() -> void:
+	if RenderingServer.get_rendering_device() == null and DisplayServer.get_name() == "headless":
+		return
+	var touched: Array[MeshInstance3D] = []
+	for pool in [_slashes, _rings, _impacts, _telegraphs, _cutlines, _afterimages]:
+		if not pool.is_empty():
+			var slot: Dictionary = pool[0]
+			if not slot["active"]:
+				var mi: MeshInstance3D = slot["mesh"]
+				mi.global_position = Vector3(0.0, -50.0, 0.0)
+				mi.scale = Vector3.ONE * 0.001
+				mi.visible = true
+				touched.append(mi)
+	if not touched.is_empty() and is_inside_tree():
+		get_tree().process_frame.connect(func():
+			for mi in touched:
+				if is_instance_valid(mi):
+					mi.visible = false
+					mi.scale = Vector3.ONE
+		, CONNECT_ONE_SHOT)
 
 
 func _process(delta: float) -> void:
@@ -626,18 +644,16 @@ func emit_slash_arc(
 	pos: Vector3,
 	yaw: float,
 	color: Color,
-	scale_mul: float = 1.18,
+	scale_mul: float = 0.96,
 	tilt_z_deg: float = 0.0,
 	tilt_x_deg: float = 0.0,
 	reverse: bool = false,
-	dual_layer: bool = true,
-	life: float = 0.22,
-	spin_speed: float = 6.2,
-	aura_col: Color = Color(0.09, 0.22, 0.72),
+	_dual_layer: bool = false,
+	life: float = 0.19,
+	spin_speed: float = 5.8,
+	aura_col: Color = Color(0.16, 0.28, 0.72),
 ) -> void:
 	_spawn_single_slash(pos, yaw, color, scale_mul, deg_to_rad(tilt_z_deg), deg_to_rad(tilt_x_deg), reverse, life, spin_speed, aura_col)
-	if dual_layer and not GraphicsSettings.is_mobile:
-		_spawn_single_slash(pos, yaw, color, scale_mul * 0.90, deg_to_rad(tilt_z_deg) + 0.14, deg_to_rad(tilt_x_deg) + 0.07, reverse, life * 0.90, spin_speed, Color(0.05, 0.10, 0.28))
 
 
 func _spawn_single_slash(
@@ -665,7 +681,7 @@ func _spawn_single_slash(
 	var mat: ShaderMaterial = slot["mat"]
 	mat.set_shader_parameter("u_time", _elapsed)
 	mat.set_shader_parameter("u_progress", 0.28)
-	mat.set_shader_parameter("u_dissolve", -0.22)
+	mat.set_shader_parameter("u_dissolve", -0.18)
 	mat.set_shader_parameter("u_reverse", 1.0 if reverse else 0.0)
 	mat.set_shader_parameter("u_color_core", Color.WHITE)
 	mat.set_shader_parameter("u_color_edge", color)
@@ -674,72 +690,60 @@ func _spawn_single_slash(
 	var mi: MeshInstance3D = slot["mesh"]
 	mi.position = pos
 	mi.rotation = Vector3(tilt_x, yaw + (0.35 if reverse else -0.35), tilt_z)
-	mi.scale = Vector3.ONE * (scale_mul * 0.90)
+	mi.scale = Vector3.ONE * (scale_mul * 0.88)
 	mi.visible = true
 
 
-## Automatically matches every Combat Gods attack pose to its signature 3D crescent slash plane,
-## kinetic punch ring, or space-cut tear!
+## Clean Genshin-style single-plane translucent slash arcs closely matching the weapon trajectory
 func emit_attack_slash(pos: Vector3, yaw: float, pose: String, color: Color, is_heavy: bool = false) -> void:
 	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
-	var center := pos + Vector3(0, 1.18, 0) + fwd * 0.42
-	var sc := 1.32 if is_heavy else 1.12
+	var center := pos + Vector3(0, 1.14, 0) + fwd * 0.32
+	var sc := 1.04 if is_heavy else 0.88
+	var aura := color.darkened(0.45)
 
 	match pose:
 		"sword_draw_cut":
-			emit_slash_arc(center, yaw, color, sc * 1.12, -16.0, 4.0, false, true, 0.22, 6.8)
-			emit_comic_shards(center + fwd * 1.1, 9, color, 6.5, 2.8, 0.92, 0.42)
+			emit_slash_arc(center, yaw, color, sc * 0.96, -14.0, 3.0, false, false, 0.18, 6.2, aura)
 		"sword_horiz_diag":
-			emit_slash_arc(center + Vector3(0, 0.08, 0), yaw, color, sc * 1.10, 26.0, -6.0, true, true, 0.23, 6.4)
-			emit_slash_arc(center - Vector3(0, 0.06, 0), yaw, color.lightened(0.25), sc * 0.96, -24.0, 5.0, false, false, 0.20, 7.2)
+			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 0.94, 24.0, -4.0, true, false, 0.18, 6.0, aura)
 		"sword_sakate_spin":
-			emit_slash_arc(center, yaw, color, sc * 1.22, 8.0, 0.0, false, true, 0.26, 9.5)
-			emit_slash_arc(center + Vector3(0, 0.14, 0), yaw + PI * 0.6, Color(0.22, 0.97, 1.0), sc * 1.05, -14.0, 0.0, true, false, 0.24, 9.5)
+			emit_slash_arc(center, yaw, color, sc * 1.04, 8.0, 0.0, false, false, 0.21, 8.6, aura)
 		"sword_lunge_thrust":
-			emit_space_cut(center + fwd * 1.45, yaw + PI * 0.5, randf_range(-0.18, 0.18), color, 5.4, 0.48, 0.22, 0.0)
-			emit_punch_ring(center + fwd * 1.1, fwd, color, 0.95)
-			emit_lightning_arc(center + fwd * 0.2, center + fwd * 3.4, color, 0.09, 0.28, 0.18)
-		"sword_iaido_flurry":
-			emit_slash_arc(center, yaw, color, sc * 1.28, -30.0, 6.0, false, true, 0.24, 8.0)
-			emit_slash_arc(center + Vector3(0, 0.12, 0), yaw, Color(0.22, 0.97, 1.0), sc * 1.16, 32.0, -6.0, true, false, 0.24, 8.0)
-			emit_space_cut(center + fwd * 1.2, yaw, 0.52, color, 5.6, 0.48, 0.22, 0.0)
-		"sword_guard_breaker":
-			emit_slash_arc(center + Vector3(0, 0.15, 0), yaw, color, sc * 1.38, 78.0, 12.0, false, true, 0.28, 5.8, Color(0.55, 0.08, 0.28))
-			emit_space_cut(center + fwd * 1.5, yaw, 1.25, color, 6.2, 0.54, 0.26, 0.0)
-			emit_lightning_arc(center + Vector3(0, 1.4, 0), center + fwd * 2.8 + Vector3(0, -0.7, 0), color, 0.12, 0.38, 0.22)
-		"cg_jab", "cg_flurry":
+			emit_space_cut(center + fwd * 1.15, yaw + PI * 0.5, 0.0, color, 2.8, 0.18, 0.16, 0.0)
 			emit_punch_ring(center + fwd * 0.95, fwd, color, 0.65)
-			emit_comic_shards(center + fwd * 0.95, 6, color, 6.0, 2.2, 0.80, 0.34)
+		"sword_iaido_flurry":
+			emit_slash_arc(center, yaw, color, sc * 1.02, -26.0, 4.0, false, false, 0.19, 7.2, aura)
+		"sword_guard_breaker":
+			emit_slash_arc(center + Vector3(0, 0.10, 0), yaw, color, sc * 1.12, 76.0, 8.0, false, false, 0.22, 5.4, aura)
+			emit_space_cut(center + fwd * 1.1, yaw, 1.25, color, 3.2, 0.20, 0.18, 0.0)
+		"cg_jab", "cg_flurry":
+			emit_punch_ring(center + fwd * 0.85, fwd, color, 0.48)
 		"cg_hook", "cg_counter_palm":
-			emit_slash_arc(center, yaw, color, sc * 0.88, -10.0, 0.0, false, false, 0.19, 7.6)
-			emit_punch_ring(center + fwd * 1.05, fwd, color, 0.82)
+			emit_slash_arc(center, yaw, color, sc * 0.72, -10.0, 0.0, false, false, 0.16, 7.0, aura)
 		"cg_knee":
-			emit_slash_arc(center + Vector3(0, 0.10, 0), yaw, color, sc * 0.92, 72.0, -10.0, false, false, 0.21, 6.8)
-			emit_punch_ring(center + fwd * 0.85 + Vector3(0, 0.25, 0), (fwd + Vector3(0, 0.7, 0)).normalized(), color, 0.80)
+			emit_slash_arc(center + Vector3(0, 0.08, 0), yaw, color, sc * 0.76, 72.0, -8.0, false, false, 0.17, 6.2, aura)
 		"cg_spinkick":
-			emit_slash_arc(center + Vector3(0, 0.08, 0), yaw, color, sc * 1.06, 18.0, 0.0, true, true, 0.23, 8.8)
-			emit_comic_shards(center + fwd * 1.0, 10, color, 7.2, 2.6, 0.92, 0.40)
+			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 0.88, 16.0, 0.0, true, false, 0.19, 8.0, aura)
 		"cg_palm_cannon":
-			emit_punch_ring(center + fwd * 1.15, fwd, color, 1.18)
-			emit_punch_ring(center + fwd * 1.55, fwd, Color.WHITE, 0.85)
-			emit_space_cut(center + fwd * 1.4, yaw, 0.0, color, 5.8, 0.52, 0.24, 0.0)
-			emit_lightning_arc(center + fwd * 0.4, center + fwd * 3.0, color, 0.11, 0.34, 0.20)
+			emit_punch_ring(center + fwd * 0.95, fwd, color, 0.82)
+			emit_space_cut(center + fwd * 1.1, yaw, 0.0, color, 2.8, 0.18, 0.16, 0.0)
 		"cg_shockwave":
-			emit_shockwave(pos, color, 5.2)
+			emit_shockwave(pos, color, 3.6)
 		_:
-			emit_slash_arc(center, yaw, color, sc, -18.0, 0.0, false, is_heavy, 0.21, 6.5)
+			emit_slash_arc(center, yaw, color, sc * 0.92, -16.0, 0.0, false, false, 0.18, 6.0, aura)
 
 
-## Snapping Gold (Parryable) / Crimson (Unblockable) Anime Telegraph Crosshair Glint
-func emit_telegraph_glint(pos: Vector3, is_unblockable: bool = false, scale_mul: float = 1.18, life: float = 0.38, follow_node: Node3D = null, follow_offset: Vector3 = Vector3(0, 1.48, 0)) -> void:
+## Compact Crisp Gold (Parryable) / Crimson (Unblockable) Blade-Hilt Telegraph Glint
+func emit_telegraph_glint(pos: Vector3, is_unblockable: bool = false, scale_mul: float = 0.62, life: float = 0.34, follow_node: Node3D = null, follow_offset: Vector3 = Vector3(0, 1.48, 0)) -> void:
 	var slot: Dictionary = _telegraphs[_telegraph_cursor]
 	_telegraph_cursor = (_telegraph_cursor + 1) % _max_telegraphs
 
-	var col := Color(1.0, 0.14, 0.34) if is_unblockable else Color(1.0, 0.86, 0.16)
+	var col := Color(1.0, 0.22, 0.34) if is_unblockable else Color(1.0, 0.88, 0.28)
+	var clamped_scale := clampf(scale_mul * 0.46, 0.42, 0.78)
 	slot["active"] = true
 	slot["age"] = 0.0
 	slot["life"] = life
-	slot["base_scale"] = scale_mul
+	slot["base_scale"] = clamped_scale
 	slot["follow_node"] = follow_node
 	slot["follow_offset"] = follow_offset
 
@@ -748,174 +752,129 @@ func emit_telegraph_glint(pos: Vector3, is_unblockable: bool = false, scale_mul:
 
 	var mi: MeshInstance3D = slot["mesh"]
 	mi.position = pos
-	mi.scale = Vector3.ONE * (scale_mul * 0.78)
+	mi.scale = Vector3.ONE * (clamped_scale * 0.80)
 	mi.visible = true
 
 
-## Tight Kinetic Punch / Kick / Thrust Stencil Ring
-func emit_punch_ring(pos: Vector3, normal: Vector3, color: Color, scale_mul: float = 1.0) -> void:
-	_spawn_shock_ring(pos, normal, color, 0.18 * scale_mul, 1.08 * scale_mul, 0.16)
+## Compact Kinetic Air Pressure Ripple
+func emit_punch_ring(pos: Vector3, normal: Vector3, color: Color, scale_mul: float = 0.8) -> void:
+	_spawn_shock_ring(pos, normal, color, 0.14 * scale_mul, 0.78 * scale_mul, 0.14)
 
 
-## Signature Combat Gods Perfect Parry Explosion!
+## Crisp Genshin/Sekiro Steel-On-Steel Perfect Parry Flash (centered cleanly at crossed blades!)
 func emit_parry_burst(pos: Vector3, normal: Vector3, is_rival: bool = false) -> void:
-	var primary := Color(1.0, 0.88, 0.22)
-	var accent := Color(1.0, 0.22, 0.45) if is_rival else Color(0.18, 0.96, 1.0)
+	var primary := Color(1.0, 0.90, 0.34)
+	var accent := Color(1.0, 0.32, 0.46) if is_rival else Color(0.38, 0.92, 1.0)
 
-	_spawn_impact_star(pos, primary, 1.38, 0.20)
-	_spawn_impact_star(pos + Vector3(0, 0.05, 0), accent, 0.92, 0.15)
-	_spawn_shock_ring(pos, normal, primary, 0.22, 1.55, 0.24)
-	_spawn_shock_ring(Vector3(pos.x, 0.10, pos.z), Vector3.UP, accent, 0.30, 2.05, 0.26)
-	spawn_cut_lines(pos, primary, 3)
-
-	var bolt_count := 2 if GraphicsSettings.is_mobile else 4
-	for i in range(bolt_count):
-		var a := (float(i) / float(bolt_count)) * TAU + randf_range(-0.35, 0.35)
-		var end_p := pos + Vector3(cos(a) * randf_range(1.7, 2.9), randf_range(-0.5, 1.3), sin(a) * randf_range(1.7, 2.9))
-		emit_lightning_arc(pos, end_p, primary if i % 2 == 0 else accent, 0.12, 0.42, 0.24)
-
-	emit_comic_shards(pos, 22, primary, 9.5, 4.5, 1.15, 0.52)
-	_spawn_sparks(pos, primary, 30)
+	_spawn_impact_star(pos, primary, 0.76, 0.16)
+	_spawn_shock_ring(pos, normal, primary, 0.18, 1.18, 0.20)
+	emit_space_cut(pos, randf() * TAU, 0.35, primary, 2.2, 0.14, 0.16, 0.0)
+	emit_lightning_arc(pos + Vector3(-0.3, -0.2, 0), pos + Vector3(0.4, 0.55, 0.25), accent, 0.036, 0.14, 0.14)
+	emit_comic_shards(pos, 10, primary, 6.2, 3.2, 0.75, 0.36)
+	_spawn_sparks(pos, primary, 18)
 
 
-## Guard-Break Shatter Explosion
+## Guard-Break Shatter Flash
 func emit_guard_break(pos: Vector3, normal: Vector3) -> void:
-	var crimson := Color(1.0, 0.18, 0.36)
-	var gold := Color(1.0, 0.82, 0.22)
-	_spawn_impact_star(pos, crimson, 1.48, 0.22)
-	_spawn_shock_ring(pos, normal, crimson, 0.26, 1.85, 0.28)
-	_spawn_shock_ring(Vector3(pos.x, 0.10, pos.z), Vector3.UP, gold, 0.35, 2.35, 0.30)
-	spawn_cut_lines(pos, crimson, 3)
-	for i in range(2 if GraphicsSettings.is_mobile else 3):
-		var a := (float(i) / 3.0) * TAU + randf_range(-0.3, 0.3)
-		emit_lightning_arc(pos, pos + Vector3(cos(a) * 2.5, randf_range(-0.5, 1.1), sin(a) * 2.5), crimson, 0.11, 0.40, 0.24)
-	emit_comic_shards(pos, 24, crimson, 10.0, 4.8, 1.25, 0.55)
-	_spawn_sparks(pos, gold, 32)
+	var crimson := Color(1.0, 0.26, 0.40)
+	var gold := Color(1.0, 0.84, 0.28)
+	_spawn_impact_star(pos, crimson, 0.82, 0.18)
+	_spawn_shock_ring(pos, normal, crimson, 0.22, 1.38, 0.22)
+	emit_space_cut(pos, randf() * TAU, -0.45, crimson, 2.5, 0.16, 0.18, 0.0)
+	emit_comic_shards(pos, 12, gold, 6.8, 3.4, 0.80, 0.38)
+	_spawn_sparks(pos, gold, 18)
 
 
-## Core Hit Impact (Asymmetric 4-Point Comic Cross-Star + Stencil Ring + Comic Shards + Sparks)
-func emit_impact(pos: Vector3, normal: Vector3, color: Color, scale_mul: float = 1.0, spark_count: int = 18) -> void:
-	_spawn_sparks(pos, color, spark_count)
-	_spawn_impact_star(pos, color, 0.86 * scale_mul, 0.17)
-	_spawn_shock_ring(pos, normal, color, 0.18 * scale_mul, 1.08 * scale_mul, 0.19)
-	emit_comic_shards(pos, maxi(6, int(10.0 * scale_mul)), color, 7.8 * scale_mul, 3.8, 0.96 * scale_mul, 0.44)
+## Crisp Localized Blade-Contact Hit Spark (zero screen-obscuring rings on normal hits!)
+func emit_impact(pos: Vector3, normal: Vector3, color: Color, scale_mul: float = 1.0, spark_count: int = 10) -> void:
+	_spawn_sparks(pos, color, mini(spark_count, 16))
+	_spawn_impact_star(pos, color, clampf(0.46 * scale_mul, 0.36, 0.76), 0.13)
+	emit_comic_shards(pos, maxi(3, int(5.0 * scale_mul)), color, 5.2 * scale_mul, 2.6, 0.65 * scale_mul, 0.30)
 
 	if scale_mul >= 1.15:
-		_spawn_shock_ring(pos, normal, Color.WHITE, 0.14 * scale_mul, 0.72 * scale_mul, 0.13)
-		emit_space_cut(pos, randf() * TAU, randf_range(-0.65, 0.65), color, 4.6 * scale_mul, 0.46, 0.21, randf_range(-0.25, 0.25))
-		var dir_off := Vector3(randf_range(-1.8, 1.8), randf_range(-0.5, 1.1), randf_range(-1.8, 1.8))
-		emit_lightning_arc(pos - dir_off * 0.35, pos + dir_off, color, 0.10, 0.36, 0.19)
+		_spawn_shock_ring(pos, normal, color, 0.16 * scale_mul, 0.92 * scale_mul, 0.16)
+		emit_space_cut(pos, randf() * TAU, randf_range(-0.45, 0.45), color, 2.2 * scale_mul, 0.15, 0.15, 0.0)
 
 
-## Blade Clash — Full Sakuga Gold/Cyan Steel-On-Steel Detonation
+## Blade Clash — Crisp Golden Steel Spark Ignition Between Both Blades
 func emit_blade_clash(pos: Vector3, normal: Vector3) -> void:
-	var gold := Color(1.0, 0.90, 0.26)
-	var cyan := Color(0.18, 0.96, 1.0)
-	_spawn_sparks(pos, gold, 38)
-	_spawn_impact_star(pos, gold, 1.55, 0.22)
-	_spawn_impact_star(pos, cyan, 1.08, 0.17)
-	_spawn_shock_ring(pos, normal, gold, 0.26, 1.75, 0.25)
-	_spawn_shock_ring(Vector3(pos.x, 0.10, pos.z), Vector3.UP, cyan, 0.28, 2.15, 0.24)
-	spawn_cut_lines(pos, gold, 4)
-
-	var bolts := 2 if GraphicsSettings.is_mobile else 4
-	for i in range(bolts):
-		var a := (float(i) / float(bolts)) * TAU + randf_range(-0.25, 0.25)
-		var end_p := pos + Vector3(cos(a) * randf_range(1.8, 3.2), randf_range(-0.7, 1.4), sin(a) * randf_range(1.8, 3.2))
-		emit_lightning_arc(pos, end_p, gold if i % 2 == 0 else cyan, 0.12, 0.44, 0.25)
-	emit_comic_shards(pos, 26, gold, 10.5, 5.0, 1.22, 0.54)
+	var gold := Color(1.0, 0.90, 0.32)
+	var cyan := Color(0.36, 0.92, 1.0)
+	_spawn_sparks(pos, gold, 22)
+	_spawn_impact_star(pos, gold, 0.84, 0.17)
+	_spawn_shock_ring(pos, normal, gold, 0.20, 1.28, 0.20)
+	emit_space_cut(pos, randf() * TAU, 0.55, gold, 2.4, 0.15, 0.17, 0.0)
+	emit_lightning_arc(pos + Vector3(-0.4, 0.1, 0), pos + Vector3(0.4, 0.5, 0.2), cyan, 0.036, 0.16, 0.15)
+	emit_comic_shards(pos, 12, gold, 6.8, 3.4, 0.80, 0.38)
 
 
-## Arena Wall-Bounce Impact Crater Burst
+## Arena Wall-Bounce Impact Burst
 func emit_wall_bounce(pos: Vector3, normal: Vector3) -> void:
-	var amber := Color(1.0, 0.76, 0.20)
+	var amber := Color(1.0, 0.78, 0.28)
 	var p_wall := pos + normal * 0.14
-	_spawn_sparks(p_wall, amber, 32)
-	emit_dust(Vector3(pos.x, 0.1, pos.z), 10)
-	_spawn_impact_star(p_wall, amber, 1.38, 0.21)
-	_spawn_shock_ring(p_wall, normal, amber, 0.30, 1.95, 0.26)
-	_spawn_shock_ring(p_wall + normal * 0.05, normal, Color.WHITE, 0.18, 1.25, 0.17)
-	spawn_cut_lines(p_wall, amber, 2)
-
-	var tangent := normal.cross(Vector3.UP).normalized()
-	if tangent.length_squared() < 0.01:
-		tangent = Vector3.RIGHT
-	emit_lightning_arc(p_wall - tangent * 1.9 + Vector3(0, 0.7, 0), p_wall + tangent * 1.9 - Vector3(0, 0.6, 0), amber, 0.12, 0.38, 0.22)
-	emit_lightning_arc(p_wall - Vector3(0, 1.0, 0), p_wall + Vector3(0, 1.5, 0) + tangent * 0.6, Color(0.22, 0.96, 1.0), 0.10, 0.34, 0.20)
-	emit_comic_shards(p_wall, 22, amber, 9.8, 4.5, 1.18, 0.52)
+	_spawn_sparks(p_wall, amber, 18)
+	emit_dust(Vector3(pos.x, 0.1, pos.z), 8)
+	_spawn_impact_star(p_wall, amber, 0.78, 0.17)
+	_spawn_shock_ring(p_wall, normal, amber, 0.24, 1.48, 0.22)
+	emit_comic_shards(p_wall, 12, amber, 6.6, 3.2, 0.80, 0.38)
 
 
-## Ground Shockwave / Meteor Slam / Phase Transition
-func emit_shockwave(pos: Vector3, color: Color, radius: float = 3.8) -> void:
-	var floor_p := Vector3(pos.x, 0.10, pos.z)
-	_spawn_sparks(pos + Vector3(0, 0.35, 0), color, 32)
-	emit_dust(pos, 14)
-	_spawn_shock_ring(floor_p, Vector3.UP, color, 0.35, radius * 0.76, 0.28)
-	_spawn_shock_ring(floor_p + Vector3(0, 0.06, 0), Vector3.UP, Color.WHITE, 0.22, radius * 0.48, 0.20)
-	_spawn_impact_star(pos + Vector3(0, 0.75, 0), color, minf(1.45, radius * 0.30), 0.20)
-
-	var bolts := 2 if GraphicsSettings.is_mobile else 3
-	for i in range(bolts):
-		var a := (float(i) / float(bolts)) * TAU + randf_range(-0.3, 0.3)
-		var out_p := floor_p + Vector3(cos(a) * radius * 0.78, randf_range(0.15, 1.0), sin(a) * radius * 0.78)
-		emit_lightning_arc(pos + Vector3(0, 0.45, 0), out_p, color, 0.11, 0.38, 0.22)
-	emit_comic_shards(pos + Vector3(0, 0.4, 0), 22, color, 9.2, 4.8, 1.15, 0.54)
+## Ground Shockwave / Meteor Slam Ripple
+func emit_shockwave(pos: Vector3, color: Color, radius: float = 3.2) -> void:
+	var floor_p := Vector3(pos.x, 0.08, pos.z)
+	_spawn_sparks(pos + Vector3(0, 0.25, 0), color, 16)
+	emit_dust(pos, 10)
+	_spawn_shock_ring(floor_p, Vector3.UP, color, 0.28, minf(2.9, radius * 0.65), 0.24)
+	_spawn_impact_star(pos + Vector3(0, 0.55, 0), color, 0.72, 0.16)
+	emit_comic_shards(pos + Vector3(0, 0.35, 0), 10, color, 6.0, 3.2, 0.72, 0.38)
 
 
 ## Explosive Hazard Barrel Detonation
 func emit_barrel_explosion(pos: Vector3) -> void:
-	var fire := Color(1.0, 0.46, 0.10)
-	var gold := Color(1.0, 0.88, 0.24)
-	_spawn_sparks(pos + Vector3(0, 0.7, 0), fire, 44)
-	emit_dust(pos, 18)
-	_spawn_shock_ring(Vector3(pos.x, 0.14, pos.z), Vector3.UP, fire, 0.45, 3.6, 0.34)
-	_spawn_shock_ring(pos + Vector3(0, 0.75, 0), Vector3(0.4, 0.3, 0.86).normalized(), gold, 0.30, 2.5, 0.26)
-	_spawn_impact_star(pos + Vector3(0, 0.95, 0), fire, 1.65, 0.24)
-	spawn_cut_lines(pos + Vector3(0, 0.9, 0), gold, 3)
-	for i in range(2 if GraphicsSettings.is_mobile else 3):
-		var a := (float(i) / 3.0) * TAU + randf()
-		emit_lightning_arc(pos + Vector3(0, 0.7, 0), pos + Vector3(cos(a) * 3.4, randf_range(0.2, 2.2), sin(a) * 3.4), gold, 0.12, 0.45, 0.25)
-	emit_comic_shards(pos + Vector3(0, 0.8, 0), 28, fire, 11.5, 6.2, 1.35, 0.58)
+	var fire := Color(1.0, 0.50, 0.14)
+	var gold := Color(1.0, 0.88, 0.32)
+	_spawn_sparks(pos + Vector3(0, 0.7, 0), fire, 26)
+	emit_dust(pos, 12)
+	_spawn_shock_ring(Vector3(pos.x, 0.10, pos.z), Vector3.UP, fire, 0.35, 2.8, 0.28)
+	_spawn_impact_star(pos + Vector3(0, 0.85, 0), gold, 1.05, 0.20)
+	emit_comic_shards(pos + Vector3(0, 0.7, 0), 16, fire, 8.2, 4.5, 0.90, 0.44)
 
 
-## Combat Gods Awakening State Ascension Explosion (Dual Rings + Skyward Lightning Pillars + Space Cuts)
+## Refined Genshin-Style Awakening / Elemental Burst Release (100% character readability!)
 func emit_awakening_burst(pos: Vector3, primary_col: Color, secondary_col: Color) -> void:
-	var floor_p := Vector3(pos.x, 0.12, pos.z)
-	var mid_p := pos + Vector3(0, 1.15, 0)
-	_spawn_shock_ring(floor_p, Vector3.UP, primary_col, 0.35, 5.2, 0.36)
-	_spawn_shock_ring(floor_p + Vector3(0, 0.10, 0), Vector3.UP, secondary_col, 0.25, 3.6, 0.26)
-	_spawn_shock_ring(mid_p, Vector3(0.35, 0.85, 0.38).normalized(), Color.WHITE, 0.30, 3.0, 0.24)
-	_spawn_impact_star(mid_p, primary_col, 1.85, 0.26)
-	_spawn_impact_star(mid_p + Vector3(0, 0.15, 0), secondary_col, 1.25, 0.20)
-	spawn_cut_lines(mid_p, primary_col, 6)
+	var floor_p := Vector3(pos.x, 0.08, pos.z)
+	var mid_p := pos + Vector3(0, 1.10, 0)
+	_spawn_shock_ring(floor_p, Vector3.UP, primary_col, 0.28, 2.85, 0.30)
+	_spawn_impact_star(mid_p, primary_col, 0.92, 0.20)
+	emit_space_cut(mid_p, randf() * TAU, 0.18, primary_col, 2.6, 0.15, 0.20, 0.0)
 
-	var bolts := 4 if GraphicsSettings.is_mobile else 6
+	var bolts := 2 if GraphicsSettings.is_mobile else 3
 	for i in range(bolts):
-		var a := (float(i) / float(bolts)) * TAU + randf_range(-0.2, 0.2)
-		var out_r := randf_range(2.2, 4.2)
-		var top_y := randf_range(2.4, 4.8) if i % 2 == 0 else randf_range(0.3, 1.8)
+		var a := (float(i) / float(bolts)) * TAU + randf_range(-0.25, 0.25)
+		var out_r := randf_range(1.2, 2.0)
+		var top_y := randf_range(1.8, 2.9)
 		emit_lightning_arc(
-			pos + Vector3(cos(a) * 0.35, 0.2, sin(a) * 0.35),
+			pos + Vector3(cos(a) * 0.32, 0.25, sin(a) * 0.32),
 			pos + Vector3(cos(a) * out_r, top_y, sin(a) * out_r),
 			primary_col if i % 2 == 0 else secondary_col,
-			0.13,
-			0.45,
-			0.28,
+			0.042,
+			0.18,
+			0.20,
 		)
-	emit_comic_shards(mid_p, 30, primary_col, 10.5, 6.8, 1.25, 0.60)
-	_spawn_sparks(mid_p, primary_col, 42)
-	emit_dust(pos, 18)
+	emit_comic_shards(mid_p, 14, primary_col, 5.2, 5.0, 0.75, 0.48)
+	_spawn_sparks(mid_p, primary_col, 16)
+	emit_dust(pos, 8)
 
 
-## Continuous Lightweight Body Lightning Crackle while in Awakened State
+## Subtle Delicate Elemental Wisp / Electro Filament while Awakened
 func emit_awakened_crackle(pos: Vector3, primary_col: Color, secondary_col: Color) -> void:
 	var a1 := randf() * TAU
-	var a2 := a1 + randf_range(1.2, 3.6)
-	var p1 := pos + Vector3(cos(a1) * 0.55, randf_range(0.25, 0.95), sin(a1) * 0.55)
-	var p2 := pos + Vector3(cos(a2) * 0.65, randf_range(1.15, 2.05), sin(a2) * 0.65)
-	emit_lightning_arc(p1, p2, primary_col if randf() > 0.35 else secondary_col, 0.065, 0.22, 0.13)
-	if not GraphicsSettings.is_mobile or randf() < 0.5:
-		emit_comic_shards(pos + Vector3(0, 0.85, 0), 3, primary_col, 3.2, 4.2, 0.65, 0.32)
+	var a2 := a1 + randf_range(0.9, 2.4)
+	var p1 := pos + Vector3(cos(a1) * 0.42, randf_range(0.30, 0.95), sin(a1) * 0.42)
+	var p2 := pos + Vector3(cos(a2) * 0.48, randf_range(1.15, 1.85), sin(a2) * 0.48)
+	emit_lightning_arc(p1, p2, primary_col if randf() > 0.4 else secondary_col, 0.026, 0.11, 0.11)
+	if not GraphicsSettings.is_mobile or randf() < 0.4:
+		emit_comic_shards(pos + Vector3(0, 0.75, 0), 2, primary_col, 1.8, 3.2, 0.50, 0.32)
 
 
 ## Jagged 3D Electric Lightning Arc Ribbon (auto-jitters every 38ms!)
@@ -1054,22 +1013,22 @@ func emit_space_cut(pos: Vector3, yaw: float, tilt_z: float, color: Color, lengt
 	mi.visible = true
 
 
-## Cluster of Intersecting Calligraphic Space-Cut Tears (Parry / Clash / Pierce / Overdrive)
-func spawn_cut_lines(center: Vector3, color: Color, count: int = 4) -> void:
-	var actual := mini(count, 3 if GraphicsSettings.is_mobile else count)
+## Cluster of Slender Pinpoint Slash Gleams (Finisher / Pierce / Overdrive)
+func spawn_cut_lines(center: Vector3, color: Color, count: int = 2) -> void:
+	var actual := mini(count, 2)
 	for i in range(actual):
-		var offset := Vector3(randf_range(-0.55, 0.55), randf_range(-0.28, 0.48), randf_range(-0.55, 0.55))
-		var base_tilt := (-0.62 if i % 2 == 0 else 0.58) + randf_range(-0.22, 0.22)
+		var offset := Vector3(randf_range(-0.32, 0.32), randf_range(-0.18, 0.28), randf_range(-0.32, 0.32))
+		var base_tilt := (-0.52 if i % 2 == 0 else 0.48) + randf_range(-0.18, 0.18)
 		var yaw_a := randf_range(0.0, TAU)
 		emit_space_cut(
 			center + offset,
 			yaw_a,
 			base_tilt,
 			color,
-			randf_range(4.4, 6.2),
-			randf_range(0.38, 0.54),
-			randf_range(0.20, 0.28),
-			randf_range(-0.35, 0.35),
+			randf_range(2.2, 3.1),
+			randf_range(0.13, 0.19),
+			randf_range(0.15, 0.20),
+			randf_range(-0.24, 0.24),
 		)
 
 
@@ -1119,17 +1078,17 @@ func spawn_dropped_weapon(pos: Vector3, impulse: Vector3, weapon_scene: PackedSc
 	# Glowing pickup beacon beam
 	var beam := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.04
-	cyl.bottom_radius = 0.14
-	cyl.height = 2.6
+	cyl.top_radius = 0.03
+	cyl.bottom_radius = 0.10
+	cyl.height = 2.2
 	var bmat := StandardMaterial3D.new()
 	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	bmat.albedo_color = Color(beacon_color.r, beacon_color.g, beacon_color.b, 0.45)
+	bmat.albedo_color = Color(beacon_color.r, beacon_color.g, beacon_color.b, 0.38)
 	cyl.material = bmat
 	beam.mesh = cyl
-	beam.position.y = 1.0
+	beam.position.y = 0.95
 	body.add_child(beam)
 
 	add_child(body)
@@ -1197,7 +1156,7 @@ func _spawn_sparks(pos: Vector3, color: Color, count: int) -> void:
 	var p := GPUParticles3D.new()
 	p.position = pos
 	p.amount = maxi(4, int(count * GraphicsSettings.particle_mul()))
-	p.lifetime = 0.26
+	p.lifetime = 0.24
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1205,7 +1164,7 @@ func _spawn_sparks(pos: Vector3, color: Color, count: int) -> void:
 	p.draw_pass_1 = _spark_mesh
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(0.42).timeout.connect(func():
+	get_tree().create_timer(0.40).timeout.connect(func():
 		_active_bursts = maxi(0, _active_bursts - 1)
 		if is_instance_valid(p):
 			p.queue_free()
@@ -1217,6 +1176,6 @@ func _get_tinted_spark_mat(color: Color) -> ParticleProcessMaterial:
 	if _tinted_spark_cache.has(key):
 		return _tinted_spark_cache[key]
 	var m := _spark_mat.duplicate() as ParticleProcessMaterial
-	m.color = Color(color.r * 2.8, color.g * 2.8, color.b * 2.8, 1.0)
+	m.color = Color(color.r * 1.65, color.g * 1.65, color.b * 1.65, 1.0)
 	_tinted_spark_cache[key] = m
 	return m

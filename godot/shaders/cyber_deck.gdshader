@@ -1,10 +1,13 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 base_color : source_color = vec3(0.055, 0.065, 0.095);
-uniform vec3 seam_color : source_color = vec3(0.02, 0.025, 0.04);
-uniform vec3 accent_color : source_color = vec3(0.13, 0.90, 1.0);
-uniform vec3 secondary_color : source_color = vec3(1.0, 0.24, 0.70);
+// Clean Architectural Stone-Slate Dueling Courtyard Deck
+// Balanced matte-satin surface with crisp stone seams & understated boundary inlays so character silhouettes pop.
+
+uniform vec3 base_color : source_color = vec3(0.13, 0.15, 0.20);
+uniform vec3 seam_color : source_color = vec3(0.06, 0.075, 0.11);
+uniform vec3 accent_color : source_color = vec3(0.28, 0.72, 0.96);
+uniform vec3 secondary_color : source_color = vec3(0.86, 0.70, 0.40);
 uniform float arena_radius = 15.0;
 uniform bool mobile_fast = false;
 
@@ -27,22 +30,6 @@ float value_noise(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float hex_dist(vec2 p) {
-	p = abs(p);
-	return max(dot(p, normalize(vec2(1.0, 1.7320508))), p.x);
-}
-
-vec4 hex_coords(vec2 uv) {
-	vec2 r = vec2(1.0, 1.7320508);
-	vec2 h = r * 0.5;
-	vec2 a = mod(uv, r) - h;
-	vec2 b = mod(uv - h, r) - h;
-	vec2 gv = dot(a, a) < dot(b, b) ? a : b;
-	float edge = 0.5 - hex_dist(gv);
-	vec2 id = uv - gv;
-	return vec4(gv.x, gv.y, edge, hash21(id));
-}
-
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -52,42 +39,29 @@ void fragment() {
 	vec2 wp = v_world_pos.xz;
 	float r = length(wp);
 
-	// Architectural 2.5m slate plates
+	// Clean 2.5m architectural courtyard flagstones
+	vec2 tile_id = floor(wp * 0.4);
 	vec2 plate_uv = fract(wp * 0.4);
-	float plate_seam = smoothstep(0.035, 0.01, min(min(plate_uv.x, 1.0 - plate_uv.x), min(plate_uv.y, 1.0 - plate_uv.y)));
+	float plate_seam = smoothstep(0.028, 0.008, min(min(plate_uv.x, 1.0 - plate_uv.x), min(plate_uv.y, 1.0 - plate_uv.y)));
+	float tile_var = hash21(tile_id);
 
-	float hex_line = 0.0;
-	float hex_rand = 0.5;
-	float puddle_n = value_noise(wp * 0.32);
+	float stone_grain = mobile_fast ? 0.5 : value_noise(wp * 1.15);
 
-	if (!mobile_fast) {
-		vec4 hc = hex_coords(wp * 0.85);
-		hex_line = smoothstep(0.045, 0.015, hc.z);
-		hex_rand = hc.w;
-		puddle_n = puddle_n * 0.65 + value_noise(wp * 0.85) * 0.35;
-	}
+	// Subtle understated dueling circle & arena boundary ring (no blinding neon blowout!)
+	float inner_ring = smoothstep(0.075, 0.018, abs(r - 4.75)) * top_mask;
+	float outer_ring = smoothstep(0.11, 0.025, abs(r - (arena_radius - 0.95))) * top_mask;
+	float center_mark = smoothstep(0.06, 0.015, abs(r - 1.15)) * top_mask * 0.55;
 
-	float puddle = smoothstep(0.56, 0.72, puddle_n) * top_mask;
+	vec3 col = mix(base_color * 0.92, base_color * 1.10, tile_var * 0.65 + stone_grain * 0.35);
+	col = mix(col, seam_color, plate_seam * 0.72 * top_mask);
+	col = mix(col, secondary_color * 0.65, (inner_ring + center_mark) * 0.45);
+	col = mix(col, accent_color * 0.75, outer_ring * 0.55);
 
-	// Sparring inner circle & wall-bounce perimeter ring
-	float inner_ring = smoothstep(0.11, 0.02, abs(r - 4.75)) * top_mask;
-	float outer_ring = smoothstep(0.16, 0.03, abs(r - (arena_radius - 0.95))) * top_mask;
-	float pulse = 0.78 + 0.22 * sin(TIME * 2.4 - r * 0.6);
-
-	float rim_zone = smoothstep(arena_radius * 0.45, arena_radius * 0.95, r) * step(r, arena_radius - 0.6);
-	float neon_vein = mobile_fast ? (plate_seam * rim_zone * 0.35) : (hex_line * rim_zone * step(0.76, hex_rand) * 0.55);
-
-	vec3 col = mix(base_color, base_color * 1.18, hex_rand * 0.35);
-	col = mix(col, seam_color, max(plate_seam * 0.85, hex_line * 0.35) * top_mask);
-	col = mix(col, col * 0.58, puddle * 0.65);
-
-	vec3 emis = accent_color * (outer_ring * 1.35 * pulse + neon_vein * pulse)
-		+ secondary_color * (inner_ring * 0.65);
+	vec3 emis = accent_color * (outer_ring * 0.32) + secondary_color * ((inner_ring + center_mark) * 0.16);
 
 	ALBEDO = col;
-	METALLIC = mix(0.32, 0.78, puddle);
-	ROUGHNESS = mix(0.58, 0.09, puddle);
-	ROUGHNESS = clamp(ROUGHNESS + plate_seam * 0.25, 0.06, 0.92);
-	SPECULAR = 0.68;
+	METALLIC = 0.14;
+	ROUGHNESS = clamp(0.66 + (stone_grain - 0.5) * 0.14 + plate_seam * 0.18, 0.52, 0.88);
+	SPECULAR = 0.35;
 	EMISSION = emis;
 }

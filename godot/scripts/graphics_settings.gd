@@ -4,19 +4,23 @@ extends Node
 ## picks an optimal quality preset, and applies it to the viewport, shadows, shaders,
 ## post-FX, lights, and particle density.
 ## Presets: 0 LOW · 1 MEDIUM · 2 HIGH · 3 ULTRA. Saved to user://settings.cfg.
-## Hotkeys: F3 = cycle preset, F2 = FPS counter, F4 = V-Sync, F5 = toggle touch pad.
+## Hotkeys: F2 = FPS telemetry, F3 = cycle preset, F4 = V-Sync, F5 = touch pad, F6 = Combat Pace, F7 = FPS Cap.
 
 signal preset_changed(preset: int)
 signal touch_override_changed(enabled: bool)
+signal fps_cap_changed(label: String)
 
 enum Preset { LOW, MEDIUM, HIGH, ULTRA }
 const PRESET_NAMES := ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+const FPS_CAPS := [60, 90, 120, 0]
+const FPS_LABELS := ["60 FPS", "90 FPS", "120 FPS", "MAX FPS"]
 const SETTINGS_PATH := "user://settings.cfg"
 
 var preset: int = Preset.MEDIUM
 var auto_detected: bool = true
 var vsync: bool = true
 var show_fps: bool = false
+var fps_cap_idx: int = 2
 var detected_gpu: String = ""
 var is_mobile: bool = false
 var touch_controls_enabled: bool = false
@@ -34,12 +38,18 @@ func _ready() -> void:
 	if not _load():
 		preset = detect_best_preset()
 		auto_detected = true
+		if is_mobile:
+			fps_cap_idx = 0 if preset <= Preset.MEDIUM else (1 if preset == Preset.HIGH else 2)
+		else:
+			fps_cap_idx = 2
 	apply()
-	print("[GraphicsSettings] %s | GPU: %s | %s | preset %s" % [
+	print("[GraphicsSettings] %s | GPU: %s | %s | preset %s | %s | %dHz" % [
 		"Mobile" if is_mobile else "Desktop",
 		detected_gpu,
 		"Compatibility" if is_compatibility_renderer() else ("Mobile" if is_mobile else "Forward+"),
-		PRESET_NAMES[preset]
+		PRESET_NAMES[preset],
+		fps_cap_label(),
+		Engine.physics_ticks_per_second
 	])
 
 
@@ -99,9 +109,21 @@ func preset_label() -> String:
 	return ("AUTO · " if auto_detected else "") + PRESET_NAMES[preset]
 
 
+func fps_cap_label() -> String:
+	return FPS_LABELS[clampi(fps_cap_idx, 0, FPS_LABELS.size() - 1)]
+
+
+func cycle_fps_cap() -> void:
+	fps_cap_idx = (fps_cap_idx + 1) % FPS_CAPS.size()
+	apply()
+	_save()
+	fps_cap_changed.emit(fps_cap_label())
+
+
 ## Applies viewport-level settings tuned separately for Mobile vs Desktop GPUs.
 func apply() -> void:
 	var vp := get_viewport()
+	var cap: int = FPS_CAPS[clampi(fps_cap_idx, 0, FPS_CAPS.size() - 1)]
 	if is_mobile:
 		match preset:
 			Preset.LOW:
@@ -136,8 +158,7 @@ func apply() -> void:
 				vp.positional_shadow_atlas_size = 2048
 				RenderingServer.directional_shadow_atlas_set_size(4096, true)
 				RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
-		# Keep mobile thermals & battery healthy at a locked 60 FPS cap.
-		Engine.max_fps = 60
+		Engine.max_fps = 120 if cap == 0 else cap
 	else:
 		match preset:
 			Preset.LOW:
@@ -174,7 +195,7 @@ func apply() -> void:
 				RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
-		Engine.max_fps = 0 if vsync else 240
+		Engine.max_fps = (0 if vsync else 240) if cap == 0 else cap
 
 	_fps_layer.visible = show_fps
 
@@ -262,14 +283,24 @@ func _unhandled_input(event: InputEvent) -> void:
 				touch_controls_enabled = not touch_controls_enabled
 				touch_override_changed.emit(touch_controls_enabled)
 				_toast("TOUCH CONTROLS: " + ("ON" if touch_controls_enabled else "OFF"))
+			KEY_F6:
+				var lbl := HitstopManager.cycle_pace()
+				_toast("COMBAT PACE: " + lbl)
+			KEY_F7:
+				cycle_fps_cap()
+				_toast("TARGET FPS: " + fps_cap_label())
 
 
 func _process(_delta: float) -> void:
 	if show_fps and _fps_label != null:
-		_fps_label.text = "%d FPS · %s · %s" % [
-			Engine.get_frames_per_second(),
+		var fps := Engine.get_frames_per_second()
+		var ms := 1000.0 / maxf(1.0, float(fps))
+		_fps_label.text = "%d FPS (%.1f ms) · %dHz PHYS · %s · %s" % [
+			fps,
+			ms,
+			Engine.physics_ticks_per_second,
 			PRESET_NAMES[preset],
-			"MOBILE" if is_mobile else ("VSYNC" if vsync else "UNCAPPED")
+			HitstopManager.pace_label()
 		]
 
 
@@ -322,6 +353,7 @@ func _save() -> void:
 	cfg.set_value("graphics", "auto", auto_detected)
 	cfg.set_value("graphics", "vsync", vsync)
 	cfg.set_value("graphics", "show_fps", show_fps)
+	cfg.set_value("graphics", "fps_cap_idx", fps_cap_idx)
 	cfg.save(SETTINGS_PATH)
 
 
@@ -333,4 +365,5 @@ func _load() -> bool:
 	auto_detected = bool(cfg.get_value("graphics", "auto", false))
 	vsync = bool(cfg.get_value("graphics", "vsync", true))
 	show_fps = bool(cfg.get_value("graphics", "show_fps", false))
+	fps_cap_idx = clampi(int(cfg.get_value("graphics", "fps_cap_idx", 2)), 0, FPS_CAPS.size() - 1)
 	return true
