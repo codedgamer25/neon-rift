@@ -345,22 +345,22 @@ export const COMBAT_GODS_SWORD_COMBO: readonly AttackSpec[] = [
   },
   {
     id: 'combo_3',
-    name: 'SAKATE REVERSE VORTEX',
-    jpName: '逆手旋風斬 · Reverse-Grip Spin',
+    name: 'TWIN FANG CROSS',
+    jpName: '双牙十字斬 · Twin-Fang Cross Cleave',
     damage: 20,
     reach: 4.9,
-    halfArcRad: Math.PI,
-    duration: 0.42,
-    activeStart: 0.075,
-    activeEnd: 0.32,
-    hitstop: 0.052,
-    lungeSpeed: 11.5,
+    halfArcRad: Math.PI * 0.68,
+    duration: 0.38,
+    activeStart: 0.065,
+    activeEnd: 0.28,
+    hitstop: 0.054,
+    lungeSpeed: 14.5,
     knockback: 5.5,
-    energyGain: 8,
+    energyGain: 9,
     energyCost: 0,
     colorHex: 0xd462ff,
     poseStyle: 'cg_sword_sakate_spin',
-    isRadial: true,
+    isRadial: false,
     multiHits: 2,
     afterimageCount: 3,
     armorDamage: 16,
@@ -506,23 +506,23 @@ export const COMBAT_GODS_SWORD_SPECIALS: Record<
   },
   spin_slash: {
     id: 'spin_slash',
-    name: 'SAKATE VORTEX BREAKER',
-    jpName: '逆手螺旋破 · Reverse-Grip Cyclone',
+    name: 'CRIMSON CROSS BREAKER',
+    jpName: '紅蓮十字破 · Grounded Cross Breaker',
     damage: 28,
     reach: 5.3,
-    halfArcRad: Math.PI,
-    duration: 0.46,
-    activeStart: 0.08,
-    activeEnd: 0.34,
+    halfArcRad: Math.PI * 0.74,
+    duration: 0.44,
+    activeStart: 0.075,
+    activeEnd: 0.32,
     hitstop: 0.082,
-    lungeSpeed: 10.5,
+    lungeSpeed: 14.5,
     knockback: 12.5,
     guardDamage: 78,
     energyGain: 15,
     energyCost: 0,
     colorHex: 0xff3fb4,
     poseStyle: 'cg_sword_sakate_spin',
-    isRadial: true,
+    isRadial: false,
     multiHits: 2,
     afterimageCount: 3,
     armorDamage: 34,
@@ -4913,20 +4913,19 @@ export function computeSwordSlashBiomechanics(
     (slashDirection === 'iaido_draw_thrust' ? 0.09 * kinetic.distalExtensionSnap : 0);
 
   const pivotTorqueYawRad =
-    Math.max(Math.abs(kinetic.rearFootPivotYawRad), Math.abs(kinetic.leadFootPivotYawRad)) +
-    (slashDirection === 'spinning_vortex_cleave' ? 0.32 * kinetic.distalExtensionSnap : 0);
+    Math.max(Math.abs(kinetic.rearFootPivotYawRad), Math.abs(kinetic.leadFootPivotYawRad));
 
   const twoHandedGripBlend =
     slashDirection === 'vertical_shomen_split'
       ? 0.96
-      : slashDirection === 'cross_scissoring_cleave' && p > 0.72
-        ? (p - 0.72) / 0.28 * 0.65
-        : 0;
+      : slashDirection === 'spinning_vortex_cleave'
+        ? 0.88
+        : slashDirection === 'cross_scissoring_cleave' && p > 0.72
+          ? (p - 0.72) / 0.28 * 0.65
+          : 0;
 
-  const isReverseGrip = slashDirection === 'spinning_vortex_cleave';
-  const spinCounterBalanceRollRad = isReverseGrip
-    ? -0.14 * Math.sin(Math.min(1, p / Math.max(0.1, aEnd)) * Math.PI)
-    : 0;
+  const isReverseGrip = false;
+  const spinCounterBalanceRollRad = 0;
 
   const heavyRecoveryRecoil =
     p > aEnd

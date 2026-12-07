@@ -188,7 +188,8 @@ test('Combat Gods swordplay specs define draw cuts, horiz-to-diag scissor, sakat
   assert.equal(horizDiag.multiHits, 2);
   assert.equal(sakateSpin.poseStyle, 'cg_sword_sakate_spin');
   assert.equal(sakateSpin.multiHits, 2);
-  assert.equal(sakateSpin.isRadial, true);
+  assert.equal(sakateSpin.isRadial ?? false, false);
+  assert.ok(sakateSpin.halfArcRad < Math.PI);
   assert.equal(lungeThrust.poseStyle, 'cg_sword_lunge_thrust');
   assert.equal(iaidoFlurry.multiHits, 2);
   assert.equal(guardBreaker.poseStyle, 'cg_sword_guard_breaker');
@@ -1228,10 +1229,11 @@ test('Swordplay biomechanics enforce razor edge alignment, tenouchi wrist/forear
   assert.ok(active.pivotTorqueYawRad > 0.18, 'Grounded sword cut must transfer power from a snappy rear-foot pivot');
   assert.ok(active.tipVelocityMultiplier > 2.0, 'Tenouchi push-pull leverage must amplify tip velocity > 2x');
 
-  // 2b. Sakate reverse-grip spin activates reverse grip & lateral counterbalance roll; vertical heavy cleave uses two-handed grip & recovery recoil
-  const sakate = computeSwordSlashBiomechanics(0.32, 0.16, 0.72, 'spinning_vortex_cleave');
-  assert.equal(sakate.isReverseGrip, true, 'Sakate vortex spin must flip blade into reverse grip');
-  assert.ok(sakate.spinCounterBalanceRollRad < -0.05, 'Reverse spin must counter-balance torso roll');
+  // 2b. Grounded two-handed cross cleave maintains true forward grip without spin roll; vertical heavy cleave uses two-handed grip & recovery recoil
+  const crossCleave = computeSwordSlashBiomechanics(0.32, 0.16, 0.72, 'spinning_vortex_cleave');
+  assert.equal(crossCleave.isReverseGrip, false, 'Grounded sword cross cleave must keep true forward grip');
+  assert.ok(crossCleave.twoHandedGripBlend >= 0.85, 'Two-handed Twin Fang Cross must clasp lower hilt firmly');
+  assert.equal(crossCleave.spinCounterBalanceRollRad, 0, 'Grounded cross cleave should not spin');
 
   const breakerRecoil = computeSwordSlashBiomechanics(0.82, 0.25, 0.7, 'vertical_shomen_split');
   assert.ok(breakerRecoil.twoHandedGripBlend > 0.9, 'Guard-breaking vertical cleave must clasp the tsuka two-handed');

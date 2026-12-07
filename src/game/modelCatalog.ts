@@ -4063,69 +4063,74 @@ export function applyKatanaCombatPose(
       case 'cg_sword_draw_cut': {
         // Combat Gods Swift Draw-Slash (combo_1 / dash_strike / dodge counter):
         // Left hand anchors scabbard koiguchi on anticipation -> rear-foot ball push -> explosive one-handed iai horizontal draw!
-        const coil = p < 0.22 ? smootherStep01(p / 0.22) : 1;
-        const snap = p < 0.22 ? 0 : 1 - Math.pow(1 - Math.min(1, (p - 0.22) / 0.38), 3.6);
+        const coil = p < 0.20 ? smootherStep01(p / 0.20) : 1;
+        const snap = p < 0.20 ? 0 : 1 - Math.pow(1 - Math.min(1, (p - 0.20) / 0.40), 3.4);
         gripFlipTarget = 0;
-        lungeFactor = p < 0.22 ? THREE.MathUtils.lerp(0.38, -0.18, coil) : THREE.MathUtils.lerp(-0.18, 0.94, snap);
-        stanceDrop = THREE.MathUtils.lerp(0.052, 0.118, snap);
-        bodyYaw = p < 0.22 ? THREE.MathUtils.lerp(-0.34, -0.62, coil) : THREE.MathUtils.lerp(-0.62, 0.44, snap);
-        spineTwist = p < 0.22 ? THREE.MathUtils.lerp(-0.22, -0.44, coil) : THREE.MathUtils.lerp(-0.44, 0.52, snap);
-        spineLean = THREE.MathUtils.lerp(0.14, 0.24, snap);
-        spineRoll = THREE.MathUtils.lerp(0.08, -0.10, snap);
-        clavYaw = THREE.MathUtils.lerp(-0.22, 0.30, snap);
-        if (p < 0.22) {
+        lungeFactor = p < 0.20 ? THREE.MathUtils.lerp(0.32, -0.16, coil) : THREE.MathUtils.lerp(-0.16, 0.92, snap);
+        stanceDrop = THREE.MathUtils.lerp(0.052, 0.115, snap);
+        bodyYaw = p < 0.20 ? THREE.MathUtils.lerp(-0.18, 0.28, coil) : THREE.MathUtils.lerp(0.28, -0.38, snap);
+        spineTwist = p < 0.20 ? THREE.MathUtils.lerp(-0.14, 0.34, coil) : THREE.MathUtils.lerp(0.34, -0.44, snap);
+        spineLean = THREE.MathUtils.lerp(0.14, 0.22, snap);
+        spineRoll = THREE.MathUtils.lerp(-0.06, 0.09, snap);
+        clavYaw = THREE.MathUtils.lerp(0.18, -0.26, snap);
+        if (p < 0.20) {
           leftHandSayaBlend = THREE.MathUtils.lerp(0.74, 0.92, coil);
           sayaRecoilPitch = -0.26 * coil;
           sayaRecoilYaw = -0.18 * coil;
           leftCurlAmount = 0.64;
-          setArcDir(_rUpperTarget, -0.42, -0.74, 0.52, -0.12, -0.72, 0.64, 0.18, -0.68, 0.71, coil);
-          setArcDir(_rForearmTarget, -0.22, -0.08, 0.97, 0.22, -0.16, 0.94, 0.66, -0.22, 0.72, coil);
-          setArcDir(_bladeTarget, -0.44, 0.24, 0.86, 0.10, 0.04, 0.22, 0.52, -0.16, -0.84, coil);
+          setArcDir(_rUpperTarget, -0.38, -0.68, 0.62, -0.06, -0.66, 0.72, 0.24, -0.62, 0.75, coil);
+          setArcDir(_rForearmTarget, -0.16, -0.08, 0.98, 0.28, -0.14, 0.95, 0.66, -0.18, 0.73, coil);
+          setArcDir(_bladeTarget, -0.38, 0.24, 0.89, 0.14, 0.04, 0.32, 0.50, -0.18, -0.85, coil);
         } else {
           sayaRecoilPitch = THREE.MathUtils.lerp(-0.26, 0.26, snap);
           sayaRecoilYaw = THREE.MathUtils.lerp(-0.18, 0.08, snap);
           leftCurlAmount = 0.26;
-          setArcDir(_rUpperTarget, 0.18, -0.68, 0.71, -0.16, -0.10, 0.98, 0.58, -0.12, 0.80, snap);
-          setArcDir(_rForearmTarget, 0.66, -0.22, 0.72, 0.14, -0.02, 0.99, 0.84, 0.08, 0.54, snap);
-          setArcDir(_bladeTarget, 0.52, -0.16, -0.84, -0.04, 0.08, 0.99, 0.93, 0.12, 0.35, snap);
+          setArcDir(_rUpperTarget, 0.24, -0.62, 0.75, -0.14, -0.12, 0.98, -0.72, -0.10, 0.69, snap);
+          setArcDir(_rForearmTarget, 0.66, -0.18, 0.73, -0.06, -0.02, 0.998, -0.82, 0.06, 0.57, snap);
+          setArcDir(_bladeTarget, 0.50, -0.18, -0.85, -0.08, 0.06, 0.995, -0.88, 0.14, 0.45, snap);
         }
-        _lUpperTarget.set(0.56, -0.56, -0.61).normalize();
-        _lForearmTarget.set(0.46, -0.26, -0.85).normalize();
+        if (p < 0.24) {
+          _lUpperTarget.set(0.48, -0.56, 0.67).normalize();
+          _lForearmTarget.set(0.18, -0.16, 0.97).normalize();
+        } else {
+          _lUpperTarget.set(0.56, -0.52, -0.64).normalize();
+          _lForearmTarget.set(0.46, -0.24, -0.85).normalize();
+        }
         break;
       }
 
       case 'cg_sword_horiz_diag': {
-        // Combat Gods Rapid Horizontal-to-Diagonal 2-Beat Cut (combo_2 & rising_slash):
-        // Beat 1: snapping horizontal suihei whip across torso -> Beat 2: pronation flip into rising gyaku-kesa diagonal slash!
+        // Combat Gods Rapid Kesa-Gyaku 2-Beat Scissor Cut (combo_2 & rising_slash):
+        // Picks up from Hit 1's right side: Beat 1 High-Right -> Low-Left Kesa-giri -> Beat 2 Low-Left -> High-Right Gyaku-kesa!
         gripFlipTarget = 0;
         const isRisingSpecial = input.attackId === 'rising_slash';
         hoverLift = isRisingSpecial ? 0.22 * Math.sin(p * Math.PI) : 0;
-        if (p < 0.46) {
-          const b1 = smootherStep01(Math.min(1, p / 0.40));
-          lungeFactor = THREE.MathUtils.lerp(0.84, -0.24, b1);
-          stanceDrop = hoverLift > 0.02 ? 0.02 : THREE.MathUtils.lerp(0.105, 0.068, b1);
-          bodyYaw = THREE.MathUtils.lerp(0.38, -0.38, b1);
-          spineTwist = THREE.MathUtils.lerp(0.42, -0.40, b1);
-          spineLean = THREE.MathUtils.lerp(0.22, 0.12, b1);
-          spineRoll = THREE.MathUtils.lerp(-0.10, 0.10, b1);
-          clavYaw = THREE.MathUtils.lerp(0.22, -0.20, b1);
-          setArcDir(_rUpperTarget, 0.56, -0.16, 0.81, -0.16, -0.12, 0.98, -0.74, -0.34, 0.58, b1);
-          setArcDir(_rForearmTarget, 0.82, 0.04, 0.57, 0.06, -0.04, 0.99, -0.78, -0.24, 0.58, b1);
-          setArcDir(_bladeTarget, 0.90, 0.08, 0.43, 0.0, 0.04, 0.99, -0.84, -0.32, 0.44, b1);
+        if (p < 0.48) {
+          const b1 = smootherStep01(Math.min(1, p / 0.42));
+          lungeFactor = THREE.MathUtils.lerp(0.76, 0.22, b1);
+          stanceDrop = hoverLift > 0.02 ? 0.02 : THREE.MathUtils.lerp(0.105, 0.082, b1);
+          bodyYaw = THREE.MathUtils.lerp(-0.38, 0.38, b1);
+          spineTwist = THREE.MathUtils.lerp(-0.40, 0.44, b1);
+          spineLean = THREE.MathUtils.lerp(0.16, 0.22, b1);
+          spineRoll = THREE.MathUtils.lerp(0.08, -0.10, b1);
+          clavYaw = THREE.MathUtils.lerp(-0.22, 0.24, b1);
+          setArcDir(_rUpperTarget, -0.66, 0.44, 0.61, -0.10, 0.08, 0.99, 0.42, -0.36, 0.83, b1);
+          setArcDir(_rForearmTarget, -0.54, 0.54, 0.65, 0.06, 0.02, 0.998, 0.68, -0.26, 0.69, b1);
+          setArcDir(_bladeTarget, -0.62, 0.62, 0.48, 0.04, 0.06, 0.997, 0.80, -0.34, 0.49, b1);
           _lUpperTarget.set(0.58, -0.52, -0.63).normalize();
           _lForearmTarget.set(0.46, -0.24, -0.85).normalize();
         } else {
-          const b2 = smootherStep01(Math.min(1, (p - 0.46) / 0.46));
-          lungeFactor = THREE.MathUtils.lerp(-0.24, 0.78, b2);
-          stanceDrop = hoverLift > 0.02 ? 0.02 : THREE.MathUtils.lerp(0.068, 0.056, b2);
-          bodyYaw = THREE.MathUtils.lerp(-0.38, 0.42, b2);
-          spineTwist = THREE.MathUtils.lerp(-0.40, 0.44, b2);
-          spineLean = THREE.MathUtils.lerp(0.12, 0.02, b2);
-          spineRoll = THREE.MathUtils.lerp(0.10, -0.10, b2);
-          clavLift = THREE.MathUtils.lerp(0.02, 0.20, b2);
-          setArcDir(_rUpperTarget, -0.74, -0.34, 0.58, -0.12, 0.10, 0.99, -0.60, 0.58, 0.55, b2);
-          setArcDir(_rForearmTarget, -0.78, -0.24, 0.58, -0.16, 0.26, 0.95, -0.68, 0.60, 0.42, b2);
-          setArcDir(_bladeTarget, -0.84, -0.32, 0.44, -0.18, 0.42, 0.89, -0.70, 0.64, 0.32, b2);
+          const b2 = smootherStep01(Math.min(1, (p - 0.48) / 0.46));
+          lungeFactor = THREE.MathUtils.lerp(0.22, 0.82, b2);
+          stanceDrop = hoverLift > 0.02 ? 0.02 : THREE.MathUtils.lerp(0.082, 0.062, b2);
+          bodyYaw = THREE.MathUtils.lerp(0.38, -0.36, b2);
+          spineTwist = THREE.MathUtils.lerp(0.44, -0.40, b2);
+          spineLean = THREE.MathUtils.lerp(0.22, 0.08, b2);
+          spineRoll = THREE.MathUtils.lerp(-0.10, 0.09, b2);
+          clavLift = THREE.MathUtils.lerp(0.02, 0.18, b2);
+          setArcDir(_rUpperTarget, 0.42, -0.36, 0.83, -0.12, 0.12, 0.985, -0.62, 0.48, 0.62, b2);
+          setArcDir(_rForearmTarget, 0.68, -0.26, 0.69, -0.16, 0.26, 0.95, -0.66, 0.56, 0.50, b2);
+          setArcDir(_bladeTarget, 0.80, -0.34, 0.49, -0.18, 0.42, 0.89, -0.74, 0.58, 0.34, b2);
           _lUpperTarget.set(0.60, -0.54, -0.59).normalize();
           _lForearmTarget.set(0.48, -0.24, -0.84).normalize();
         }
@@ -4134,41 +4139,53 @@ export function applyKatanaCombatPose(
       }
 
       case 'cg_sword_sakate_spin': {
-        // Combat Gods Snapping Reverse-Grip Spin (combo_3 / spin_slash):
-        // Deep grounded stance compression -> sakate wrist flip -> blistering 360° pivot spin with lateral counterbalance roll!
-        gripFlipTarget = Math.PI;
+        // Combat Gods Grounded Two-Handed Twin-Fang X-Cross Cleave (combo_3 / spin_slash):
+        // Two-handed grip snaps onto hilt -> forward-stepping heavy descending cross cleave -> sweeping backhand cross cleave (ZERO spin!).
+        gripFlipTarget = 0;
         hoverLift = 0;
-        const spin = 1 - Math.pow(1 - p, 2.2);
-        const osc = Math.sin(p * Math.PI * 3.0);
-        const cbRoll = swordBio ? swordBio.spinCounterBalanceRollRad : -0.14 * Math.sin(p * Math.PI);
-        lungeFactor = THREE.MathUtils.lerp(0.76, 0.62, spin);
-        stanceDrop = 0.115 + 0.02 * Math.sin(p * Math.PI);
-        bodyYaw = -0.38 + spin * Math.PI * 2.18;
-        spineTwist = 0.44 + osc * 0.10;
-        spineLean = 0.25;
-        spineRoll = cbRoll;
-        _rUpperTarget.set(-0.34, -0.14, 0.93).normalize();
-        _rForearmTarget.set(0.24, 0.08 + osc * 0.12, 0.96).normalize();
-        _bladeTarget.set(-0.68, -0.20 - osc * 0.14, -0.70).normalize();
-        // Outstretched off-arm centrifugal counterbalance during high-speed reverse-grip spin
-        _lUpperTarget.set(0.74, -0.38, -0.55).normalize();
-        _lForearmTarget.set(0.66, -0.16, -0.73).normalize();
-        _lElbowPole.set(0.78, 0.24, -0.58).normalize();
-        leftCurlAmount = 0.50;
+        twoHandLowerHiltBlend = 0.88;
+        leftCurlAmount = 0.76;
+        if (p < 0.46) {
+          const b1 = 1 - Math.pow(1 - Math.min(1, p / 0.42), 2.8);
+          lungeFactor = THREE.MathUtils.lerp(0.30, 0.90, b1);
+          stanceDrop = THREE.MathUtils.lerp(0.075, 0.125, b1);
+          bodyYaw = THREE.MathUtils.lerp(-0.40, 0.44, b1);
+          spineTwist = THREE.MathUtils.lerp(-0.44, 0.48, b1);
+          spineLean = THREE.MathUtils.lerp(0.14, 0.26, b1);
+          spineRoll = THREE.MathUtils.lerp(0.10, -0.12, b1);
+          clavYaw = THREE.MathUtils.lerp(-0.20, 0.28, b1);
+          setArcDir(_rUpperTarget, -0.54, 0.46, 0.70, -0.08, 0.10, 0.99, 0.36, -0.30, 0.88, b1);
+          setArcDir(_rForearmTarget, -0.34, 0.56, 0.75, 0.06, 0.08, 0.995, 0.56, -0.18, 0.81, b1);
+          setArcDir(_bladeTarget, -0.48, 0.64, 0.60, 0.04, 0.10, 0.994, 0.76, -0.28, 0.58, b1);
+        } else {
+          const b2 = 1 - Math.pow(1 - Math.min(1, (p - 0.46) / 0.46), 2.8);
+          lungeFactor = THREE.MathUtils.lerp(0.90, 0.74, b2);
+          stanceDrop = THREE.MathUtils.lerp(0.125, 0.105, b2);
+          bodyYaw = THREE.MathUtils.lerp(0.44, -0.42, b2);
+          spineTwist = THREE.MathUtils.lerp(0.48, -0.46, b2);
+          spineLean = THREE.MathUtils.lerp(0.26, 0.20, b2);
+          spineRoll = THREE.MathUtils.lerp(-0.12, 0.10, b2);
+          clavYaw = THREE.MathUtils.lerp(0.28, -0.24, b2);
+          setArcDir(_rUpperTarget, 0.36, -0.30, 0.88, -0.12, -0.06, 0.99, -0.64, -0.06, 0.77, b2);
+          setArcDir(_rForearmTarget, 0.56, -0.18, 0.81, -0.04, 0.04, 0.998, -0.72, 0.08, 0.69, b2);
+          setArcDir(_bladeTarget, 0.76, -0.28, 0.58, -0.08, 0.08, 0.993, -0.84, 0.12, 0.53, b2);
+        }
+        _lUpperTarget.set(0.38, -0.46, 0.80).normalize();
+        _lForearmTarget.set(-0.24, 0.22, 0.94).normalize();
         break;
       }
 
       case 'cg_sword_lunge_thrust': {
         // Combat Gods Piercing Lunge Thrust (combo_4 / counter_strike):
-        // Snappy sakate -> forward grip flick during coil -> explosive grounded Zenkutsu forward lunge with braced left palm on right wrist!
-        gripFlipTarget = p < 0.14 ? Math.PI : 0;
+        // Coils cleanly from Hit 3 right finish -> explosive grounded Zenkutsu forward lunge with braced left palm on right wrist!
+        gripFlipTarget = 0;
         hoverLift = 0;
         const coilEase = p < 0.20 ? smootherStep01(p / 0.20) : 1;
         const snap = p < 0.20 ? 0 : 1 - Math.pow(1 - Math.min(1, (p - 0.20) / 0.34), 3.4);
         lungeFactor = p < 0.20 ? THREE.MathUtils.lerp(0.48, -0.46, coilEase) : THREE.MathUtils.lerp(-0.46, 0.99, snap);
         stanceDrop = p < 0.20 ? THREE.MathUtils.lerp(0.088, 0.078, coilEase) : THREE.MathUtils.lerp(0.078, 0.145, snap);
-        bodyYaw = p < 0.20 ? THREE.MathUtils.lerp(0.24, -0.42, coilEase) : THREE.MathUtils.lerp(-0.42, 0.20, snap);
-        spineTwist = p < 0.20 ? THREE.MathUtils.lerp(0.22, -0.44, coilEase) : THREE.MathUtils.lerp(-0.44, 0.30, snap);
+        bodyYaw = p < 0.20 ? THREE.MathUtils.lerp(-0.36, -0.44, coilEase) : THREE.MathUtils.lerp(-0.44, 0.22, snap);
+        spineTwist = p < 0.20 ? THREE.MathUtils.lerp(-0.36, -0.46, coilEase) : THREE.MathUtils.lerp(-0.46, 0.30, snap);
         spineLean = p < 0.20 ? THREE.MathUtils.lerp(0.18, 0.14, coilEase) : THREE.MathUtils.lerp(0.14, 0.30, snap);
         if (p < 0.20) {
           setArcDir(_rUpperTarget, -0.52, -0.62, 0.58, -0.50, -0.56, -0.10, -0.48, -0.50, -0.72, coilEase);
@@ -4645,18 +4662,19 @@ export function applyKatanaCombatPose(
       case 'orb_yellow':
       case 'overdrive':
       default: {
-        const revs = input.attackId === 'overdrive' ? 2.4 : 2.1;
+        const oscFb = Math.sin(p * Math.PI * 2.0);
+        gripFlipTarget = 0;
         lungeFactor = 0.68;
         stanceDrop = 0.095;
-        bodyYaw = -0.38 + p * Math.PI * revs;
-        spineTwist = 0.44;
-        spineLean = 0.20;
-        spineRoll = -0.12 * Math.sin(p * Math.PI);
-        _rUpperTarget.set(-0.34, -0.10, 0.93).normalize();
-        _rForearmTarget.set(0.22, 0.06, 0.97).normalize();
-        _bladeTarget.set(0.46, 0.12, 0.88).normalize();
-        _lUpperTarget.set(0.72, -0.42, -0.55).normalize();
-        _lForearmTarget.set(0.62, -0.22, -0.75).normalize();
+        bodyYaw = oscFb * 0.38;
+        spineTwist = oscFb * 0.44;
+        spineLean = 0.22;
+        spineRoll = -oscFb * 0.10;
+        _rUpperTarget.set(oscFb * 0.48, -0.10 + oscFb * 0.14, 0.86).normalize();
+        _rForearmTarget.set(oscFb * 0.56, 0.06 + oscFb * 0.16, 0.82).normalize();
+        _bladeTarget.set(oscFb * 0.64, 0.12 + oscFb * 0.18, 0.76).normalize();
+        _lUpperTarget.set(0.56, -0.48, -0.62).normalize();
+        _lForearmTarget.set(0.46, -0.24, -0.85).normalize();
         break;
       }
     }
@@ -4676,11 +4694,7 @@ export function applyKatanaCombatPose(
 
   const isSpinningNow =
     (input.mode === 'attack' &&
-      (poseStyle === 'cg_sword_sakate_spin' ||
-        input.attackId === 'spin_slash' ||
-        input.attackId === 'orb_yellow' ||
-        input.attackId === 'overdrive' ||
-        poseStyle === 'cg_spinkick' ||
+      (poseStyle === 'cg_spinkick' ||
         poseStyle === 'cg_roundhouse' ||
         poseStyle === 'cg_air_kick')) ||
     (input.mode === 'air' && airFlipP > 0.01 && airFlipP < 0.99);

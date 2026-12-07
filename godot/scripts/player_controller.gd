@@ -494,8 +494,19 @@ func _physics_process(delta: float) -> void:
 					var pose_name := str(active_attack.get("pose", "sword_draw_cut"))
 					var heavy_vfx := bool(active_attack.get("wall_send", false)) or float(active_attack.get("damage", 0.0)) >= 34.0
 					if total_hits > 1 and hits_fired_in_swing > 1:
-						var tilt := (-24.0 if hits_fired_in_swing % 2 == 0 else 24.0) + randf_range(-8.0, 8.0)
-						vfx.emit_slash_arc(global_position + Vector3(0, 1.14, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.28, yaw, slash_col, 0.96 if heavy_vfx else 0.84, tilt, randf_range(-4.0, 4.0), hits_fired_in_swing % 2 == 0, false, 0.17, 7.0)
+						var tilt := -26.0
+						var rev := (hits_fired_in_swing % 2 == 0)
+						if pose_name == "sword_horiz_diag":
+							tilt = 32.0
+							rev = true
+						elif pose_name in ["sword_cross_cleave", "sword_sakate_spin"]:
+							tilt = 10.0
+							rev = true
+							var fwd_s := Vector3(sin(yaw), 0.0, cos(yaw))
+							vfx.emit_space_cut(global_position + Vector3(0, 1.16, 0) + fwd_s * 1.15, yaw, 0.42, slash_col, 2.7, 0.16, 0.16, 0.0)
+						elif pose_name == "sword_iaido_flurry":
+							tilt = 28.0 if hits_fired_in_swing % 2 == 0 else -26.0
+						vfx.emit_slash_arc(global_position + Vector3(0, 1.14, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.30, yaw, slash_col, 0.96 if heavy_vfx else 0.86, tilt, 0.0, rev, false, 0.17, 6.8)
 					else:
 						vfx.emit_attack_slash(global_position, yaw, pose_name, slash_col, heavy_vfx)
 				attack_impact_requested.emit(scaled_spec, global_position, yaw)
@@ -874,6 +885,18 @@ func _execute_attack(kind: String) -> void:
 				var idx := combo_step % bank.size()
 				combo_step = (idx + 1) % bank.size()
 				spec = bank[idx].duplicate()
+
+	if (combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed) and str(spec.get("pose", "")).begins_with("sword_"):
+		var id_str := str(spec.get("id", ""))
+		match id_str:
+			"air_1": spec["pose"] = "cg_jab"
+			"air_2": spec["pose"] = "cg_flurry"
+			"air_3": spec["pose"] = "cg_spinkick"
+			"rising_slash": spec["pose"] = "cg_knee"
+			"special_flurry": spec["pose"] = "cg_flurry"
+			"dash_strike": spec["pose"] = "cg_hook"
+			_: spec["pose"] = "cg_palm_cannon"
+		spec["blade_swing"] = false
 
 	if operative_id == "seraph":
 		spec["reach"] = float(spec.get("reach", 3.5)) * 1.18

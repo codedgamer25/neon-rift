@@ -3267,25 +3267,25 @@ export class NeonRiftEngine {
         this.resolvePlayerMeleeHits(spec);
       });
     } else if (spec.id === 'combo_3') {
-      // SAKATE REVERSE VORTEX — 2-beat snapping reverse-grip 360° spin cleave
-      this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.22);
+      // TWIN FANG CROSS — 2-beat grounded two-handed X-cross cleave (zero spin!)
+      this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.20);
       this.vfx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.18, this.pz + fz * 0.45, yaw, slashColor, {
         scale: 1.38,
-        tiltZ: -0.22,
-        spinSpeed: 12.2,
-        life: 0.24,
+        tiltZ: -0.44,
+        spinSpeed: 8.6,
+        life: 0.22,
         auraHex: electroAura,
       });
-      this.vfx.spawnCutLine(this.px + fx * 1.95, this.py + 1.2, this.pz + fz * 1.95, yaw, -0.22, slashColor, {
-        length: 5.0,
+      this.vfx.spawnCutLine(this.px + fx * 1.95, this.py + 1.2, this.pz + fz * 1.95, yaw, -0.44, slashColor, {
+        length: 4.8,
         width: 0.19,
-        life: 0.22,
+        life: 0.20,
       });
       this.vfx.spawnZzzShards(this.px + fx * 1.5, this.py + 1.2, this.pz + fz * 1.5, 6, slashColor, {
         speed: 6.6,
         spreadY: 2.4,
         scale: 0.82,
-        life: 0.46,
+        life: 0.44,
       });
       gameAudio.playSlash(3);
 
@@ -3297,23 +3297,27 @@ export class NeonRiftEngine {
         const rx = Math.cos(this.pyaw);
         const rz = -Math.sin(this.pyaw);
         const beat2Hex = 0xd462ff;
-        this.vfx.spawnAfterimage(this.px, this.py, this.pz, this.pyaw + Math.PI, beat2Hex, 0.22);
-        this.vfx.spawnSlashArc(this.px, this.py + 1.22, this.pz, this.pyaw + Math.PI, beat2Hex, {
-          scale: 1.52,
-          tiltZ: 0.24,
-          spinSpeed: 13.8,
-          life: 0.26,
+        this.vfx.spawnAfterimage(this.px, this.py, this.pz, this.pyaw, beat2Hex, 0.20);
+        this.vfx.spawnSlashArc(this.px + bx * 0.45, this.py + 1.18, this.pz + bz * 0.45, this.pyaw, beat2Hex, {
+          scale: 1.48,
+          tiltZ: 0.22,
+          spinSpeed: 9.2,
+          life: 0.23,
           reverse: true,
           dualLayer: true,
           auraHex: electroAura,
         });
-        this.vfx.spawnShockwave(this.px, 0.09, this.pz, 0.4, 2.8, beat2Hex, 0.22);
-        this.lightningStartWorld.set(this.px - rx * 1.6, this.py + 1.15, this.pz - rz * 1.6);
-        this.lightningEndWorld.set(this.px + bx * 2.0 + rx * 1.6, this.py + 1.32, this.pz + bz * 2.0 + rz * 1.6);
+        this.vfx.spawnCutLine(this.px + bx * 1.95, this.py + 1.22, this.pz + bz * 1.95, this.pyaw, 0.42, beat2Hex, {
+          length: 4.8,
+          width: 0.19,
+          life: 0.20,
+        });
+        this.lightningStartWorld.set(this.px + bx * 1.1 - rx * 1.4, this.py + 1.05, this.pz + bz * 1.1 - rz * 1.4);
+        this.lightningEndWorld.set(this.px + bx * 1.9 + rx * 1.4, this.py + 1.38, this.pz + bz * 1.9 + rz * 1.4);
         this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xecb8ff, {
-          life: 0.16,
+          life: 0.15,
           width: 0.055,
-          jaggedness: 0.36,
+          jaggedness: 0.34,
         });
         this.vfx.emitBurst(this.px + bx * 1.8, this.py + 1.2, this.pz + bz * 1.8, 9, beat2Hex, {
           speed: 7.8,
@@ -3824,17 +3828,19 @@ export class NeonRiftEngine {
         this.scheduleFlurryBeat(0.165, () => {
           if (this.pendingDefeat) return;
           this.swingCounter += 1;
-          this.vfx.spawnAfterimage(this.px, this.py, this.pz, this.pyaw + Math.PI, slashColor, 0.22);
-          this.vfx.spawnSlashArc(this.px, this.py + 1.25, this.pz, this.pyaw + Math.PI, 0xff5ec8, {
-            scale: 1.58,
+          const bx = Math.sin(this.pyaw);
+          const bz = Math.cos(this.pyaw);
+          this.vfx.spawnAfterimage(this.px, this.py, this.pz, this.pyaw, slashColor, 0.20);
+          this.vfx.spawnSlashArc(this.px + bx * 0.45, this.py + 1.22, this.pz + bz * 0.45, this.pyaw, 0xff5ec8, {
+            scale: 1.52,
             tiltZ: 0.24,
-            spinSpeed: 13.8,
-            life: 0.26,
+            spinSpeed: 9.6,
+            life: 0.24,
             reverse: true,
             dualLayer: true,
             auraHex: electroAura,
           });
-          this.vfx.spawnShockwave(this.px, 0.09, this.pz, 0.45, 3.6, 0xff3fb4, 0.24);
+          this.vfx.spawnShockwave(this.px + bx * 0.85, 0.09, this.pz + bz * 0.85, 0.45, 3.2, 0xff3fb4, 0.24);
           gameAudio.playSlash(5);
           this.resolvePlayerMeleeHits(spec);
         });

@@ -308,6 +308,35 @@ func _run_tests() -> void:
 		main_inst.player._execute_attack("heavy")
 		_assert(main_inst.player.last_move_name == "RIFT EXECUTION", "Heavy input near Staggered foe triggers RIFT EXECUTION finisher")
 
+		# Grounded Non-Spinning Sword Combo Invariant (combo_1..combo_6 stay forward-facing without 360 spin)
+		main_inst.player.apply_operative("raikiri")
+		main_inst.player.armed = true
+		main_inst.player.combat_style = combat_data.CombatStyle.WEAPON
+		main_inst.player.rig.update_combat_pose({"delta": 0.06, "mode": "idle", "is_hand_to_hand": false, "stance": "raikiri"})
+		main_inst.player.rig._process(0.06)
+		for move in combat_data.sword_combo:
+			var max_abs_yaw := 0.0
+			var max_grip_flip := 0.0
+			var dur_s := maxf(0.1, float(move["duration"]))
+			for prog in [0.0, 0.25, 0.50, 0.75, 1.0]:
+				for _step in range(3):
+					main_inst.player.rig.update_combat_pose({
+						"delta": 0.04,
+						"mode": "attack",
+						"is_hand_to_hand": false,
+						"stance": "raikiri",
+						"attack_id": str(move["id"]),
+						"pose_style": str(move["pose"]),
+						"attack_progress": prog,
+						"active_start_frac": float(move["active_start"]) / dur_s,
+						"active_end_frac": float(move["active_end"]) / dur_s,
+					})
+					main_inst.player.rig._process(0.04)
+					max_abs_yaw = maxf(max_abs_yaw, absf(main_inst.player.rig.visual_pivot.rotation.y))
+					max_grip_flip = maxf(max_grip_flip, absf(main_inst.player.rig._smoothed_grip_flip))
+			_assert(max_abs_yaw > 0.10 and max_abs_yaw < 0.85, "Sword %s stays grounded facing opponent without spinning (max_yaw=%.2f)" % [str(move["id"]), max_abs_yaw])
+			_assert(max_grip_flip < 0.1, "Sword %s maintains true forward katana grip" % str(move["id"]))
+
 		main_inst.queue_free()
 
 	print("=== Tests complete. Failures: %d ===" % _failures)

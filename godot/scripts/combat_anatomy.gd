@@ -182,8 +182,8 @@ static func resolve_sword_slash_direction(attack_id: String, pose_style: String)
 			return "horizontal_suihei_whip"
 		"combo_2", "rising_slash", "sword_horiz_diag", "cg_sword_horiz_diag":
 			return "rising_gyaku_up_right"
-		"combo_3", "spin_slash", "sword_sakate_spin", "cg_sword_sakate_spin":
-			return "spinning_vortex_cleave"
+		"combo_3", "spin_slash", "sword_cross_cleave", "cg_sword_cross_cleave", "sword_sakate_spin", "cg_sword_sakate_spin":
+			return "cross_scissoring_cleave"
 		"combo_4", "counter_strike", "counter_1", "sword_lunge_thrust", "cg_sword_lunge_thrust", "special_pierce":
 			return "iaido_draw_thrust"
 		"combo_5", "overdrive", "sword_iaido_flurry", "cg_sword_iaido_flurry":
@@ -207,7 +207,7 @@ static func compute_sword_slash_biomechanics(progress: float, active_start: floa
 		"cross_scissoring_cleave": -0.46,
 		"iaido_draw_thrust": 0.24,
 		"vertical_shomen_split": 0.08,
-		"spinning_vortex_cleave": 0.84,
+		"spinning_vortex_cleave": 0.36,
 	}
 	var target_pronation: float = float(pronation_map.get(slash_dir, 0.42))
 
@@ -223,11 +223,11 @@ static func compute_sword_slash_biomechanics(progress: float, active_start: floa
 
 	var forearm_pronation := target_pronation * (0.35 * float(kinetic["anticipation_coil"]) + 0.65 * float(kinetic["distal_extension_snap"]))
 	var is_heavy := slash_dir in ["vertical_shomen_split", "spinning_vortex_cleave"]
-	var two_hand := 0.96 if slash_dir == "vertical_shomen_split" else (((p - 0.72) / 0.28) * 0.65 if (slash_dir == "cross_scissoring_cleave" and p > 0.72) else 0.0)
-	var is_rev := slash_dir == "spinning_vortex_cleave"
-	var spin_roll := -0.14 * sin(minf(1.0, p / maxf(0.1, a_end)) * PI) if is_rev else 0.0
+	var two_hand := 0.96 if slash_dir == "vertical_shomen_split" else (0.88 if slash_dir == "spinning_vortex_cleave" else (((p - 0.72) / 0.28) * 0.65 if (slash_dir == "cross_scissoring_cleave" and p > 0.72) else 0.0))
+	var is_rev := false
+	var spin_roll := 0.0
 	var heavy_recoil := ((1.0 if is_heavy else 0.45) * sin(minf(1.0, (p - a_end) / maxf(0.05, 1.0 - a_end)) * PI)) if p > a_end else 0.0
-	var pivot_yaw := maxf(absf(float(kinetic["rear_foot_pivot_yaw_rad"])), absf(float(kinetic["lead_foot_pivot_yaw_rad"]))) + (0.32 * float(kinetic["distal_extension_snap"]) if is_rev else 0.0)
+	var pivot_yaw := maxf(absf(float(kinetic["rear_foot_pivot_yaw_rad"])), absf(float(kinetic["lead_foot_pivot_yaw_rad"])))
 
 	return {
 		"wrist_snap_rad": wrist_snap,
@@ -417,7 +417,7 @@ static func classify_strike_zone(pose_style: String) -> String:
 	match pose_style:
 		"cg_knee", "cg_palm_cannon", "cg_counter_palm", "cg_shockwave", "sword_lunge_thrust":
 			return "gut_solar"
-		"cg_hook", "sword_draw_cut", "sword_horiz_diag", "sword_sakate_spin":
+		"cg_hook", "sword_draw_cut", "sword_horiz_diag", "sword_cross_cleave", "sword_sakate_spin":
 			return "shoulder_hook"
 		"cg_ground_slam", "cg_spinkick":
 			return "legs_sweep"

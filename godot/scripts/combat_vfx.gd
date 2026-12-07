@@ -703,11 +703,11 @@ func emit_attack_slash(pos: Vector3, yaw: float, pose: String, color: Color, is_
 
 	match pose:
 		"sword_draw_cut":
-			emit_slash_arc(center, yaw, color, sc * 0.96, -14.0, 3.0, false, false, 0.18, 6.2, aura)
+			emit_slash_arc(center, yaw, color, sc * 0.96, 12.0, 2.0, true, false, 0.18, 6.4, aura)
 		"sword_horiz_diag":
-			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 0.94, 24.0, -4.0, true, false, 0.18, 6.0, aura)
-		"sword_sakate_spin":
-			emit_slash_arc(center, yaw, color, sc * 1.04, 8.0, 0.0, false, false, 0.21, 8.6, aura)
+			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 0.94, -28.0, 3.0, false, false, 0.18, 6.2, aura)
+		"sword_cross_cleave", "sword_sakate_spin":
+			emit_slash_arc(center + Vector3(0, 0.05, 0), yaw, color, sc * 1.02, -26.0, 3.0, false, false, 0.19, 6.8, aura)
 		"sword_lunge_thrust":
 			emit_space_cut(center + fwd * 1.15, yaw + PI * 0.5, 0.0, color, 2.8, 0.18, 0.16, 0.0)
 			emit_punch_ring(center + fwd * 0.95, fwd, color, 0.65)

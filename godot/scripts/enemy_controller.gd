@@ -672,7 +672,7 @@ func _step_ai(delta: float) -> void:
 				if air_juggle_hits_left > 0 and dist <= 4.2:
 					air_juggle_hits_left -= 1
 					air_juggle_timer = 0.20 if is_awakened else 0.24
-					current_attack_pose = "sword_sakate_spin" if _using_blade() else "cg_spinkick"
+					current_attack_pose = "sword_cross_cleave" if _using_blade() else "cg_spinkick"
 					FoleyAudio.play_bank("whoosh_light", -2.5, 1.12, 1.26)
 					if vfx != null:
 						vfx.emit_attack_slash(global_position, yaw, current_attack_pose, Color(1.0, 0.86, 0.30) if is_awakened else Color(0.96, 0.26, 0.44), true)
@@ -1088,7 +1088,7 @@ func _launch_counter_punish(dir: Vector3, dist: float, prof: Dictionary) -> void
 	# Full 3-Step Combat Gods Counter Chain: Counter Rip -> Spiral Sever -> Heaven Pierce (Wall-Send + Disarm!)
 	var c_step := counter_chain_step % 3
 	counter_chain_step = (c_step + 1) % 3
-	var poses_s := ["sword_lunge_thrust", "sword_sakate_spin", "sword_guard_breaker"]
+	var poses_s := ["sword_lunge_thrust", "sword_cross_cleave", "sword_guard_breaker"]
 	var poses_h := ["cg_counter_palm", "cg_spinkick", "cg_palm_cannon"]
 	var pose: String = poses_s[c_step] if _using_blade() else poses_h[c_step]
 	var is_c_fin := c_step == 2
@@ -1122,7 +1122,7 @@ func _start_next_chain_hit(prof: Dictionary, phase_speed: float) -> void:
 
 	var pose: String
 	if _using_blade():
-		var sword_seq := ["sword_draw_cut", "sword_horiz_diag", "sword_sakate_spin", "sword_lunge_thrust", "sword_iaido_flurry", "sword_guard_breaker"]
+		var sword_seq := ["sword_draw_cut", "sword_horiz_diag", "sword_cross_cleave", "sword_lunge_thrust", "sword_iaido_flurry", "sword_guard_breaker"]
 		pose = "sword_guard_breaker" if unblockable else sword_seq[combo_step % sword_seq.size()]
 	else:
 		var hand_seq := ["cg_jab", "cg_hook", "cg_flurry", "cg_knee", "cg_spinkick", "cg_palm_cannon"]
@@ -1336,13 +1336,13 @@ func _execute_attack_strike(dir: Vector3, dist: float) -> void:
 			vfx.emit_attack_slash(global_position, yaw, current_attack_pose, enemy_slash_col, is_boss or current_unblockable)
 
 	# Committed Genshin Melee Cone Check: dodging cleanly behind an enemy's swing genuinely evades the blade!
-	var is_aoe := current_is_shockwave or current_is_tempest or current_attack_pose in ["sword_sakate_spin", "cg_spinkick", "cg_ground_slam"]
+	var is_aoe := current_is_shockwave or current_is_tempest or current_attack_pose in ["cg_spinkick", "cg_ground_slam"]
 	var strike_arc := PI if is_aoe else PI * 0.62
 	var in_arc := CombatData.compute_arc_hit(global_position, yaw, player_ref.global_position, current_attack_reach, strike_arc)
 	if in_arc:
 		if current_unblockable and not current_is_shockwave and vfx != null:
 			vfx.emit_shockwave(global_position, Color(1.0, 0.28, 0.40), 2.8)
-		var s_side := 1 if current_attack_pose in ["sword_draw_cut", "sword_sakate_spin", "cg_jab"] else (-1 if current_attack_pose in ["sword_horiz_diag", "sword_iaido_flurry", "cg_hook", "cg_spinkick"] else 0)
+		var s_side := 1 if current_attack_pose in ["sword_draw_cut", "sword_cross_cleave", "sword_sakate_spin", "cg_jab"] else (-1 if current_attack_pose in ["sword_horiz_diag", "sword_iaido_flurry", "cg_hook", "cg_spinkick"] else 0)
 		last_strike_meta = {
 			"knockback": current_knockback,
 			"launch_up": current_launch_up,
