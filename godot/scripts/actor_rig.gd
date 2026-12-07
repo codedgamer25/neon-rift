@@ -1680,13 +1680,13 @@ func _process(delta: float) -> void:
 		var swing := sin(_stride_phase)
 		var bc := cos(_stride_phase)
 		var bounce := sqrt(bc * bc + 0.10) - sqrt(0.10)
-		var base_lean := 0.50 if stance == "phantom" else (0.34 if stance == "valkyrie" else (0.36 if stance == "colossus" else 0.42))
+		var base_lean := 0.34 if stance == "phantom" else (0.22 if stance == "valkyrie" else (0.26 if stance == "colossus" else 0.28))
 		body_yaw = lerpf(-0.14, -0.03, sb)
 		spine_twist = -0.08 + swing * (0.09 + 0.14 * sb) * (1.0 - pb * 0.35)
-		spine_lean = lerpf(0.24 if stance == "phantom" else 0.16, base_lean + 0.12, sb) + pb * 0.12
+		spine_lean = lerpf(0.18 if stance == "phantom" else 0.11, base_lean, sb) + pb * 0.06
 		spine_roll = -swing * 0.055 * sb + turn_lean * 0.55
 		neck_yaw_add = -turn_lean * 0.85
-		stance_drop = (0.072 if stance == "phantom" else 0.052) + 0.064 * sb + 0.042 * pb + bounce * 0.022
+		stance_drop = (0.056 if stance == "phantom" else 0.042) + 0.048 * sb + 0.028 * pb + bounce * 0.020
 		pelvis_twist_lead = swing * (0.14 + 0.06 * pb) * sb
 		if is_h2h:
 			var sweep := minf(1.0, pb * 0.85)

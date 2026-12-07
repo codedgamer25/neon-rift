@@ -3176,12 +3176,12 @@ export function applyKatanaCombatPose(
 
   // Integrate continuous monotonic stride phase so speed changes never stutter leg/arm cycles
   const runFreqScale = stance === 'colossus' ? 0.88 : stance === 'greatsword' ? 0.94 : stance === 'phantom' ? 1.1 : 1.02;
-  const targetRunFreq = THREE.MathUtils.lerp(8.2, 14.4, Math.min(1, THREE.MathUtils.smoothstep(speedRatio, 0.22, 0.85) + burstOff * 0.25)) * runFreqScale;
+  const targetRunFreq = THREE.MathUtils.lerp(7.2, 11.2, Math.min(1, THREE.MathUtils.smoothstep(speedRatio, 0.22, 0.85) + burstOff * 0.25)) * runFreqScale;
   if (input.mode === 'run') {
     ps.smoothedRunFreq = THREE.MathUtils.lerp(ps.smoothedRunFreq, targetRunFreq, 1 - Math.exp(-10 * dt));
     ps.stridePhase += dt * ps.smoothedRunFreq;
   } else {
-    ps.smoothedRunFreq = THREE.MathUtils.lerp(ps.smoothedRunFreq, 8.2 * runFreqScale, 1 - Math.exp(-6 * dt));
+    ps.smoothedRunFreq = THREE.MathUtils.lerp(ps.smoothedRunFreq, 7.2 * runFreqScale, 1 - Math.exp(-6 * dt));
   }
 
   if (input.mode === 'title') {
@@ -3549,17 +3549,16 @@ export function applyKatanaCombatPose(
     _leftBladeTarget.set(0.58, 0.22, 0.78).normalize();
     leftCurlAmount = hasOffhandWeapon ? 0.78 : 0.48;
   } else if (input.mode === 'stop') {
-    // Combat Gods snappy skidding stop: deep heel-dig crouch, violent lean-back against momentum, arms braced for counterbalance
+    // Wuthering Waves composed braking stop-plant: grounded front-foot brace settling upright smoothly
     const brake = Math.sin(Math.min(1, subP * 1.15) * Math.PI);
-    const snapIn = smootherStep01(Math.min(1, subP / 0.30));
     const easeOut = smootherStep01(subP);
-    lungeFactor = THREE.MathUtils.lerp(1.12, 0.34, easeOut);
-    stanceDrop = 0.064 + 0.128 * brake;
-    bodyYaw = THREE.MathUtils.lerp(-0.56, -0.18, easeOut);
-    spineTwist = THREE.MathUtils.lerp(0.42, -0.14, easeOut);
-    spineLean = THREE.MathUtils.lerp(-0.34, 0.06, easeOut) * snapIn + (1 - snapIn) * 0.22;
-    spineRoll = -turnTilt * 0.24 * (1 - easeOut) + 0.16 * brake;
-    pelvisTwistLead = 0.22 * brake;
+    lungeFactor = THREE.MathUtils.lerp(0.84, 0.36, easeOut);
+    stanceDrop = 0.044 + 0.070 * brake;
+    bodyYaw = THREE.MathUtils.lerp(-0.34, -0.18, easeOut);
+    spineTwist = THREE.MathUtils.lerp(0.22, -0.12, easeOut);
+    spineLean = THREE.MathUtils.lerp(-0.12, 0.08, easeOut);
+    spineRoll = -turnTilt * 0.16 * (1 - easeOut) + 0.07 * brake;
+    pelvisTwistLead = 0.12 * brake;
     if (isHandToHand) {
       // Lead arm braced low-tight across chest, rear arm flung wide-back for aggressive skid counterbalance
       _rUpperTarget.set(-0.62, -0.34, THREE.MathUtils.lerp(-0.71, 0.28, subP)).normalize();
@@ -3709,31 +3708,31 @@ export function applyKatanaCombatPose(
     const bounceCos = Math.cos(stride);
     const bounce = Math.sqrt(bounceCos * bounceCos + 0.10) - Math.sqrt(0.10);
 
-    // Combat Gods aggressive low aerodynamic forward-leaning sprint posture
+    // Wuthering Waves poised upright-athletic forward lean
     const baseRunLean =
       stance === 'phantom'
-        ? 0.52
+        ? 0.34
         : stance === 'aegis'
-          ? 0.46
+          ? 0.28
           : stance === 'valkyrie'
-            ? 0.36
+            ? 0.22
             : stance === 'colossus'
-              ? 0.38
-              : 0.44;
+              ? 0.26
+              : 0.28;
 
     bodyYaw = THREE.MathUtils.lerp(-0.14, -0.03, sprintBlend) + turnTilt * (0.24 + 0.12 * sprintBlend);
     spineTwist = -0.08 + swing * (0.09 + 0.14 * sprintBlend) * (1 - peakBlend * 0.35);
     spineLean =
-      THREE.MathUtils.lerp(stance === 'phantom' ? 0.26 : 0.16, baseRunLean + 0.14, sprintBlend) +
-      peakBlend * 0.14 +
-      burstOff * 0.16;
+      THREE.MathUtils.lerp(stance === 'phantom' ? 0.18 : 0.11, baseRunLean, sprintBlend) +
+      peakBlend * 0.06 +
+      burstOff * 0.08;
     spineRoll = -turnTilt * (0.28 + 0.24 * sprintBlend) - swing * 0.055 * sprintBlend;
     stanceDrop =
-      (stance === 'phantom' ? 0.072 : stance === 'colossus' ? 0.058 : 0.052) +
-      0.064 * sprintBlend +
-      0.042 * peakBlend +
-      0.046 * burstOff +
-      bounce * 0.022;
+      (stance === 'phantom' ? 0.056 : stance === 'colossus' ? 0.048 : 0.042) +
+      0.048 * sprintBlend +
+      0.028 * peakBlend +
+      0.032 * burstOff +
+      bounce * 0.020;
     pelvisTwistLead = swing * (0.14 + 0.06 * peakBlend) * sprintBlend;
     sayaRecoilPitch = 0.28 * sprintBlend + 0.12 * peakBlend + swing * 0.08 * sprintBlend;
     sayaRecoilYaw = -turnTilt * 0.22;
@@ -4856,7 +4855,7 @@ export function applyKatanaCombatPose(
       : 0.72;
   const rawNeckYaw = activeHitReaction
     ? activeHitReaction.headYaw
-    : -(spineTwist * eyeLockFactor + bodyYaw * 0.22) + turnTilt * 0.24 + headScan;
+    : -(spineTwist * eyeLockFactor + bodyYaw * 0.22) + turnTilt * (input.mode === 'run' ? 0.46 : 0.24) + headScan;
   const rawNeckPitch = activeHitReaction
     ? activeHitReaction.headPitch
     : -spineLean * 0.78 + chinPitchBias + combatChinTuck;

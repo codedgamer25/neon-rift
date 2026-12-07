@@ -2072,4 +2072,64 @@ test('computeMartialHandWristDetail and parseComboStepFromAttackId drive fine-gr
   assert.ok(spear.rightCurl < 0.12 && spear.rightFingerSplay < 0.05);
 });
 
+test('v2.9.1 Wuthering Waves Impulse-Glide Dodge, Hand Combo pacing, Stop blend rates, and Counter-Parry windows operate coherently', async () => {
+  const {
+    COMBAT_GODS_HAND_COMBO,
+    computeCounterParryDazeShred,
+    computeDashGlideSpeed,
+    computePoseBlendRates,
+    isEnemyInCounterParryWindow,
+  } = await import('./combatLogic');
 
+  // 1. Impulse-Glide Dodge burst > 20 m/s decelerating smoothly to 7.6 stride without stalling
+  const burst = computeDashGlideSpeed(0.15, 21.5, 7.6);
+  const mid = computeDashGlideSpeed(0.55, 21.5, 7.6);
+  const end = computeDashGlideSpeed(1.0, 21.5, 7.6);
+  assert.ok(burst > 20.5 && mid > end && Math.abs(end - 7.6) < 0.01);
+
+  // 2. Readable Wuthering Waves Hand Combo pacing and pocket knockback containment
+  for (let i = 0; i < COMBAT_GODS_HAND_COMBO.length; i++) {
+    const spec = COMBAT_GODS_HAND_COMBO[i];
+    assert.ok(spec.duration >= 0.40, `${spec.id} must have readable >= 0.40s cadence`);
+    if (i < 5) {
+      assert.ok(spec.knockback <= 3.8, `${spec.id} knockback must stay inside pocket`);
+    } else {
+      assert.equal(spec.wallSend, true);
+    }
+  }
+
+  // 3. Active-Attack Counter-Parry window & Daze shred
+  assert.equal(
+    isEnemyInCounterParryWindow({ state: 'windup', stateTimer: 0.12, telegraphFlash: 'gold' }),
+    true,
+  );
+  assert.equal(
+    isEnemyInCounterParryWindow({ state: 'windup', stateTimer: 0.45, telegraphFlash: 'gold' }),
+    false,
+  );
+  assert.equal(
+    isEnemyInCounterParryWindow({ state: 'windup', stateTimer: 0.10, telegraphFlash: 'red' }),
+    false,
+  );
+  assert.equal(
+    isEnemyInCounterParryWindow({
+      state: 'attack',
+      stateTimer: 0,
+      telegraphFlash: 'gold',
+      rivalSpec: COMBAT_GODS_HAND_COMBO[0],
+      rivalAttackTimer: 0.12,
+    }),
+    true,
+  );
+  assert.ok(computeCounterParryDazeShred({ isBoss: false, isRival: true, playerDamage: 36 }) >= 40);
+
+  // 4. Stop-plant pose blend rates settle smoothly
+  const stopRates = computePoseBlendRates({
+    mode: 'stop',
+    modeAge: 0.05,
+    transitionAge: 0.04,
+    transitionDuration: 0.12,
+  });
+  assert.equal(stopRates.isCrossfading, true);
+  assert.ok(stopRates.upperRate >= 9.0 && stopRates.legRate <= 16.0);
+});

@@ -40,6 +40,8 @@ import {
   computeBarrelBlast,
   computeBladeMotionWarp,
   computeCombatGodsHitstop,
+  computeCounterParryDazeShred,
+  computeDashGlideSpeed,
   computeDashThroughTrajectory,
   computeDirectionalKnockback,
   computeHandToHandMotionWarp,
@@ -66,6 +68,7 @@ import {
   executeDashCancel,
   getActiveStrikeLimbs,
   grantOrbOnBasicHit,
+  isEnemyInCounterParryWindow,
   isMicroWeaveInvulnerable,
   normalizeAngle,
   openCounterChainWindow,
@@ -449,7 +452,7 @@ export class NeonRiftEngine {
   private coyoteTimer = 0;
   private jumpBufferTimer = 0;
   private dashTimer = 0;
-  private readonly dashDuration = 0.36;
+  private readonly dashDuration = 0.28;
   private dashDirX = 0;
   private dashDirZ = 1;
   private dashLocalX = 0;
@@ -466,7 +469,7 @@ export class NeonRiftEngine {
 
   // Fluid transition & reactive animation timers
   private zanshinTimer = 0;
-  private readonly zanshinDuration = 0.62;
+  private readonly zanshinDuration = 0.68;
   private lastFinishedAttackId: string | undefined = undefined;
   private wasAttacking = false;
   private prevActiveAttackId: string | undefined = undefined;
@@ -1542,7 +1545,7 @@ export class NeonRiftEngine {
         tintHex = 0x260d18;
         emissiveHex = 0xff2f6d;
         hp = 920;
-        speed = 11.4;
+        speed = 7.8;
         damage = 28;
         radius = 0.85;
         isBoss = true;
@@ -1751,6 +1754,49 @@ export class NeonRiftEngine {
     }
   }
 
+  /**
+   * Instant Wuthering Waves attack-to-parry guard cancel: cancels active swing/dash/hitstop
+   * into tight defensive guard facing the nearest threat.
+   */
+  public triggerParryGuard(): boolean {
+    if (
+      this.gameState !== 'playing' ||
+      this.pendingDefeat ||
+      this.guardDefense.guardBrokenTimer > 0 ||
+      this.playerDaze.staggerTimer > 0
+    ) {
+      return false;
+    }
+
+    this.comboState.activeAttack = null;
+    this.comboState.attackTimer = 0;
+    this.comboState.bufferedKind = null;
+    this.comboState.bufferedTimer = 0;
+    this.pendingFlurryBeats = [];
+    this.dashTimer = 0;
+    this.microWeave.activeTimer = 0;
+    this.hitstopTimer = 0;
+    this.hitstopReleaseTimer = 0;
+    this.hitstopReleaseStartScale = 1.0;
+
+    let bestDist = 9.5;
+    for (const e of this.enemies) {
+      if (e.state === 'ko') continue;
+      const dx = e.x - this.px;
+      const dz = e.z - this.pz;
+      const d = Math.hypot(dx, dz);
+      if (d < bestDist && d > 0.2) {
+        bestDist = d;
+        this.pyaw = Math.atan2(dx, dz);
+      }
+    }
+
+    this.isGuarding = true;
+    this.guardElapsed = 0;
+    this.emitHud();
+    return true;
+  }
+
   // =========================================================================
   // INPUT HANDLERS
   // =========================================================================
@@ -1831,10 +1877,7 @@ export class NeonRiftEngine {
     } else if (code === 'KeyY') {
       this.cycleAiDifficulty();
     } else if (code === 'KeyL' || code === 'KeyF') {
-      if (this.guardDefense.guardBrokenTimer <= 0 && this.playerDaze.staggerTimer <= 0) {
-        this.isGuarding = true;
-        this.guardElapsed = 0;
-      }
+      this.triggerParryGuard();
     } else if (code === 'KeyE' || code === 'KeyU') {
       this.tryMicroWeave();
     } else if (code === 'KeyZ') {
@@ -2093,7 +2136,7 @@ export class NeonRiftEngine {
     this.squashX = 1.12;
     this.squashY = 0.88;
 
-    const dashSpeed = isAirborneDash ? 21.5 : wasDashCancel ? 23.5 : 16.5;
+    const dashSpeed = isAirborneDash ? 20.5 : 21.5;
     this.pvx = dirX * dashSpeed;
     this.pvz = dirZ * dashSpeed;
     if (isAirborneDash) {
@@ -2145,8 +2188,14 @@ export class NeonRiftEngine {
       this.dodgeCounterWindow = 1.1;
       openCounterChainWindow(this.counterChain, 'slip');
       this.counterWindow = this.counterChain.windowTimer;
+      if (this.hitstopReleaseTimer <= 0 || 0.16 >= this.hitstopReleaseTimer) {
+        this.hitstopReleaseDuration = 0.16;
+        this.hitstopReleaseTimer = 0.16;
+        this.hitstopReleaseStartScale = 0.52;
+      }
+      this.vfx.spawnAfterimage(this.px, this.py, this.pz, this.pyaw, 0x7dd3fc, 0.24);
       this.fovPunch = -2.2;
-      this.showAnnouncement('EVASION! PRESS [J] FOR COUNTER CHAIN!', 1.35);
+      this.showAnnouncement('EXTREME EVASION! PRESS [J] FOR SHUNSHIN DODGE COUNTER!', 1.35);
     }
   }
 
@@ -2878,41 +2927,61 @@ export class NeonRiftEngine {
       }
     }
 
-    // 2. DODGE / DASH-CANCEL COUNTER: pressing [J] right after a Dodge or Dash-Cancel
-    // immediately cancels recovery into an explosive gap-closing strike!
+    // 2. WUTHERING WAVES SHUNSHIN DODGE COUNTER: pressing [J] right after Dodge / Extreme Evasion
+    // launches an explosive gap-closing intercept chaining directly into Step 3 (combo_3)!
     if (kind === 'light' && (this.dodgeCounterWindow > 0 || this.dashTimer > 0)) {
       this.dodgeCounterWindow = 0;
       this.dashTimer = 0;
+      const skin = OPERATIVE_SKINS[this.skinId];
       if (this.combatStyle === 'hand_to_hand') {
-        const snapKnee = COMBAT_GODS_SPECIALS.dash_strike;
-        this.comboState.activeAttack = snapKnee;
+        const dodgeCounterPalm: AttackSpec = {
+          id: 'combo_2',
+          name: 'SHUNSHIN DODGE COUNTER · FLASH PALM',
+          jpName: '瞬身反撃 · Flash Palm Counter',
+          damage: 44,
+          reach: 2.35,
+          halfArcRad: Math.PI * 0.52,
+          duration: 0.42,
+          activeStart: 0.055,
+          activeEnd: 0.24,
+          hitstop: 0.046,
+          lungeSpeed: 15.5,
+          knockback: 3.2,
+          guardDamage: 36,
+          isHandToHand: true,
+          poseStyle: 'cg_counter_palm',
+          energyGain: 14,
+          energyCost: 0,
+          colorHex: skin.bladeColorHex,
+          afterimageCount: 3,
+          armorDamage: 32,
+        };
+        this.comboState.activeAttack = dodgeCounterPalm;
         this.comboState.attackTimer = 0;
-        // Preserve combo chain step if dash-cancelling mid-combo; otherwise jump into step 2!
-        this.comboState.step = Math.max(2, this.comboState.step);
-        this.comboState.comboWindowTimer = 0.85;
+        this.comboState.step = 2; // Chains seamlessly into combo_3!
+        this.comboState.comboWindowTimer = 1.05;
         this.comboState.cooldownTimer = 0;
         this.comboState.bufferedKind = null;
         this.comboState.bufferedTimer = 0;
         this.comboState.hasHitCurrentSwing = false;
-        this.onAttackStarted(snapKnee);
+        this.onAttackStarted(dodgeCounterPalm);
         this.emitHud();
         return;
       }
 
-      const skin = OPERATIVE_SKINS[this.skinId];
       const dodgeCounterSpec: AttackSpec = {
-        id: 'combo_1',
-        name: 'DODGE COUNTER · IAI INTERCEPT',
-        jpName: '反撃居合 · Instant Draw Counter',
+        id: 'combo_2',
+        name: 'SHUNSHIN DODGE COUNTER · IAI FLASH',
+        jpName: '瞬身反撃居合 · Instant Draw Counter',
         damage: 48,
         reach: 5.5,
         halfArcRad: Math.PI * 0.72,
-        duration: 0.31,
-        activeStart: 0.03,
-        activeEnd: 0.21,
-        hitstop: 0.064,
-        lungeSpeed: 18.5,
-        knockback: 6.5,
+        duration: 0.42,
+        activeStart: 0.055,
+        activeEnd: 0.24,
+        hitstop: 0.046,
+        lungeSpeed: 15.5,
+        knockback: 3.2,
         guardDamage: 40,
         energyGain: 14,
         energyCost: 0,
@@ -2920,7 +2989,7 @@ export class NeonRiftEngine {
         poseStyle: 'cg_sword_draw_cut',
         multiHits: 1,
         afterimageCount: 3,
-        armorDamage: 28,
+        armorDamage: 32,
       };
       this.comboState.activeAttack = dodgeCounterSpec;
       this.comboState.attackTimer = 0;
@@ -4348,13 +4417,8 @@ export class NeonRiftEngine {
       const prevDash = this.dashTimer;
       this.dashTimer = Math.max(0, this.dashTimer - dt);
       const p = 1 - this.dashTimer / this.dashDuration;
-      // Realistic push-off acceleration -> athletic glide -> weighted foot-plant deceleration
-      const speedCurve =
-        p < 0.16
-          ? THREE.MathUtils.lerp(14.0, 18.2, p / 0.16)
-          : p < 0.68
-            ? THREE.MathUtils.lerp(18.2, 8.8, (p - 0.16) / 0.52)
-            : THREE.MathUtils.lerp(8.8, 2.6, (p - 0.68) / 0.32);
+      // Wuthering Waves Impulse-Glide curve: crisp burst decelerating smoothly into run stride
+      const speedCurve = computeDashGlideSpeed(p, 21.5, baseSpeed);
       this.pvx = this.dashDirX * speedCurve;
       this.pvz = this.dashDirZ * speedCurve;
       if (p < 0.12 && this.grounded && this.bankDustCooldown <= 0) {
@@ -5515,6 +5579,11 @@ export class NeonRiftEngine {
     this.score += 260;
     gameAudio.playParry();
 
+    const clashDaze = applyZzzDazeHit(e, 28);
+    if (clashDaze.triggeredStagger) {
+      this.onEnemyStaggerTriggered(e);
+    }
+
     if (clash.disarmRival) {
       this.disarmRival(e, dirX, dirZ, 'blade_clash_overpower');
       return true;
@@ -5552,17 +5621,119 @@ export class NeonRiftEngine {
     return true;
   }
 
+  private tryResolveActiveCounterParry(e: EnemyEntity): boolean {
+    if (this.bladeClashCooldown > 0) return false;
+    if (e.state === 'ko' || e.state === 'stunned' || e.staggerTimer > 0 || e.isDummy) return false;
+
+    const playerAtk = this.comboState.activeAttack;
+    if (!playerAtk) return false;
+    const playerInActiveWindow =
+      this.comboState.attackTimer >= playerAtk.activeStart * 0.6 &&
+      this.comboState.attackTimer <= playerAtk.activeEnd * 1.1;
+    if (!playerInActiveWindow) return false;
+
+    if (this.playerArmed && this.combatStyle === 'weapon' && e.rivalState?.isArmed) {
+      return false;
+    }
+
+    const dx = e.x - this.px;
+    const dz = e.z - this.pz;
+    const centerDist = Math.hypot(dx, dz);
+    const maxRange = (this.combatStyle === 'weapon' ? 3.55 : 2.65) + e.radius * 0.55;
+    if (centerDist > maxRange) return false;
+
+    const rs = e.rivalState;
+    const canCounterParry = isEnemyInCounterParryWindow({
+      state: e.state,
+      stateTimer: e.stateTimer,
+      telegraphFlash: e.telegraphFlash,
+      rivalSpec: rs?.activeSpec ?? null,
+      rivalAttackTimer: rs?.attackTimer ?? 0,
+      isStaggeredOrStunned: e.staggerTimer > 0,
+    });
+    if (!canCounterParry) return false;
+
+    this.bladeClashCooldown = 0.28;
+    this.bladeClashCount += 1;
+    this.parryCount += 1;
+    this.invulnTimer = Math.max(this.invulnTimer, 0.34);
+    this.pEnergy = Math.min(MAX_ENERGY, this.pEnergy + 18);
+    this.score += 300;
+
+    e.telegraphRing.visible = false;
+    if (e.laserLine) e.laserLine.visible = false;
+    e.telegraphFlash = null;
+    e.telegraphLabel = null;
+    this.tokenPool.release(e.id);
+
+    if (rs) {
+      rs.activeSpec = null;
+      rs.attackTimer = 0;
+      rs.hitReactionTimer = 0.36;
+      rs.decisionCooldown = Math.max(rs.decisionCooldown, 0.32);
+      e.prevLimbEnds?.clear();
+    } else {
+      e.state = 'recover';
+      e.stateTimer = 0.72;
+    }
+
+    const d = Math.max(0.01, centerDist);
+    const dirX = dx / d;
+    const dirZ = dz / d;
+    this.pyaw = Math.atan2(dirX, dirZ);
+    e.yaw = Math.atan2(-dirX, -dirZ);
+    this.pvx = -dirX * 3.4;
+    this.pvz = -dirZ * 3.4;
+    this.guardPushbackTimer = 0.18;
+    e.vx = dirX * 5.2;
+    e.vz = dirZ * 5.2;
+    e.hitFlash = 0.9;
+
+    const midX = (this.px + e.x) * 0.5;
+    const midY = Math.max(this.py, e.y) + 1.24;
+    const midZ = (this.pz + e.z) * 0.5;
+    this.locomotionFx.emitCombatImpact(midX, midY, midZ, -dirX, -dirZ, 'parry', 0xffe44d);
+    this.locomotionFx.emitParrySparks(midX, midY, midZ, -dirX, -dirZ, 28, 'parry');
+    this.locomotionFx.spawnShockRing(midX, midY, midZ, 0, 1, 0, 0.35, 2.2, 0xffd23f, 0.24, 0.9);
+    gameAudio.playParry();
+
+    const shred = computeCounterParryDazeShred({
+      isBoss: e.isBoss,
+      isRival: e.archetype === 'martial_rival',
+      playerDamage: playerAtk.damage,
+    });
+    const dazeRes = applyZzzDazeHit(e, shred);
+    this.applyWeightyHitstop('heavy', { customFreezeSec: 0.054 });
+    this.trauma = Math.min(1, this.trauma + 0.42);
+    this.fovPunch = Math.max(this.fovPunch, 4.2);
+
+    if (dazeRes.triggeredStagger) {
+      this.onEnemyStaggerTriggered(e);
+      this.lastMoveName = 'COUNTER-PARRY · VIBRATION BROKEN!';
+      this.showAnnouncement('COUNTER-PARRY · VIBRATION BROKEN!', 1.45);
+    } else {
+      this.lastMoveName = 'COUNTER-PARRY · GOLDEN HALO INTERCEPT';
+      this.showAnnouncement('COUNTER-PARRY! VIBRATION SHREDDED!', 1.2);
+    }
+
+    this.emitHud();
+    return true;
+  }
+
   private resolvePlayerMeleeHits(spec: AttackSpec): void {
     const skin = OPERATIVE_SKINS[this.skinId];
     const dmg = Math.round(spec.damage * skin.damageMul);
 
-    // 0. Check for real-time Sparking Blade Clash when both fighters cross katanas!
+    // 0. Check for real-time Sparking Blade Clash or Wuthering Waves Counter-Parry against parryable attacks!
     for (const e of this.enemies) {
-      if (e.archetype === 'martial_rival' && e.state !== 'ko' && e.hitThisSwingId !== this.swingCounter) {
-        if (this.tryResolveActiveBladeClash(e)) {
-          e.hitThisSwingId = this.swingCounter;
-          return;
-        }
+      if (e.state === 'ko' || e.hitThisSwingId === this.swingCounter) continue;
+      if (e.archetype === 'martial_rival' && this.tryResolveActiveBladeClash(e)) {
+        e.hitThisSwingId = this.swingCounter;
+        return;
+      }
+      if (this.tryResolveActiveCounterParry(e)) {
+        e.hitThisSwingId = this.swingCounter;
+        return;
       }
     }
 
@@ -7458,7 +7629,7 @@ export class NeonRiftEngine {
       e.yaw += diffYaw * (1 - Math.exp(-(isGod ? 16 : 12) * dt));
 
       if (spec.isDashThrough && rs.attackTimer >= 0.04 && rs.attackTimer <= spec.activeEnd) {
-        const sliceSpeed = isGod ? 28.5 : 24.5;
+        const sliceSpeed = isGod ? 22.0 : 19.0;
         e.vx = rs.dashDirX * sliceSpeed;
         e.vz = rs.dashDirZ * sliceSpeed;
       } else {
@@ -7689,7 +7860,7 @@ export class NeonRiftEngine {
     const mx = targetDirX * radial - targetDirZ * strafe;
     const mz = targetDirZ * radial + targetDirX * strafe;
     const mLen = Math.max(0.01, Math.hypot(mx, mz));
-    const moveSpd = e.speed * (e.phase >= 2 ? (isGod ? 1.28 : 1.16) : isGod ? 1.14 : 1.04);
+    const moveSpd = e.speed * (e.phase >= 2 ? (isGod ? 1.18 : 1.12) : isGod ? 1.08 : 1.02);
     if (rs.hitReactionTimer <= 0) {
       e.vx = THREE.MathUtils.lerp(e.vx, (mx / mLen) * moveSpd, 1 - Math.exp(-12.5 * dt));
       e.vz = THREE.MathUtils.lerp(e.vz, (mz / mLen) * moveSpd, 1 - Math.exp(-12.5 * dt));
@@ -7710,8 +7881,8 @@ export class NeonRiftEngine {
       return;
     }
 
-    // Check for real-time Sparking Blade Clash when both fighters cross katanas!
-    if (this.tryResolveActiveBladeClash(e)) {
+    // Check for real-time Sparking Blade Clash or Wuthering Waves Counter-Parry when strikes intercept!
+    if (this.tryResolveActiveBladeClash(e) || this.tryResolveActiveCounterParry(e)) {
       return;
     }
 

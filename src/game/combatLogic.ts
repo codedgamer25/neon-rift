@@ -583,12 +583,12 @@ export const COMBAT_GODS_HAND_COMBO: readonly AttackSpec[] = [
     damage: 19,
     reach: 1.65,
     halfArcRad: Math.PI * 0.42,
-    duration: 0.31,
-    activeStart: 0.065,
-    activeEnd: 0.215,
-    hitstop: 0.056,
-    lungeSpeed: 13.5,
-    knockback: 5.5,
+    duration: 0.40,
+    activeStart: 0.08,
+    activeEnd: 0.25,
+    hitstop: 0.036,
+    lungeSpeed: 10.5,
+    knockback: 2.4,
     knockLateral: 0.18,
     isHandToHand: true,
     poseStyle: 'cg_jab',
@@ -606,12 +606,12 @@ export const COMBAT_GODS_HAND_COMBO: readonly AttackSpec[] = [
     damage: 27,
     reach: 1.72,
     halfArcRad: Math.PI * 0.48,
-    duration: 0.35,
-    activeStart: 0.08,
-    activeEnd: 0.235,
-    hitstop: 0.074,
-    lungeSpeed: 13.0,
-    knockback: 9.5,
+    duration: 0.44,
+    activeStart: 0.095,
+    activeEnd: 0.27,
+    hitstop: 0.044,
+    lungeSpeed: 10.2,
+    knockback: 2.8,
     knockLateral: -0.45,
     isHandToHand: true,
     poseStyle: 'cg_hook',
@@ -628,12 +628,12 @@ export const COMBAT_GODS_HAND_COMBO: readonly AttackSpec[] = [
     damage: 14,
     reach: 1.72,
     halfArcRad: Math.PI * 0.45,
-    duration: 0.46,
-    activeStart: 0.075,
-    activeEnd: 0.355,
-    hitstop: 0.044,
-    lungeSpeed: 12.5,
-    knockback: 6.5,
+    duration: 0.52,
+    activeStart: 0.085,
+    activeEnd: 0.36,
+    hitstop: 0.028,
+    lungeSpeed: 9.8,
+    knockback: 2.6,
     isHandToHand: true,
     poseStyle: 'cg_flurry',
     multiHits: 4,
@@ -650,12 +650,12 @@ export const COMBAT_GODS_HAND_COMBO: readonly AttackSpec[] = [
     damage: 34,
     reach: 1.6,
     halfArcRad: Math.PI * 0.45,
-    duration: 0.39,
-    activeStart: 0.09,
-    activeEnd: 0.265,
-    hitstop: 0.092,
-    lungeSpeed: 15.0,
-    knockback: 10.5,
+    duration: 0.46,
+    activeStart: 0.10,
+    activeEnd: 0.29,
+    hitstop: 0.052,
+    lungeSpeed: 11.5,
+    knockback: 3.2,
     isHandToHand: true,
     poseStyle: 'cg_knee',
     energyGain: 12,
@@ -671,12 +671,12 @@ export const COMBAT_GODS_HAND_COMBO: readonly AttackSpec[] = [
     damage: 32,
     reach: 1.95,
     halfArcRad: Math.PI * 0.72,
-    duration: 0.45,
-    activeStart: 0.095,
-    activeEnd: 0.315,
-    hitstop: 0.086,
-    lungeSpeed: 15.0,
-    knockback: 16.5,
+    duration: 0.52,
+    activeStart: 0.105,
+    activeEnd: 0.35,
+    hitstop: 0.050,
+    lungeSpeed: 11.5,
+    knockback: 3.6,
     knockLateral: 0.32,
     isHandToHand: true,
     poseStyle: 'cg_spinkick',
@@ -695,12 +695,12 @@ export const COMBAT_GODS_HAND_COMBO: readonly AttackSpec[] = [
     damage: 86,
     reach: 1.85,
     halfArcRad: Math.PI * 0.48,
-    duration: 0.58,
-    activeStart: 0.145,
-    activeEnd: 0.37,
-    hitstop: 0.135,
-    lungeSpeed: 18.0,
-    knockback: 26.5,
+    duration: 0.60,
+    activeStart: 0.165,
+    activeEnd: 0.40,
+    hitstop: 0.082,
+    lungeSpeed: 14.0,
+    knockback: 22.5,
     wallSend: true,
     isHandToHand: true,
     poseStyle: 'cg_palm_cannon',
@@ -3715,10 +3715,23 @@ export interface SprintLocomotionStepResult {
   emitFootDust: boolean;
 }
 
+export function computeDashGlideSpeed(
+  progress: number,
+  peakSpeed = 21.5,
+  endSpeed = 7.6,
+): number {
+  const p = Math.max(0, Math.min(1, progress));
+  if (p < 0.15) {
+    return peakSpeed * (0.96 + 0.08 * (p / 0.15));
+  }
+  const glideT = (p - 0.15) / 0.85;
+  return endSpeed + (peakSpeed * 1.04 - endSpeed) * Math.pow(1 - glideT, 1.85);
+}
+
 export const SPRINT_BURST_DURATION = 0.24;
-export const SPRINT_SKID_DURATION = 0.28;
-export const SPRINT_PEAK_SPEED_MUL = 1.24;
-export const SPRINT_BURST_SPEED_MUL = 1.38;
+export const SPRINT_SKID_DURATION = 0.24;
+export const SPRINT_PEAK_SPEED_MUL = 1.15;
+export const SPRINT_BURST_SPEED_MUL = 1.22;
 
 export function createInitialSprintLocomotion(initialYaw = Math.PI): SprintLocomotionState {
   return {
@@ -3736,11 +3749,11 @@ export function createInitialSprintLocomotion(initialYaw = Math.PI): SprintLocom
 }
 
 /**
- * Pure Combat Gods high-velocity running kinematics:
- * - Explosive burst-off acceleration when launching from standstill or snapping a 180° hairpin cut
- * - Smooth sustained ramp to peak sprint velocity (~1.24x baseSpeed) with peak motion trail activation
- * - Snappy skidding stop slide with high-friction heel-dig braking when releasing input at speed
- * - Dynamic speed-weighted body banking on sharp turns
+ * Pure Wuthering Waves / Combat Gods grounded running kinematics:
+ * - Fluid burst-off acceleration when launching from standstill or snapping a 180° hairpin cut
+ * - Smooth sustained ramp to poised sprint velocity (~1.15x baseSpeed) with subtle trail activation
+ * - Grounded heel-dig stop-plant braking when releasing input at speed
+ * - Centripetal speed-weighted body banking on turns
  */
 export function stepSprintLocomotion(
   state: SprintLocomotionState,
@@ -3780,30 +3793,28 @@ export function stepSprintLocomotion(
     const velDot =
       prevSpeed > 0.8 ? (state.vx * dirX + state.vz * dirZ) / prevSpeed : 1;
 
-    // 1. Hairpin 180° sharp cut at high speed -> brief snappy skid-cut + explosive burst re-launch!
+    // 1. Hairpin 180° sharp cut at high speed -> controlled plant-cut + responsive re-launch
     if (input.grounded && prevSpeed > input.baseSpeed * 0.62 && velDot < -0.45 && state.burstOffTimer <= 0.04) {
       triggeredSkid = true;
       triggeredBurstOff = true;
       state.burstOffTimer = SPRINT_BURST_DURATION;
       state.skidTimer = 0;
       state.sprintMomentum = Math.max(state.sprintMomentum, 0.72);
-      // Violent cut cancels opposing momentum instantly and explodes in new direction
-      state.vx = dirX * input.baseSpeed * 1.18;
-      state.vz = dirZ * input.baseSpeed * 1.18;
+      state.vx = dirX * input.baseSpeed * 1.06;
+      state.vz = dirZ * input.baseSpeed * 1.06;
     } else if (input.grounded && prevSpeed < 2.2 && state.burstOffTimer <= 0) {
-      // 2. Explosive burst-off from standstill!
+      // 2. Smooth athletic push-off from standstill
       triggeredBurstOff = true;
       state.burstOffTimer = SPRINT_BURST_DURATION;
       state.skidTimer = 0;
       state.sprintMomentum = Math.max(state.sprintMomentum, 0.45);
-      // Immediate coiled explosive launch impulse
       state.vx = dirX * Math.max(prevSpeed, input.baseSpeed * 0.92);
       state.vz = dirZ * Math.max(prevSpeed, input.baseSpeed * 0.92);
     } else {
       state.skidTimer = 0;
     }
 
-    // Ramp sustained sprint momentum up to peak Combat Gods velocity
+    // Ramp sustained sprint momentum smoothly to poised peak velocity
     state.sprintMomentum = Math.min(1, state.sprintMomentum + dt * (input.grounded ? 2.4 : 0.9));
     const burstCurve = state.burstOffTimer > 0 ? state.burstOffTimer / SPRINT_BURST_DURATION : 0;
     const speedMul =
@@ -3813,19 +3824,19 @@ export function stepSprintLocomotion(
 
     const targetVx = dirX * input.baseSpeed * speedMul;
     const targetVz = dirZ * input.baseSpeed * speedMul;
-    const accel = input.grounded ? (state.burstOffTimer > 0 ? 28 : 19) : 8.5;
+    const accel = input.grounded ? (state.burstOffTimer > 0 ? 19 : 14) : 8.5;
     const blend = 1 - Math.exp(-accel * dt);
     state.vx += (targetVx - state.vx) * blend;
     state.vz += (targetVz - state.vz) * blend;
 
-    // Snappy directional facing turn
+    // Fluid directional arc turn
     const desiredYaw = Math.atan2(dirX, dirZ);
     const yawDiff = normalizeAngle(desiredYaw - state.yaw);
-    const turnRate = state.burstOffTimer > 0 ? 24 : 18;
+    const turnRate = state.burstOffTimer > 0 ? 17 : 14;
     state.yaw = normalizeAngle(state.yaw + yawDiff * (1 - Math.exp(-turnRate * dt)));
   } else {
-    // Input released: trigger snappy skidding stop if running fast on ground
-    if (input.grounded && prevSpeed > Math.max(5.2, input.baseSpeed * 0.56) && state.skidTimer <= 0) {
+    // Input released: trigger composed braking stop-plant when moving fast on ground
+    if (input.grounded && prevSpeed > Math.max(4.6, input.baseSpeed * 0.56) && state.skidTimer <= 0) {
       state.skidTimer = SPRINT_SKID_DURATION;
       state.skidDuration = SPRINT_SKID_DURATION;
       triggeredSkid = true;
@@ -3833,8 +3844,8 @@ export function stepSprintLocomotion(
     state.sprintMomentum = Math.max(0, state.sprintMomentum - dt * 4.5);
     state.burstOffTimer = 0;
 
-    // Crisp controlled skid slide friction vs instant low-speed stop
-    const brakeDamp = input.grounded ? (state.skidTimer > 0 ? 9.4 : 18.5) : 3.5;
+    // Controlled stop-plant deceleration vs low-speed settle
+    const brakeDamp = input.grounded ? (state.skidTimer > 0 ? 10.4 : 18.5) : 3.5;
     const decay = Math.exp(-brakeDamp * dt);
     state.vx *= decay;
     state.vz *= decay;
@@ -3850,19 +3861,19 @@ export function stepSprintLocomotion(
   const isSkidding = state.skidTimer > 0 && !hasInput && input.grounded;
   const skidProgress = isSkidding ? 1 - state.skidTimer / Math.max(0.01, state.skidDuration) : 0;
 
-  // Dynamic speed-weighted body banking on sharp turns
+  // Dynamic speed-weighted centripetal body banking on turns
   const yawRate = normalizeAngle(state.yaw - prevYaw) / dt;
   const speedWeight = Math.min(1, horizSpeed / Math.max(1, input.baseSpeed * 0.72));
-  const targetBank = Math.max(-1, Math.min(1, yawRate * 0.16 * speedWeight));
+  const targetBank = Math.max(-1, Math.min(1, yawRate * 0.20 * speedWeight));
   state.bankAngle += (targetBank - state.bankAngle) * (1 - Math.exp(-14 * dt));
   if (Math.abs(state.bankAngle) < 0.004 && Math.abs(targetBank) < 0.004) {
     state.bankAngle = 0;
   }
 
   // Peak-speed & motion trail activation threshold
-  const isPeakSpeed = input.grounded && !input.isGuarding && (speedRatio >= 1.06 || burstOffRatio > 0.25);
+  const isPeakSpeed = input.grounded && !input.isGuarding && (speedRatio >= 1.04 || burstOffRatio > 0.25);
   const targetTrail = isPeakSpeed
-    ? Math.min(1, Math.max(burstOffRatio * 0.9, (speedRatio - 0.96) / 0.28))
+    ? Math.min(1, Math.max(burstOffRatio * 0.9, (speedRatio - 0.94) / 0.18))
     : 0;
   state.trailIntensity += (targetTrail - state.trailIntensity) * (1 - Math.exp(-(targetTrail > state.trailIntensity ? 14 : 18) * dt));
   if (state.trailIntensity < 0.01) state.trailIntensity = 0;
@@ -5130,6 +5141,57 @@ export function resolveSwordBladeClash(input: BladeClashInput): BladeClashResult
   return noClash;
 }
 
+export interface CounterParryCheckInput {
+  state: string;
+  stateTimer: number;
+  telegraphFlash: 'gold' | 'red' | null;
+  rivalSpec?: AttackSpec | null;
+  rivalAttackTimer?: number;
+  isStaggeredOrStunned?: boolean;
+}
+
+/**
+ * Determines whether an enemy is inside a Wuthering Waves active-attack Counter-Parry window
+ * (converging golden halo flash / late parryable windup or active melee lunge).
+ */
+export function isEnemyInCounterParryWindow(input: CounterParryCheckInput): boolean {
+  if (input.isStaggeredOrStunned || input.state === 'ko' || input.state === 'stunned') {
+    return false;
+  }
+  if (input.telegraphFlash === 'red') {
+    return false;
+  }
+
+  if (input.rivalSpec) {
+    const t = input.rivalAttackTimer ?? 0;
+    const winStart = Math.max(0.025, input.rivalSpec.activeStart * 0.5);
+    const winEnd = input.rivalSpec.activeEnd * 1.05;
+    return t >= winStart && t <= winEnd;
+  }
+
+  if (input.state === 'windup' && input.telegraphFlash === 'gold') {
+    return input.stateTimer <= 0.18;
+  }
+  if (input.state === 'attack') {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Computes Vibration/Daze shredded when landing an active-attack Counter-Parry.
+ */
+export function computeCounterParryDazeShred(opts: {
+  isBoss: boolean;
+  isRival: boolean;
+  playerDamage: number;
+}): number {
+  const heavyBonus = opts.playerDamage >= 34 ? 8 : 0;
+  if (opts.isRival) return 34 + heavyBonus;
+  if (opts.isBoss) return 36 + heavyBonus;
+  return 46 + heavyBonus;
+}
+
 export type DisarmTriggerReason =
   | 'parry_counter_disarm'
   | 'blade_clash_overpower'
@@ -5388,16 +5450,16 @@ export interface RhythmicHitstopProfile {
 export function computeRhythmicHitstop(tier: CombatGodsHitstopTier): RhythmicHitstopProfile {
   switch (tier) {
     case 'flurry':
-      return { freezeSec: 0.044, releaseSlowMoSec: 0.045, releaseStartScale: 0.56, fovPunch: 1.1 };
+      return { freezeSec: 0.024, releaseSlowMoSec: 0.030, releaseStartScale: 0.64, fovPunch: 0.9 };
     case 'light':
-      return { freezeSec: 0.062, releaseSlowMoSec: 0.06, releaseStartScale: 0.48, fovPunch: 1.8 };
+      return { freezeSec: 0.036, releaseSlowMoSec: 0.040, releaseStartScale: 0.56, fovPunch: 1.5 };
     case 'heavy':
-      return { freezeSec: 0.098, releaseSlowMoSec: 0.085, releaseStartScale: 0.36, fovPunch: 3.1 };
+      return { freezeSec: 0.056, releaseSlowMoSec: 0.058, releaseStartScale: 0.44, fovPunch: 2.7 };
     case 'wall_bounce':
-      return { freezeSec: 0.116, releaseSlowMoSec: 0.095, releaseStartScale: 0.32, fovPunch: 4.4 };
+      return { freezeSec: 0.068, releaseSlowMoSec: 0.070, releaseStartScale: 0.38, fovPunch: 3.8 };
     case 'finisher':
     case 'parry':
-      return { freezeSec: 0.136, releaseSlowMoSec: 0.115, releaseStartScale: 0.28, fovPunch: 5.0 };
+      return { freezeSec: 0.080, releaseSlowMoSec: 0.082, releaseStartScale: 0.34, fovPunch: 4.4 };
   }
 }
 
@@ -5557,31 +5619,31 @@ export function computePoseBlendRates(opts: {
 
   if (mode === 'attack') {
     if (kineticPhase === 'drive') {
-      // Explosive strike release stays snappy, while easing smoothly out of crossfade
+      // Responsive strike release easing smoothly out of crossfade
       return {
-        upperRate: 14.5 + 12.5 * smoothT,
-        legRate: 13.5 + 10.5 * smoothT,
-        rootRate: isSpinning ? 26 : 15 + 11 * smoothT,
-        comRate: 15 + 11 * smoothT,
+        upperRate: 12.0 + 9.5 * smoothT,
+        legRate: 11.0 + 8.5 * smoothT,
+        rootRate: isSpinning ? 22 : 12.5 + 8.5 * smoothT,
+        comRate: 12.5 + 8.5 * smoothT,
         isCrossfading: hasTransition,
       };
     }
     if (kineticPhase === 'anticipation') {
       // Smoothly coil from previous strike's follow-through into next strike's anticipation windup
       return {
-        upperRate: 10 + 9 * smoothT,
-        legRate: 10 + 8 * smoothT,
-        rootRate: 11 + 8.5 * smoothT,
-        comRate: 11 + 7.5 * smoothT,
+        upperRate: 8.5 + 7.0 * smoothT,
+        legRate: 8.5 + 6.5 * smoothT,
+        rootRate: 9.5 + 6.5 * smoothT,
+        comRate: 9.5 + 6.0 * smoothT,
         isCrossfading: hasTransition,
       };
     }
     // Follow-through & recovery settle: deliberate, weighty, stylish glide
     return {
-      upperRate: 11 + 4.5 * smoothT,
-      legRate: 11 + 4.5 * smoothT,
-      rootRate: 12 + 5 * smoothT,
-      comRate: 12 + 4.5 * smoothT,
+      upperRate: 9.5 + 4.0 * smoothT,
+      legRate: 9.5 + 4.0 * smoothT,
+      rootRate: 10.0 + 4.5 * smoothT,
+      comRate: 10.0 + 4.0 * smoothT,
       isCrossfading: hasTransition,
     };
   }
@@ -5589,10 +5651,20 @@ export function computePoseBlendRates(opts: {
   if (mode === 'zanshin') {
     // Stylish post-combo hold & return to neutral guard
     return {
-      upperRate: 9.5 + 5.0 * smoothT,
-      legRate: 10.0 + 4.5 * smoothT,
-      rootRate: 10.0 + 5.5 * smoothT,
-      comRate: 9.5 + 4.5 * smoothT,
+      upperRate: 8.0 + 4.5 * smoothT,
+      legRate: 8.5 + 4.0 * smoothT,
+      rootRate: 8.5 + 4.5 * smoothT,
+      comRate: 8.0 + 4.0 * smoothT,
+      isCrossfading: hasTransition,
+    };
+  }
+
+  if (mode === 'stop') {
+    return {
+      upperRate: 9.5 + 4.5 * smoothT,
+      legRate: 10.5 + 5.0 * smoothT,
+      rootRate: 10.0 + 4.5 * smoothT,
+      comRate: 10.0 + 4.5 * smoothT,
       isCrossfading: hasTransition,
     };
   }
@@ -5607,7 +5679,7 @@ export function computePoseBlendRates(opts: {
     };
   }
 
-  // Idle / run / guard / stop / land
+  // Idle / run / guard / land
   const isEarlyMode = modeAge < 0.28;
   return {
     upperRate: isEarlyMode ? 10.5 + 6.5 * smoothT : 16.5,

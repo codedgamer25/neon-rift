@@ -770,10 +770,11 @@ export class LocomotionFx {
     const life = opts?.life ?? (isGold ? 0.34 : 0.30);
 
     // Primary razor 4-point specular glint right at the attacker's chest/weapon lead
-    this.spawnImpactCrossFlash(x, y, z, glintScale, flareHex, life);
-    // Crisp tight expanding halo ring facing the camera/horizon so the parry/evade timing is readable
-    this.spawnShockRing(x, y, z, 0, 1, 0, 0.24, ringRadius, ringHex, life * 0.85, 0.86);
-    this.spawnShockRing(x, y, z, 0, 0, 1, 0.16, ringRadius * 0.72, 0xffffff, life * 0.58, 0.72);
+    this.spawnImpactCrossFlash(x, y, z, glintScale * 0.85, flareHex, life);
+    // Wuthering Waves converging twin halo: inner steady lock ring + outer converging ring shrinking onto target
+    this.spawnShockRing(x, y, z, 0, 1, 0, ringRadius * 0.56, ringRadius * 0.52, ringHex, life * 0.96, 0.88);
+    this.spawnShockRing(x, y, z, 0, 1, 0, ringRadius * 1.48, ringRadius * 0.52, flareHex, life, 0.92);
+    this.spawnShockRing(x, y, z, 0, 0, 1, ringRadius * 1.15, ringRadius * 0.44, 0xffffff, life * 0.88, 0.76);
     this.totalTelegraphsEmitted += 1;
   }
 
