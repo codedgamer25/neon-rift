@@ -337,6 +337,49 @@ func _run_tests() -> void:
 			_assert(max_abs_yaw > 0.10 and max_abs_yaw < 0.85, "Sword %s stays grounded facing opponent without spinning (max_yaw=%.2f)" % [str(move["id"]), max_abs_yaw])
 			_assert(max_grip_flip < 0.1, "Sword %s maintains true forward katana grip" % str(move["id"]))
 
+		# v2.9.0 Wuthering Waves Movement, Cancel & Model Interaction Tests
+		var glide_start: float = main_inst.player.compute_dash_glide_speed(main_inst.player.DASH_DURATION)
+		var glide_end: float = main_inst.player.compute_dash_glide_speed(0.02)
+		_assert(glide_start > 19.0 and glide_end < 9.0, "Impulse-Glide Dodge decelerates smoothly from burst (%.1f) to stride (%.1f)" % [glide_start, glide_end])
+
+		main_inst.player.dash_timer = 0.0
+		main_inst.player.weave_timer = 0.0
+		main_inst.player.guard_broken = false
+		main_inst.player.stagger_timer = 0.0
+		main_inst.player.hit_react_timer = 0.0
+		main_inst.player._execute_attack("light")
+		var parry_cancel_ok: bool = main_inst.player.trigger_parry_guard()
+		_assert(parry_cancel_ok and main_inst.player.active_attack.is_empty() and main_inst.player.is_guarding and main_inst.player.parry_window_timer > 0.15, "Instant [L] Parry Guard cancels active swing into tight parry window")
+		main_inst.player.is_guarding = false
+		main_inst.player.parry_window_timer = 0.0
+
+		tgt_e.is_dummy = false
+		tgt_e.is_drone = false
+		tgt_e.current_unblockable = false
+		tgt_e.state = tgt_e.State.WINDUP
+		tgt_e.windup_duration = 0.30
+		tgt_e.state_timer = 0.12
+		tgt_e.daze = 80.0
+		_assert(tgt_e.is_in_counter_parry_window(), "Enemy inside late parryable windup enters Counter-Parry window")
+		tgt_e.on_blade_clashed(Vector3.FORWARD)
+		_assert(tgt_e.state == tgt_e.State.STAGGERED and tgt_e.daze == 0.0, "Active-Attack Counter-Parry shreds Vibration/Daze & triggers Vibration Break stagger")
+
+		main_inst.player.rig.update_combat_pose({"delta": 0.08, "mode": "run", "move_speed_ratio": 1.0, "turn_lean": 0.28})
+		main_inst.player.rig._process(0.08)
+		main_inst.player.rig.update_combat_pose({"delta": 0.08, "mode": "run", "move_speed_ratio": 1.0, "turn_lean": 0.28})
+		main_inst.player.rig._process(0.08)
+		_assert(absf(main_inst.player.rig.visual_pivot.rotation.z) > 0.04, "Centripetal Turn-Banking rolls torso smoothly into turns (roll_z=%.3f)" % main_inst.player.rig.visual_pivot.rotation.z)
+		main_inst.player.rig.update_combat_pose({"delta": 0.06, "mode": "stop", "sub_progress": 0.45})
+		main_inst.player.rig._process(0.06)
+		_assert(absf(main_inst.player.rig.visual_pivot.rotation.y) < 0.7, "Momentum Stop-Plant settles upright without spinning")
+
+		main_inst.player.dash_timer = main_inst.player.DASH_DURATION
+		main_inst.player._evade_rewarded_this_dash = false
+		main_inst.player.receive_enemy_hit(18.0, Vector3(0.0, 0.0, -1.0), false)
+		hitstop.reset()
+		main_inst.player._execute_attack("light")
+		_assert(main_inst.player.last_move_name == "SHUNSHIN DODGE COUNTER" and main_inst.player.combo_step == 2, "Just-Frame Evade -> Light triggers SHUNSHIN DODGE COUNTER & chains into Hit 3")
+
 		main_inst.queue_free()
 
 	print("=== Tests complete. Failures: %d ===" % _failures)

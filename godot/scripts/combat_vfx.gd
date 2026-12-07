@@ -739,7 +739,7 @@ func emit_telegraph_glint(pos: Vector3, is_unblockable: bool = false, scale_mul:
 	_telegraph_cursor = (_telegraph_cursor + 1) % _max_telegraphs
 
 	var col := Color(1.0, 0.22, 0.34) if is_unblockable else Color(1.0, 0.88, 0.28)
-	var clamped_scale := clampf(scale_mul * 0.46, 0.42, 0.78)
+	var clamped_scale := clampf(scale_mul * 0.60, 0.54, 0.94)
 	slot["active"] = true
 	slot["age"] = 0.0
 	slot["life"] = life

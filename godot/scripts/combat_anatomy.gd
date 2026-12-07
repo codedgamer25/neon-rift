@@ -248,23 +248,26 @@ static func compute_pose_blend_rates(mode: String, mode_age: float, transition_a
 
 	if mode == "attack":
 		if kinetic_phase == "drive":
-			return {"upper": 14.5 + 12.5 * st, "leg": 13.5 + 10.5 * st, "root": 26.0 if is_spinning else (15.0 + 11.0 * st), "com": 15.0 + 11.0 * st}
+			return {"upper": 11.5 + 9.5 * st, "leg": 11.0 + 8.5 * st, "root": 22.0 if is_spinning else (12.0 + 8.5 * st), "com": 12.0 + 8.5 * st}
 		if kinetic_phase == "anticipation":
-			return {"upper": 10.0 + 9.0 * st, "leg": 10.0 + 8.0 * st, "root": 11.0 + 8.5 * st, "com": 11.0 + 7.5 * st}
-		return {"upper": 11.0 + 4.5 * st, "leg": 11.0 + 4.5 * st, "root": 12.0 + 5.0 * st, "com": 12.0 + 4.5 * st}
+			return {"upper": 8.8 + 7.2 * st, "leg": 8.8 + 6.8 * st, "root": 9.5 + 7.0 * st, "com": 9.5 + 6.5 * st}
+		return {"upper": 9.5 + 4.5 * st, "leg": 9.5 + 4.5 * st, "root": 10.5 + 4.5 * st, "com": 10.5 + 4.5 * st}
+
+	if mode == "stop":
+		return {"upper": 11.5 + 6.5 * st, "leg": 12.5 + 7.0 * st, "root": 11.5 + 6.5 * st, "com": 12.0 + 6.0 * st}
 
 	if mode == "zanshin":
-		return {"upper": 9.5 + 5.0 * st, "leg": 10.0 + 4.5 * st, "root": 10.0 + 5.5 * st, "com": 9.5 + 4.5 * st}
+		return {"upper": 8.5 + 4.5 * st, "leg": 9.0 + 4.5 * st, "root": 9.0 + 5.0 * st, "com": 8.5 + 4.5 * st}
 
 	if mode in ["parry", "dash", "weave", "hit", "guard_break"]:
-		return {"upper": 16.5 + 10.5 * st, "leg": 15.0 + 10.0 * st, "root": 16.5 + 10.5 * st, "com": 16.5 + 8.5 * st}
+		return {"upper": 14.5 + 9.5 * st, "leg": 13.5 + 9.0 * st, "root": 14.5 + 9.5 * st, "com": 14.5 + 8.0 * st}
 
 	var early := mode_age < 0.28
 	return {
-		"upper": (10.5 + 6.5 * st) if early else 16.5,
-		"leg": (11.5 + 6.0 * st) if early else 18.0,
-		"root": (11.0 + 5.5 * st) if early else 15.5,
-		"com": 13.5,
+		"upper": (9.5 + 6.0 * st) if early else 15.0,
+		"leg": (10.5 + 5.5 * st) if early else 16.5,
+		"root": (10.0 + 5.0 * st) if early else 14.5,
+		"com": 12.5,
 	}
 
 

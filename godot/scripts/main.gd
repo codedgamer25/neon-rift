@@ -251,14 +251,18 @@ func _physics_process(delta: float) -> void:
 	# 2. Physical Actor-to-Actor Anti-Clip Separation (models NEVER clip inside each other!)
 	_resolve_actor_separation(delta)
 
-	# 3. Check Active Sword Blade Clashes (exact 3D steel-on-steel contact midpoint!)
-	if _clash_cooldown <= 0.0 and player.is_swinging_blade():
+	# 3. Wuthering Waves Active-Attack Counter-Parries & Blade Clashes (steel-on-steel contact!)
+	if _clash_cooldown <= 0.0 and player.clash_cooldown <= 0.0 and (player.is_swinging_blade() or player.is_active_melee_swing()):
 		for e in enemies:
-			if not is_instance_valid(e) or not e.is_swinging_blade():
+			if not is_instance_valid(e) or e.state == e.State.KO:
+				continue
+			var mutual_blade: bool = player.is_swinging_blade() and bool(e.is_swinging_blade())
+			var counter_parry: bool = (not mutual_blade) and bool(e.is_in_counter_parry_window())
+			if not mutual_blade and not counter_parry:
 				continue
 			var dist := player.global_position.distance_to(e.global_position)
-			if dist <= 3.6:
-				_clash_cooldown = 0.50
+			if dist <= 3.8:
+				_clash_cooldown = 0.42
 				var mid := player.global_position.lerp(e.global_position, 0.5) + Vector3(0, 1.16, 0)
 				if player.rig != null and e.rig != null:
 					var pb: Dictionary = player.rig.get_blade_points()
@@ -269,12 +273,22 @@ func _physics_process(delta: float) -> void:
 				var push := (player.global_position - e.global_position)
 				push.y = 0.0
 				push = push.normalized() if push.length_squared() > 0.001 else Vector3.BACK
-				player.cancel_swing_from_clash(push)
-				e.on_blade_clashed(-push)
-				vfx_node.emit_blade_clash(mid, push)
-				HitstopManager.trigger_hitstop(CombatData.HitstopTier.PARRY, Color(1.0, 0.92, 0.38))
-				FoleyAudio.play_bank("parry", -0.5, 0.95, 1.06)
-				ui.spawn_world_popup(mid + Vector3(0, 0.48, 0), "BLADE CLASH", Color(1.0, 0.90, 0.32), true)
+				if mutual_blade:
+					player.cancel_swing_from_clash(push)
+					e.on_blade_clashed(-push)
+					vfx_node.emit_blade_clash(mid, push)
+					HitstopManager.trigger_hitstop(CombatData.HitstopTier.HEAVY, Color(1.0, 0.92, 0.38))
+					FoleyAudio.play_bank("parry", -0.5, 0.96, 1.08)
+					ui.spawn_world_popup(mid + Vector3(0, 0.48, 0), "BLADE CLASH", Color(1.0, 0.90, 0.32), true)
+				else:
+					player.on_counter_parry_clash(push)
+					e.on_blade_clashed(-push)
+					vfx_node.emit_blade_clash(mid, push)
+					vfx_node.emit_parry_burst(mid, -push, false)
+					HitstopManager.trigger_hitstop(CombatData.HitstopTier.HEAVY, Color(1.0, 0.92, 0.38))
+					FoleyAudio.play_bank("parry", -0.4, 1.02, 1.14)
+					var broke: bool = (e.state == e.State.STAGGERED)
+					ui.spawn_world_popup(mid + Vector3(0, 0.50, 0), "VIBRATION BROKEN!" if broke else "COUNTER PARRY!", Color(1.0, 0.90, 0.32), true)
 				break
 
 	# 4. Auto-pickup fallen player weapon when running over it (+ Rival weapon recovery!)

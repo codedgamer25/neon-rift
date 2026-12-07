@@ -7,11 +7,14 @@ signal callout_requested(world_pos: Vector3, text: String, color: Color)
 signal weapon_disarmed(drop_pos: Vector3, weapon_scene: PackedScene)
 signal died
 
-const BASE_MOVE_SPEED: float = 10.4
+const BASE_MOVE_SPEED: float = 7.6
 const JUMP_VELOCITY: float = 11.4
 const GRAVITY: float = 28.0
-const DASH_SPEED: float = 27.0
-const DASH_DURATION: float = 0.22
+const DASH_SPEED: float = 21.5
+const DASH_DURATION: float = 0.28
+const DASH_COOLDOWN: float = 0.34
+const ZANSHIN_DURATION: float = 0.68
+const STOP_DURATION: float = 0.24
 
 var rig: Node3D
 var vfx: Node3D
@@ -41,6 +44,8 @@ var stagger_timer: float = 0.0
 var combat_style: int = CombatData.CombatStyle.WEAPON
 var armed: bool = true
 var yaw: float = PI
+var _prev_yaw: float = PI
+var turn_lean: float = 0.0
 var camera_yaw: float = 0.0
 
 var jumps_left: int = 2
@@ -55,6 +60,7 @@ var _was_on_floor: bool = true
 var land_timer: float = 0.0
 var air_flip_timer: float = 0.0
 var zanshin_timer: float = 0.0
+var stop_timer: float = 0.0
 var last_attack_id: String = ""
 var hit_react_timer: float = 0.0
 var hit_react_zone: String = "jaw_head"
@@ -69,6 +75,9 @@ var guard_hold_sec: float = 0.0
 var parry_window_timer: float = 0.0
 var counter_window_timer: float = 0.0
 var counter_step: int = 0
+var evade_counter_ready: bool = false
+var invuln_timer: float = 0.0
+var clash_cooldown: float = 0.0
 
 var combo_step: int = 0
 var active_attack: Dictionary = {}
@@ -144,6 +153,8 @@ func reset_for_sector(new_radius: float, start_pos: Vector3 = Vector3(0.0, 0.1, 
 	position = start_pos
 	velocity = Vector3.ZERO
 	yaw = PI
+	_prev_yaw = PI
+	turn_lean = 0.0
 	rotation.y = yaw
 	max_hp = 150.0 if operative_id == "automaton" else 120.0
 	hp = max_hp
@@ -155,6 +166,7 @@ func reset_for_sector(new_radius: float, start_pos: Vector3 = Vector3(0.0, 0.1, 
 	guard_break_timer = 0.0
 	parry_anim_timer = 0.0
 	zanshin_timer = 0.0
+	stop_timer = 0.0
 	land_timer = 0.0
 	air_flip_timer = 0.0
 	hit_react_timer = 0.0
@@ -163,6 +175,9 @@ func reset_for_sector(new_radius: float, start_pos: Vector3 = Vector3(0.0, 0.1, 
 	combo_step = 0
 	counter_step = 0
 	counter_window_timer = 0.0
+	evade_counter_ready = false
+	invuln_timer = 0.0
+	clash_cooldown = 0.0
 	active_attack = {}
 	buffered_action = ""
 	combo_count = 0
@@ -211,6 +226,12 @@ func is_stunned() -> bool:
 	return stagger_timer > 0.0 or guard_broken or hit_react_timer > 0.08
 
 
+func compute_dash_glide_speed(dash_rem: float) -> float:
+	var dash_prog := clampf(1.0 - dash_rem / maxf(0.01, DASH_DURATION), 0.0, 1.0)
+	var base := lerpf(DASH_SPEED, BASE_MOVE_SPEED * 0.78, pow(dash_prog, 0.65))
+	return base * speed_mul * (CombatData.PLAYER_AWAKENING_SPEED_MUL if is_awakened else 1.0)
+
+
 func is_swinging_blade() -> bool:
 	if active_attack.is_empty():
 		return false
@@ -221,17 +242,59 @@ func is_swinging_blade() -> bool:
 	return attack_timer >= float(active_attack["active_start"]) * 0.75 and attack_timer <= float(active_attack["active_end"]) * 1.15
 
 
+func is_active_melee_swing() -> bool:
+	if active_attack.is_empty():
+		return false
+	return attack_timer >= float(active_attack.get("active_start", 0.08)) * 0.72 and attack_timer <= float(active_attack.get("active_end", 0.26)) * 1.12
+
+
 func cancel_swing_from_clash(push_dir: Vector3) -> void:
 	active_attack = {}
 	attack_timer = 0.0
 	blade_clash_count += 1
+	clash_cooldown = 0.28
+	invuln_timer = maxf(invuln_timer, 0.24)
 	counter_window_timer = CombatData.COUNTER_CHAIN_WINDOW_SEC
 	counter_step = 0
 	energy = minf(CombatData.MAX_ENERGY, energy + 18.0)
 	add_style_points(120.0, "blade_clash")
-	velocity.x = push_dir.x * 11.5
-	velocity.z = push_dir.z * 11.5
+	velocity.x = push_dir.x * 3.2
+	velocity.z = push_dir.z * 3.2
 	_emit_stats()
+
+
+func on_counter_parry_clash(push_dir: Vector3) -> void:
+	parry_count += 1
+	blade_clash_count += 1
+	clash_cooldown = 0.26
+	invuln_timer = maxf(invuln_timer, 0.24)
+	counter_window_timer = CombatData.COUNTER_CHAIN_WINDOW_SEC
+	energy = minf(CombatData.MAX_ENERGY, energy + 16.0)
+	add_style_points(95.0, "counter_parry")
+	velocity.x = push_dir.x * 2.4
+	velocity.z = push_dir.z * 2.4
+	if rig != null:
+		rig.trigger_local_hitlag(0.048, push_dir, 0.024)
+	_emit_stats()
+
+
+func trigger_parry_guard() -> bool:
+	if is_stunned() or dash_timer > 0.0 or weave_timer > 0.0 or guard_broken:
+		return false
+	active_attack = {}
+	attack_timer = 0.0
+	buffered_action = ""
+	buffer_timer = 0.0
+	stop_timer = 0.0
+	zanshin_timer = 0.0
+	is_guarding = true
+	guard_hold_sec = 0.0
+	parry_window_timer = CombatData.PERFECT_PARRY_WINDOW_SEC
+	if is_instance_valid(locked_target):
+		var to_e := locked_target.global_position - global_position
+		if Vector2(to_e.x, to_e.z).length_squared() > 0.04:
+			yaw = atan2(to_e.x, to_e.z)
+	return true
 
 
 func pickup_weapon() -> void:
@@ -270,6 +333,9 @@ func _physics_process(delta: float) -> void:
 	guard_recoil_timer = maxf(0.0, guard_recoil_timer - delta)
 	guard_break_timer = maxf(0.0, guard_break_timer - delta)
 	zanshin_timer = maxf(0.0, zanshin_timer - delta)
+	stop_timer = maxf(0.0, stop_timer - delta)
+	invuln_timer = maxf(0.0, invuln_timer - delta)
+	clash_cooldown = maxf(0.0, clash_cooldown - delta)
 	land_timer = maxf(0.0, land_timer - delta)
 	air_flip_timer = maxf(0.0, air_flip_timer - delta)
 	hit_react_timer = maxf(0.0, hit_react_timer - delta)
@@ -283,6 +349,7 @@ func _physics_process(delta: float) -> void:
 		counter_window_timer = maxf(0.0, counter_window_timer - delta)
 		if counter_window_timer <= 0.0:
 			counter_step = 0
+			evade_counter_ready = false
 
 	if combo_count > 0:
 		combo_decay_timer -= delta
@@ -353,16 +420,9 @@ func _physics_process(delta: float) -> void:
 			attack_timer = 0.0
 			_execute_attack("stance_flash")
 
-	# Guard / Tight Parry [L] — allows instant parry-cancel out of idle/run/guard!
-	if Input.is_action_just_pressed("parry") and not guard_broken:
-		is_guarding = true
-		guard_hold_sec = 0.0
-		parry_window_timer = CombatData.PERFECT_PARRY_WINDOW_SEC
-		zanshin_timer = 0.0
-		if is_instance_valid(locked_target):
-			var to_e := locked_target.global_position - global_position
-			if Vector2(to_e.x, to_e.z).length_squared() > 0.04:
-				yaw = atan2(to_e.x, to_e.z)
+	# Guard / Tight Parry [L] — instant defensive cancel out of ANY non-stunned active attack!
+	if Input.is_action_just_pressed("parry"):
+		trigger_parry_guard()
 	elif Input.is_action_pressed("parry") and not guard_broken:
 		is_guarding = true
 		guard_hold_sec += delta
@@ -388,6 +448,7 @@ func _physics_process(delta: float) -> void:
 		weave_cooldown = CombatData.MICRO_WEAVE_COOLDOWN * (0.72 if is_awakened else 1.0) * shibu_cd
 		slip_triggered_this_weave = false
 		zanshin_timer = 0.0
+		stop_timer = 0.0
 		FoleyAudio.play_bank("dash", -4.0, 1.05, 1.18)
 		if vfx != null:
 			vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.88, 0.24) if is_awakened else Color(0.25, 0.88, 1.0))
@@ -424,6 +485,7 @@ func _physics_process(delta: float) -> void:
 		var is_double := not on_floor and jumps_left == 1
 		active_attack = {}
 		zanshin_timer = 0.0
+		stop_timer = 0.0
 		velocity.y = JUMP_VELOCITY * (1.10 if is_awakened else 1.0)
 		jumps_left = maxi(0, jumps_left - 1)
 		coyote_timer = 0.0
@@ -434,7 +496,7 @@ func _physics_process(delta: float) -> void:
 		if vfx != null:
 			vfx.emit_dust(global_position, 6)
 
-	# Combat Inputs (Meter Specials + Combos)
+	# Combat Inputs (Meter Specials + Combos + Just-Frame Dodge Counter)
 	if Input.is_action_just_pressed("overdrive"):
 		_request_attack("overdrive")
 	elif Input.is_action_just_pressed("special_3"):
@@ -448,9 +510,9 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("attack_heavy"):
 		_request_attack("heavy")
 	elif Input.is_action_just_pressed("attack_light"):
-		_request_attack("dash_strike" if dash_timer > 0.0 else "light")
+		_request_attack("light" if (evade_counter_ready and counter_window_timer > 0.0) else ("dash_strike" if dash_timer > 0.0 else "light"))
 
-	# Step Active Attack & Multi-Hit Sub-Beats (Genshin-style local hitlag + seamless early combo-cancel!)
+	# Step Active Attack & Multi-Hit Sub-Beats (local hitlag + readable Wuthering Waves cancel window!)
 	var blade_trail_on := false
 	var in_local_hitlag: bool = (rig != null and float(rig.local_hitlag_timer) > 0.0)
 	var style_atk_mul := float(s_bonus["atk_speed_mul"])
@@ -511,7 +573,7 @@ func _physics_process(delta: float) -> void:
 						vfx.emit_attack_slash(global_position, yaw, pose_name, slash_col, heavy_vfx)
 				attack_impact_requested.emit(scaled_spec, global_position, yaw)
 
-		# Genshin Seamless Combo-Chain Cancel: chain right out of follow-through when buffered!
+		# Seamless Combo-Chain Cancel: chain right out of follow-through when buffered!
 		if buffered_action != "" and attack_timer >= cancel_start and hits_fired_in_swing >= total_hits:
 			last_attack_id = str(active_attack.get("id", ""))
 			var next_act := buffered_action
@@ -524,26 +586,27 @@ func _physics_process(delta: float) -> void:
 			last_attack_id = str(active_attack.get("id", ""))
 			active_attack = {}
 			attack_timer = 0.0
-			zanshin_timer = 0.56
+			zanshin_timer = ZANSHIN_DURATION
 	elif combo_window_timer > 0.0:
 		combo_window_timer = maxf(0.0, combo_window_timer - delta)
 		if combo_window_timer <= 0.0:
 			combo_step = 0
 
-	# Locomotion Physics (Bell-Curved Root-Motion Step + Standoff Clamp + Smooth Sprint Cancel!)
+	# Locomotion Physics (Impulse-Glide Dodge + Turn Banking + Grounded Stop Braking Plant)
 	var aw_spd := CombatData.PLAYER_AWAKENING_SPEED_MUL if is_awakened else 1.0
 	var style_spd := float(s_bonus["speed_mul"])
 	var move_vec := _get_move_vector()
 	if dash_timer > 0.0:
+		var dash_spd := compute_dash_glide_speed(dash_timer) * style_spd
 		dash_timer = maxf(0.0, dash_timer - delta)
-		velocity.x = dash_dir.x * DASH_SPEED * speed_mul * aw_spd * style_spd
-		velocity.z = dash_dir.z * DASH_SPEED * speed_mul * aw_spd * style_spd
+		velocity.x = dash_dir.x * dash_spd
+		velocity.z = dash_dir.z * dash_spd
 		if not is_on_floor():
 			velocity.y = 0.0
 	elif not active_attack.is_empty():
-		var dur_l := maxf(0.05, float(active_attack.get("duration", 0.36)))
+		var dur_l := maxf(0.05, float(active_attack.get("duration", 0.44)))
 		var prog_l := clampf(attack_timer / dur_l, 0.0, 1.0)
-		# Smooth movement cancel out of late recovery frames (Genshin responsiveness!)
+		# Smooth movement cancel out of late recovery frames
 		if prog_l >= 0.74 and move_vec.length_squared() > 0.16 and buffered_action == "":
 			last_attack_id = str(active_attack.get("id", ""))
 			active_attack = {}
@@ -555,7 +618,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			# Bell-shaped forward root-motion step that plants cleanly at weapon contact range!
 			var step_env := sin(clampf(prog_l / 0.56, 0.0, 1.0) * PI) if prog_l < 0.58 else 0.0
-			var lunge: float = float(active_attack.get("lunge", 0.0)) * (0.52 if is_awakened else 0.44) * step_env
+			var lunge: float = float(active_attack.get("lunge", 0.0)) * (0.50 if is_awakened else 0.44) * step_env
 			if is_instance_valid(locked_target):
 				var standoff_l := 1.62 if (combat_style == CombatData.CombatStyle.WEAPON and armed) else 1.18
 				var dist_l := Vector2(locked_target.global_position.x - global_position.x, locked_target.global_position.z - global_position.z).length()
@@ -567,20 +630,27 @@ func _physics_process(delta: float) -> void:
 			velocity.x = lerpf(velocity.x, fwd.x * lunge, 1.0 - exp(-16.0 * delta))
 			velocity.z = lerpf(velocity.z, fwd.z * lunge, 1.0 - exp(-16.0 * delta))
 	else:
-		var spd := BASE_MOVE_SPEED * speed_mul * aw_spd * style_spd * (0.45 if is_guarding else 1.0)
-		velocity.x = lerpf(velocity.x, move_vec.x * spd, 1.0 - exp(-18.0 * delta))
-		velocity.z = lerpf(velocity.z, move_vec.z * spd, 1.0 - exp(-18.0 * delta))
-		if move_vec.length_squared() > 0.01:
+		if move_vec.length_squared() > 0.001:
+			stop_timer = 0.0
 			zanshin_timer = 0.0
-			yaw = lerp_angle(yaw, atan2(move_vec.x, move_vec.z), 1.0 - exp(-18.0 * delta))
+			var spd := BASE_MOVE_SPEED * speed_mul * aw_spd * style_spd * (0.45 if is_guarding else 1.0)
+			velocity.x = lerpf(velocity.x, move_vec.x * spd, 1.0 - exp(-16.5 * delta))
+			velocity.z = lerpf(velocity.z, move_vec.z * spd, 1.0 - exp(-16.5 * delta))
+			yaw = lerp_angle(yaw, atan2(move_vec.x, move_vec.z), 1.0 - exp(-13.5 * delta))
 			if is_awakened and _awaken_ghost_cd <= 0.0:
 				_awaken_ghost_cd = 0.24
 				if vfx != null:
 					vfx.spawn_afterimage(global_position, yaw, Color(1.0, 0.88, 0.32))
-		elif is_guarding and is_instance_valid(locked_target):
-			var d_lock := locked_target.global_position - global_position
-			if Vector2(d_lock.x, d_lock.z).length_squared() > 0.04:
-				yaw = lerp_angle(yaw, atan2(d_lock.x, d_lock.z), 1.0 - exp(-18.0 * delta))
+		else:
+			var cur_h := Vector2(velocity.x, velocity.z).length()
+			if is_on_floor() and cur_h > 4.2 and stop_timer <= 0.0 and not is_guarding:
+				stop_timer = STOP_DURATION
+			velocity.x = move_toward(velocity.x, 0.0, 34.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 34.0 * delta)
+			if is_guarding and is_instance_valid(locked_target):
+				var d_lock := locked_target.global_position - global_position
+				if Vector2(d_lock.x, d_lock.z).length_squared() > 0.04:
+					yaw = lerp_angle(yaw, atan2(d_lock.x, d_lock.z), 1.0 - exp(-16.0 * delta))
 
 	if not is_on_floor():
 		if is_diving_slam:
@@ -589,7 +659,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= GRAVITY * delta
 	else:
 		var h_spd := Vector2(velocity.x, velocity.z).length()
-		if h_spd > 6.5:
+		if h_spd > 5.8:
 			stride_dust_accum += h_spd * delta
 			if stride_dust_accum >= 2.6:
 				stride_dust_accum = 0.0
@@ -625,6 +695,13 @@ func _physics_process(delta: float) -> void:
 			global_position.x = clamped.x
 			global_position.z = clamped.y
 
+	var yaw_delta := wrapf(yaw - _prev_yaw, -PI, PI)
+	_prev_yaw = yaw
+	var yaw_rate := yaw_delta / maxf(0.001, delta)
+	var h_vel_len := Vector2(velocity.x, velocity.z).length()
+	var tgt_bank := clampf(-yaw_rate * 0.048, -0.30, 0.30) if (h_vel_len > 2.2 and active_attack.is_empty() and not is_guarding) else 0.0
+	turn_lean = lerpf(turn_lean, tgt_bank, 1.0 - exp(-12.0 * delta))
+
 	rotation.y = yaw
 	if rig != null:
 		var h_spd := Vector2(velocity.x, velocity.z).length()
@@ -654,11 +731,14 @@ func _physics_process(delta: float) -> void:
 		elif land_timer > 0.0 and h_spd < 2.2:
 			pose_mode = "land"
 			sub_prog = 1.0 - clampf(land_timer / 0.24, 0.0, 1.0)
+		elif stop_timer > 0.0 and is_on_floor() and h_spd < 4.5:
+			pose_mode = "stop"
+			sub_prog = 1.0 - clampf(stop_timer / STOP_DURATION, 0.0, 1.0)
 		elif h_spd > 0.55:
 			pose_mode = "run"
 		elif zanshin_timer > 0.0:
 			pose_mode = "zanshin"
-			sub_prog = 1.0 - clampf(zanshin_timer / 0.42, 0.0, 1.0)
+			sub_prog = 1.0 - clampf(zanshin_timer / ZANSHIN_DURATION, 0.0, 1.0)
 
 		var fwd_d := Vector3(sin(yaw), 0.0, cos(yaw))
 		var right_d := Vector3(cos(yaw), 0.0, -sin(yaw))
@@ -670,8 +750,8 @@ func _physics_process(delta: float) -> void:
 			"attack_id": str(active_attack.get("id", "")),
 			"pose_style": str(active_attack.get("pose", "")),
 			"attack_progress": atk_prog,
-			"active_start_frac": float(active_attack.get("active_start", 0.06)) / dur_a,
-			"active_end_frac": float(active_attack.get("active_end", 0.25)) / dur_a,
+			"active_start_frac": float(active_attack.get("active_start", 0.09)) / dur_a,
+			"active_end_frac": float(active_attack.get("active_end", 0.28)) / dur_a,
 			"sub_progress": sub_prog,
 			"guard_recoil": clampf(guard_recoil_timer / CombatData.GUARD_RECOIL_DURATION_SEC, 0.0, 1.0),
 			"weave_dir": weave_dir,
@@ -679,7 +759,8 @@ func _physics_process(delta: float) -> void:
 			"dash_progress": 1.0 - clampf(dash_timer / DASH_DURATION, 0.0, 1.0) if dash_timer > 0.0 else 0.0,
 			"dash_local_x": dash_dir.dot(right_d),
 			"dash_local_z": dash_dir.dot(fwd_d),
-			"move_speed_ratio": clampf(h_spd / (BASE_MOVE_SPEED * speed_mul), 0.0, 1.55),
+			"move_speed_ratio": clampf(h_spd / (BASE_MOVE_SPEED * speed_mul), 0.0, 1.45),
+			"turn_lean": turn_lean,
 			"vertical_vel": velocity.y,
 			"air_flip_progress": 1.0 - clampf(air_flip_timer / 0.36, 0.0, 1.0) if air_flip_timer > 0.0 else 0.0,
 			"last_attack_id": last_attack_id,
@@ -805,86 +886,104 @@ func _execute_attack(kind: String) -> void:
 			yaw = atan2(d.x, d.z)
 
 	var spec: Dictionary = {}
-	match kind:
-		"overdrive":
-			if energy < CombatData.OVERDRIVE_COST:
-				return
-			energy -= CombatData.OVERDRIVE_COST
-			trigger_awakening()
-			spec = CombatData.specials["overdrive"].duplicate()
-		"special_flurry":
-			if energy < CombatData.SPECIAL_1_COST:
-				return
-			energy -= CombatData.SPECIAL_1_COST
-			spec = CombatData.specials["special_flurry"].duplicate()
-			if vfx != null:
-				vfx.spawn_afterimage(global_position, yaw, Color(0.42, 0.90, 1.0))
-		"special_shockwave":
-			if energy < CombatData.SPECIAL_2_COST:
-				return
-			energy -= CombatData.SPECIAL_2_COST
-			spec = CombatData.specials["special_shockwave"].duplicate()
-			if vfx != null:
-				vfx.emit_shockwave(global_position, Color(1.0, 0.82, 0.28), 3.8)
-		"special_pierce":
-			if energy < CombatData.SPECIAL_3_COST:
-				return
-			energy -= CombatData.SPECIAL_3_COST
-			spec = CombatData.specials["special_pierce"].duplicate()
-			_perform_pierce_blink()
-		"stance_flash":
-			spec = CombatData.specials["stance_flash"].duplicate()
-			if combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed:
-				spec["pose"] = "cg_palm_cannon"
-				spec["blade_swing"] = false
-				spec["name"] = "FLASH MARTIAL SWAP"
-			if vfx != null:
-				vfx.emit_punch_ring(global_position + Vector3(0, 1.1, 0), Vector3(sin(yaw), 0.0, cos(yaw)), op_accent, 1.05)
-			add_style_points(85.0, "stance_flash")
-		"launcher":
-			spec = CombatData.specials["launcher"].duplicate()
-			velocity.y = CombatData.LAUNCHER_PLAYER_VY
-		"dash_strike":
-			dash_timer = 0.0
-			spec = CombatData.specials["dash_strike"].duplicate()
-			if vfx != null:
-				vfx.spawn_afterimage(global_position, yaw, Color(0.42, 0.90, 1.0))
-		"heavy":
-			if not is_on_floor():
-				spec = CombatData.specials["ground_slam"].duplicate()
-				is_diving_slam = true
-			elif is_instance_valid(locked_target) and locked_target.global_position.distance_to(global_position) <= 5.0 and (int(locked_target.state) == locked_target.State.STAGGERED or float(locked_target.parried_stun_timer) > 0.25):
-				spec = CombatData.specials["execution"].duplicate()
+	if kind in ["light", "dash_strike"] and evade_counter_ready and counter_window_timer > 0.0:
+		evade_counter_ready = false
+		counter_window_timer = 0.0
+		counter_step = 0
+		dash_timer = 0.0
+		weave_timer = 0.0
+		combo_step = 2
+		if combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed:
+			spec = CombatData.counter_combo[0].duplicate()
+			spec["id"] = "dodge_counter"
+			spec["name"] = "SHUNSHIN DODGE COUNTER"
+			spec["pose"] = "cg_counter_palm"
+			spec["blade_swing"] = false
+		else:
+			spec = CombatData.specials["dodge_counter"].duplicate()
+		if vfx != null:
+			vfx.spawn_afterimage(global_position, yaw, Color(0.24, 0.96, 1.0))
+	else:
+		match kind:
+			"overdrive":
+				if energy < CombatData.OVERDRIVE_COST:
+					return
+				energy -= CombatData.OVERDRIVE_COST
+				trigger_awakening()
+				spec = CombatData.specials["overdrive"].duplicate()
+			"special_flurry":
+				if energy < CombatData.SPECIAL_1_COST:
+					return
+				energy -= CombatData.SPECIAL_1_COST
+				spec = CombatData.specials["special_flurry"].duplicate()
+				if vfx != null:
+					vfx.spawn_afterimage(global_position, yaw, Color(0.42, 0.90, 1.0))
+			"special_shockwave":
+				if energy < CombatData.SPECIAL_2_COST:
+					return
+				energy -= CombatData.SPECIAL_2_COST
+				spec = CombatData.specials["special_shockwave"].duplicate()
+				if vfx != null:
+					vfx.emit_shockwave(global_position, Color(1.0, 0.82, 0.28), 3.8)
+			"special_pierce":
+				if energy < CombatData.SPECIAL_3_COST:
+					return
+				energy -= CombatData.SPECIAL_3_COST
+				spec = CombatData.specials["special_pierce"].duplicate()
+				_perform_pierce_blink()
+			"stance_flash":
+				spec = CombatData.specials["stance_flash"].duplicate()
 				if combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed:
 					spec["pose"] = "cg_palm_cannon"
 					spec["blade_swing"] = false
-				add_style_points(140.0, "execution")
-			else:
-				spec = CombatData.specials["heavy"].duplicate()
-		_:
-			if counter_window_timer > 0.0:
-				var c_idx := counter_step % CombatData.counter_combo.size()
-				spec = CombatData.counter_combo[c_idx].duplicate()
-				if combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed:
-					var h2h_poses := ["cg_counter_palm", "cg_spinkick", "cg_palm_cannon"]
-					spec["pose"] = h2h_poses[c_idx]
-					spec["blade_swing"] = false
-				counter_step += 1
-				if counter_step >= CombatData.counter_combo.size():
-					counter_window_timer = 0.0
-					counter_step = 0
+					spec["name"] = "FLASH MARTIAL SWAP"
+				if vfx != null:
+					vfx.emit_punch_ring(global_position + Vector3(0, 1.1, 0), Vector3(sin(yaw), 0.0, cos(yaw)), op_accent, 1.05)
+				add_style_points(85.0, "stance_flash")
+			"launcher":
+				spec = CombatData.specials["launcher"].duplicate()
+				velocity.y = CombatData.LAUNCHER_PLAYER_VY
+			"dash_strike":
+				dash_timer = 0.0
+				spec = CombatData.specials["dash_strike"].duplicate()
+				if vfx != null:
+					vfx.spawn_afterimage(global_position, yaw, Color(0.42, 0.90, 1.0))
+			"heavy":
+				if not is_on_floor():
+					spec = CombatData.specials["ground_slam"].duplicate()
+					is_diving_slam = true
+				elif is_instance_valid(locked_target) and locked_target.global_position.distance_to(global_position) <= 5.0 and (int(locked_target.state) == locked_target.State.STAGGERED or float(locked_target.parried_stun_timer) > 0.25):
+					spec = CombatData.specials["execution"].duplicate()
+					if combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed:
+						spec["pose"] = "cg_palm_cannon"
+						spec["blade_swing"] = false
+					add_style_points(140.0, "execution")
 				else:
-					counter_window_timer = CombatData.COUNTER_CHAIN_WINDOW_SEC
-			elif not is_on_floor():
-				var a_idx := combo_step % CombatData.air_combo.size()
-				combo_step += 1
-				spec = CombatData.air_combo[a_idx].duplicate()
-				velocity.y = CombatData.AIR_JUGGLE_HANG_VY * (1.18 if operative_id == "seraph" else 1.0)
-			else:
-				var bank := CombatData.sword_combo if (combat_style == CombatData.CombatStyle.WEAPON and armed) else CombatData.hand_combo
-				var idx := combo_step % bank.size()
-				combo_step = (idx + 1) % bank.size()
-				spec = bank[idx].duplicate()
+					spec = CombatData.specials["heavy"].duplicate()
+			_:
+				if counter_window_timer > 0.0:
+					var c_idx := counter_step % CombatData.counter_combo.size()
+					spec = CombatData.counter_combo[c_idx].duplicate()
+					if combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed:
+						var h2h_poses := ["cg_counter_palm", "cg_spinkick", "cg_palm_cannon"]
+						spec["pose"] = h2h_poses[c_idx]
+						spec["blade_swing"] = false
+					counter_step += 1
+					if counter_step >= CombatData.counter_combo.size():
+						counter_window_timer = 0.0
+						counter_step = 0
+					else:
+						counter_window_timer = CombatData.COUNTER_CHAIN_WINDOW_SEC
+				elif not is_on_floor():
+					var a_idx := combo_step % CombatData.air_combo.size()
+					combo_step += 1
+					spec = CombatData.air_combo[a_idx].duplicate()
+					velocity.y = CombatData.AIR_JUGGLE_HANG_VY * (1.18 if operative_id == "seraph" else 1.0)
+				else:
+					var bank := CombatData.sword_combo if (combat_style == CombatData.CombatStyle.WEAPON and armed) else CombatData.hand_combo
+					var idx := combo_step % bank.size()
+					combo_step = (idx + 1) % bank.size()
+					spec = bank[idx].duplicate()
 
 	if (combat_style == CombatData.CombatStyle.HAND_TO_HAND or not armed) and str(spec.get("pose", "")).begins_with("sword_"):
 		var id_str := str(spec.get("id", ""))
@@ -955,6 +1054,7 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 	if weave_timer > 0.0 and (CombatData.MICRO_WEAVE_DURATION - weave_timer) <= CombatData.MICRO_WEAVE_IFRAME_END:
 		if not slip_triggered_this_weave:
 			slip_triggered_this_weave = true
+			evade_counter_ready = true
 			counter_window_timer = CombatData.COUNTER_CHAIN_WINDOW_SEC
 			counter_step = 0
 			energy = minf(CombatData.MAX_ENERGY, energy + 20.0)
@@ -968,20 +1068,24 @@ func receive_enemy_hit(dmg: float, from_pos: Vector3, is_unblockable: bool = fal
 			_emit_stats()
 		return "perfect_slip"
 
-	# 2. Just-Frame Dash i-frames -> RIFT EVADE Reflex Slow-Mo (first 0.14s)
+	# 2. Just-Frame Dash i-frames -> RIFT EVADE Reflex Micro-Dilation (first 0.14s)
 	if dash_timer > (DASH_DURATION - 0.14) and not is_unblockable:
 		if not _evade_rewarded_this_dash:
 			_evade_rewarded_this_dash = true
+			evade_counter_ready = true
 			counter_window_timer = CombatData.COUNTER_CHAIN_WINDOW_SEC
 			counter_step = 0
 			energy = minf(CombatData.MAX_ENERGY, energy + 18.0)
 			add_style_points(115.0, "rift_evade")
-			HitstopManager.trigger_reflex_slowmo(0.22, 0.42)
+			HitstopManager.trigger_reflex_slowmo(0.16, 0.52)
 			FoleyAudio.play_bank("dash", -1.2, 1.20, 1.30)
 			if vfx != null:
 				vfx.spawn_afterimage(global_position, yaw, Color(0.32, 0.96, 1.0))
 			callout_requested.emit(global_position + Vector3(0, 1.9, 0), "RIFT EVADE", Color(0.35, 0.96, 1.0))
 			_emit_stats()
+		return "evaded"
+
+	if invuln_timer > 0.0 and not is_unblockable:
 		return "evaded"
 
 	# 3. Guard & Tight 0.18s Perfect Parry (Combat Gods exact defense resolution!)

@@ -76,7 +76,8 @@ var _mode_age: float = 0.0
 var _trans_age: float = 0.0
 var _trans_dur: float = 0.16
 var _stride_phase: float = 0.0
-var _smoothed_run_freq: float = 8.2
+var _smoothed_run_freq: float = 7.2
+var _smoothed_turn_bank: float = 0.0
 var _smoothed_visual_y: float = 0.0
 var _visual_y_vel: float = 0.0
 var _smoothed_com_x: float = 0.0
@@ -108,6 +109,7 @@ var _pose_input: Dictionary = {
 	"dash_local_x": 0.0,
 	"dash_local_z": 1.0,
 	"move_speed_ratio": 0.0,
+	"turn_lean": 0.0,
 	"vertical_vel": 0.0,
 	"air_flip_progress": 0.0,
 	"last_attack_id": "",
@@ -1253,8 +1255,11 @@ func _process(delta: float) -> void:
 	var attack_id: String = str(_pose_input.get("attack_id", ""))
 	var sub_p: float = clampf(float(_pose_input.get("sub_progress", 0.5)), 0.0, 1.0)
 	var speed_ratio: float = clampf(float(_pose_input.get("move_speed_ratio", 0.0)), 0.0, 1.35)
+	var turn_lean: float = clampf(float(_pose_input.get("turn_lean", 0.0)), -0.35, 0.35)
 	var air_flip_p: float = clampf(float(_pose_input.get("air_flip_progress", 0.0)), 0.0, 1.0)
 	var breathe := sin(_elapsed_time * 2.2) * 0.024 + sin(_elapsed_time * 1.1 + 0.6) * 0.010
+	var neck_yaw_add := 0.0
+	var neck_pitch_add := 0.0
 
 	var grip_flip_target := PI if (not is_h2h and stance == "phantom") else 0.0
 	var kick_pose: Dictionary = {}
@@ -1300,13 +1305,13 @@ func _process(delta: float) -> void:
 	var last_biomech: Dictionary = {}
 	var last_sword_bio: Dictionary = {}
 
-	var run_freq_scale := 0.88 if stance == "colossus" else (0.94 if stance == "greatsword" else (1.10 if stance == "phantom" else 1.02))
-	var tgt_run_freq := lerpf(8.2, 14.4, minf(1.0, CombatAnatomy.smoothstep_range(0.22, 0.85, speed_ratio))) * run_freq_scale
+	var run_freq_scale := 0.88 if stance == "colossus" else (0.94 if stance == "greatsword" else (1.06 if stance == "phantom" else 1.0))
+	var tgt_run_freq := lerpf(7.2, 11.2, minf(1.0, CombatAnatomy.smoothstep_range(0.15, 1.05, speed_ratio))) * run_freq_scale
 	if mode == "run":
 		_smoothed_run_freq = lerpf(_smoothed_run_freq, tgt_run_freq, 1.0 - exp(-10.0 * dt))
 		_stride_phase += dt * _smoothed_run_freq
 	else:
-		_smoothed_run_freq = lerpf(_smoothed_run_freq, 8.2 * run_freq_scale, 1.0 - exp(-6.0 * dt))
+		_smoothed_run_freq = lerpf(_smoothed_run_freq, 7.2 * run_freq_scale, 1.0 - exp(-6.0 * dt))
 
 	# ==========================================================================
 	# MODE STATE MACHINE (1:1 port of Combat Gods `applyKatanaCombatPose`)
@@ -1675,11 +1680,12 @@ func _process(delta: float) -> void:
 		var swing := sin(_stride_phase)
 		var bc := cos(_stride_phase)
 		var bounce := sqrt(bc * bc + 0.10) - sqrt(0.10)
-		var base_lean := 0.52 if stance == "phantom" else (0.36 if stance == "valkyrie" else (0.38 if stance == "colossus" else 0.44))
+		var base_lean := 0.50 if stance == "phantom" else (0.34 if stance == "valkyrie" else (0.36 if stance == "colossus" else 0.42))
 		body_yaw = lerpf(-0.14, -0.03, sb)
 		spine_twist = -0.08 + swing * (0.09 + 0.14 * sb) * (1.0 - pb * 0.35)
-		spine_lean = lerpf(0.26 if stance == "phantom" else 0.16, base_lean + 0.14, sb) + pb * 0.14
-		spine_roll = -swing * 0.055 * sb
+		spine_lean = lerpf(0.24 if stance == "phantom" else 0.16, base_lean + 0.12, sb) + pb * 0.12
+		spine_roll = -swing * 0.055 * sb + turn_lean * 0.55
+		neck_yaw_add = -turn_lean * 0.85
 		stance_drop = (0.072 if stance == "phantom" else 0.052) + 0.064 * sb + 0.042 * pb + bounce * 0.022
 		pelvis_twist_lead = swing * (0.14 + 0.06 * pb) * sb
 		if is_h2h:
@@ -1705,6 +1711,30 @@ func _process(delta: float) -> void:
 			l_fore = Vector3(-0.14 - maxf(0.0, ls) * 0.12, 0.24 + maxf(0.0, ls) * 0.48, 0.86 + ls * 0.14).normalized()
 			l_pole = Vector3(0.74, -0.40, -0.54).normalized()
 			left_curl = lerpf(0.34, 0.48, sb)
+
+	elif mode == "stop":
+		var brake := sin(minf(1.0, sub_p * 1.15) * PI)
+		var ease_out := CombatAnatomy.smoother_step_01(sub_p)
+		lunge_factor = lerpf(0.88, 0.36, ease_out)
+		stance_drop = 0.046 + 0.074 * brake
+		body_yaw = lerpf(-0.36, -0.18, ease_out)
+		spine_twist = lerpf(0.24, -0.12, ease_out)
+		spine_lean = lerpf(-0.14, 0.08, ease_out)
+		spine_roll = 0.08 * brake
+		neck_pitch_add = 0.06 * brake
+		if is_h2h:
+			r_upper = Vector3(-0.46, -0.42, lerpf(-0.42, 0.36, ease_out)).normalized()
+			r_fore = Vector3(-0.18, 0.12, lerpf(-0.44, 0.86, ease_out)).normalized()
+			l_upper = Vector3(0.42, -0.48, 0.72).normalized()
+			l_fore = Vector3(-0.34, 0.36, 0.86).normalized()
+			left_curl = 0.92
+		else:
+			r_upper = Vector3(-0.44, -0.64, lerpf(-0.28, 0.56, ease_out)).normalized()
+			r_fore = Vector3(-0.12, 0.02, lerpf(-0.36, 0.92, ease_out)).normalized()
+			blade_tgt = Vector3(-0.34, lerpf(0.18, 0.54, ease_out), lerpf(-0.42, 0.80, ease_out)).normalized()
+			l_upper = Vector3(0.42, -0.66, 0.58).normalized()
+			l_fore = Vector3(-0.26, 0.20, 0.94).normalized()
+			left_curl = 0.58
 
 	elif mode == "air":
 		var vy: float = float(_pose_input.get("vertical_vel", 0.0))
@@ -2176,7 +2206,7 @@ func _process(delta: float) -> void:
 		_prev_attack_key = atk_key
 		_mode_age = 0.0
 		_trans_age = 0.0
-		_trans_dur = 0.20 if mode in ["zanshin", "idle", "guard", "land"] else (0.16 if mode == "run" else (0.085 if mode in ["parry", "dash", "weave"] else 0.125))
+		_trans_dur = 0.20 if mode in ["zanshin", "idle", "guard", "land"] else (0.14 if mode == "stop" else (0.16 if mode == "run" else (0.085 if mode in ["parry", "dash", "weave"] else 0.125)))
 	elif mode == "attack" and _prev_attack_key != atk_key:
 		_prev_attack_key = atk_key
 		_mode_age += dt
@@ -2189,6 +2219,7 @@ func _process(delta: float) -> void:
 	var rates := CombatAnatomy.compute_pose_blend_rates(mode, _mode_age, _trans_age, _trans_dur, str(last_biomech.get("phase", "")), is_spinning)
 	var target_com_x := side_step * 0.075 + com_lat
 	var target_com_z := com_fwd
+	var tgt_turn_bank := (turn_lean * 0.45) if mode == "run" else 0.0
 
 	if not _ps_init:
 		_smoothed_visual_y = target_vis_y
@@ -2196,6 +2227,7 @@ func _process(delta: float) -> void:
 		_smoothed_grip_flip = grip_flip_target
 		_smoothed_com_x = target_com_x
 		_smoothed_com_z = target_com_z
+		_smoothed_turn_bank = tgt_turn_bank
 	else:
 		if _was_spinning and not is_spinning:
 			_smoothed_body_yaw = atan2(sin(_smoothed_body_yaw), cos(_smoothed_body_yaw))
@@ -2208,6 +2240,7 @@ func _process(delta: float) -> void:
 		_smoothed_com_x = xs.x; _com_x_vel = xs.y
 		var zs := CombatAnatomy.step_damped_spring_scalar(_smoothed_com_z, _com_z_vel, target_com_z, com_freq, 0.90, dt)
 		_smoothed_com_z = zs.x; _com_z_vel = zs.y
+		_smoothed_turn_bank = lerpf(_smoothed_turn_bank, tgt_turn_bank, 1.0 - exp(-10.5 * dt))
 		if is_spinning:
 			_smoothed_body_yaw = lerpf(_smoothed_body_yaw, body_yaw, 1.0 - exp(-float(rates["root"]) * dt))
 			_body_yaw_vel = 0.0
@@ -2223,7 +2256,7 @@ func _process(delta: float) -> void:
 
 	var shudder_off := _shudder_dir * (sin(_elapsed_time * 115.0) * _shudder_amp * clampf(_shudder_timer / 0.06, 0.0, 1.0)) if _shudder_timer > 0.0 else Vector3.ZERO
 	visual_pivot.position = Vector3(_smoothed_com_x, _smoothed_visual_y, _smoothed_com_z) + shudder_off
-	visual_pivot.rotation = Vector3(float(active_hit.get("kb_tilt_x", 0.0)), _smoothed_body_yaw, float(active_hit.get("kb_tilt_z", 0.0)))
+	visual_pivot.rotation = Vector3(float(active_hit.get("kb_tilt_x", 0.0)), _smoothed_body_yaw, float(active_hit.get("kb_tilt_z", 0.0)) + _smoothed_turn_bank)
 
 	# ==========================================================================
 	# ENFORCE HUMAN PHYSIOLOGICAL ROM CONSTRAINTS
@@ -2237,8 +2270,8 @@ func _process(delta: float) -> void:
 
 	var chin_tuck := 0.09 if mode in ["attack", "guard", "parry", "weave"] else 0.0
 	var eye_lock := 0.82 if mode in ["attack", "guard", "parry", "weave"] else 0.72
-	var raw_neck_yaw := float(active_hit["head_yaw"]) if not active_hit.is_empty() else (-(spine_twist * eye_lock + body_yaw * 0.22) + (sin(_elapsed_time * 0.7) * 0.055 if mode == "idle" else 0.0))
-	var raw_neck_pitch := float(active_hit["head_pitch"]) if not active_hit.is_empty() else (-spine_lean * 0.78 + chin_tuck)
+	var raw_neck_yaw := float(active_hit["head_yaw"]) if not active_hit.is_empty() else (-(spine_twist * eye_lock + body_yaw * 0.22) + neck_yaw_add + (sin(_elapsed_time * 0.7) * 0.055 if mode == "idle" else 0.0))
+	var raw_neck_pitch := float(active_hit["head_pitch"]) if not active_hit.is_empty() else (-spine_lean * 0.78 + chin_tuck + neck_pitch_add)
 	var auto_rc_lift := clampf(r_upper.y * 0.24 + 0.04, -0.06, 0.22)
 	var auto_rc_yaw := clampf(r_upper.x * 0.18 + maxf(0.0, r_upper.z) * 0.12, -0.22, 0.28)
 

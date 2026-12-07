@@ -59,13 +59,14 @@ test('Input buffering during late swing chains seamlessly on recovery', () => {
   assert.equal(first.started?.id, 'combo_1');
 
   // Press light again mid-swing (before 72% mark)
-  stepComboState(state, 0.1, opts);
+  const dur1 = first.started!.duration;
+  stepComboState(state, dur1 * 0.35, opts);
   const mid = triggerAttack(state, 'light', opts);
   assert.equal(mid.started, null);
   assert.equal(state.bufferedKind, 'light');
 
   // Step past 72% recovery cancel threshold
-  const chained = stepComboState(state, 0.13, opts);
+  const chained = stepComboState(state, dur1 * 0.42, opts);
   assert.equal(chained.started?.id, 'combo_2');
 });
 

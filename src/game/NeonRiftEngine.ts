@@ -368,7 +368,7 @@ const ZZZ_TELEGRAPH_RING_VERT = /* glsl */ `
   }
 `;
 
-// ZZZ Tactical Stencil Ground Telegraph Ring
+// Wuthering Waves + ZZZ Converging Stencil Ground Telegraph Ring
 const ZZZ_TELEGRAPH_RING_FRAG = /* glsl */ `
   varying vec2 vUv;
   uniform float uTime;
@@ -378,17 +378,20 @@ const ZZZ_TELEGRAPH_RING_FRAG = /* glsl */ `
   void main() {
     vec2 p = vUv * 2.0 - 1.0;
     float r = length(p);
-    if (r > 1.0 || r < 0.52) discard;
+    if (r > 1.0 || r < 0.48) discard;
 
     float ang = atan(p.y, p.x);
     float seg = step(0.22, abs(sin(ang * 3.0 + uTime * 2.4)));
     float outerBand = step(0.76, r) * (1.0 - step(0.95, r)) * seg;
     float innerTick = step(0.84, cos(ang * 18.0 - uTime * 4.0)) * step(0.58, r) * (1.0 - step(0.74, r));
+    float convR = mix(0.56, 0.96, 1.0 - fract(uTime * 1.65));
+    float convBand = smoothstep(0.036, 0.008, abs(r - convR));
 
-    if (outerBand < 0.5 && innerTick < 0.5) discard;
+    if (outerBand < 0.5 && innerTick < 0.5 && convBand < 0.25) discard;
 
     float rim = step(0.90, r) + (1.0 - step(0.80, r)) * outerBand;
-    vec3 col = mix(uColor * 1.35, vec3(0.03, 0.04, 0.08), clamp(rim * 0.6, 0.0, 1.0));
+    vec3 col = mix(uColor * 1.30, vec3(0.03, 0.04, 0.08), clamp(rim * 0.58 - convBand * 0.45, 0.0, 1.0));
+    col += uColor * convBand * 0.45;
     gl_FragColor = vec4(col, uOpacity);
   }
 `;
@@ -2402,7 +2405,7 @@ export class NeonRiftEngine {
       this.animeFlash = 0.85;
       this.animeFlashColor = isVanguard ? '#ff4ab8' : '#ffd24a';
       this.fovPunch = 6.8;
-      this.applyWeightyHitstop('heavy', { customFreezeSec: 0.095 });
+      this.applyWeightyHitstop('heavy', { customFreezeSec: 0.058 });
       this.trauma = Math.min(1, this.trauma + 0.45);
 
       this.lastMoveName = isVanguard
@@ -4278,7 +4281,7 @@ export class NeonRiftEngine {
     // Movement & velocity damping (Blue Signal Orb Phase Blitz grants +14% Overclock speed)
     const move = this.getMoveInputVector();
     const blueSpeedMul = this.pgr.blueBuffTimer > 0 ? 1.14 : 1.0;
-    const baseSpeed = 10.6 * skin.speedMul * blueSpeedMul;
+    const baseSpeed = 8.2 * skin.speedMul * blueSpeedMul;
 
     let usedFreeSprintLocomotion = false;
     if (this.skidDustCooldown > 0) this.skidDustCooldown = Math.max(0, this.skidDustCooldown - dt);
@@ -4876,7 +4879,7 @@ export class NeonRiftEngine {
 
       // Drive anatomically grounded skeletal combat pose right after mixer update
       const dashProgress = this.dashTimer > 0 ? 1 - this.dashTimer / this.dashDuration : 0;
-      const moveSpeedRatio = THREE.MathUtils.clamp(horizSpeed / 10.6, 0, 1.35);
+      const moveSpeedRatio = THREE.MathUtils.clamp(horizSpeed / 8.2, 0, 1.35);
       const subProgress =
         poseMode === 'guard_break'
           ? this.guardDefense.guardBrokenTimer > 0
@@ -5219,7 +5222,7 @@ export class NeonRiftEngine {
       scale: 0.9,
       life: 0.28,
     });
-    this.applyWeightyHitstop('parry', { customFreezeSec: 0.1 });
+    this.applyWeightyHitstop('parry', { customFreezeSec: 0.062 });
     this.trauma = Math.min(1, this.trauma + 0.44);
     this.fovPunch = Math.max(this.fovPunch, 4.2);
     this.lastMoveName = 'WEAPON DISARMED · BARE-HANDED TRANSITION';

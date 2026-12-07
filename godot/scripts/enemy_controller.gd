@@ -67,6 +67,8 @@ var parried_stun_timer: float = 0.0
 var parry_punish_immunity_timer: float = 0.0
 var rival_stance: String = "phantom"
 var yaw: float = 0.0
+var _prev_yaw: float = 0.0
+var turn_lean: float = 0.0
 var strafe_sign: float = 1.0
 var pattern_idx: int = 0
 
@@ -242,6 +244,12 @@ func is_swinging_blade() -> bool:
 	return state in [State.ATTACK, State.AIR_JUGGLE] or (state == State.WINDUP and state_timer <= 0.055)
 
 
+func is_in_counter_parry_window() -> bool:
+	if is_dummy or is_drone or current_unblockable or state == State.KO:
+		return false
+	return (state == State.WINDUP and state_timer <= 0.13) or (state == State.ATTACK and state_timer >= attack_duration * 0.65)
+
+
 func pickup_rival_weapon() -> void:
 	armed = true
 	weapon_holstered_by_stance = false
@@ -252,7 +260,7 @@ func pickup_rival_weapon() -> void:
 	callout_requested.emit(global_position + Vector3(0, 2.05, 0), "RIVAL RE-ARMED!!", Color(1.0, 0.28, 0.48))
 
 
-## Ignites the full Combat Gods Awakened State (1.42x Godspeed, Crimson-Gold Ki Aura, Second-Wind HP Surge!)
+## Ignites the full Combat Gods Awakened State (1.20x Godspeed, Crimson-Gold Ki Aura, Second-Wind HP Surge!)
 func trigger_awakening() -> void:
 	if is_awakened or is_dummy or is_drone:
 		return
@@ -294,21 +302,34 @@ func trigger_awakening() -> void:
 
 func on_blade_clashed(push_dir: Vector3) -> void:
 	var lvl: int = int(_get_profile().get("level", 4))
+	_clear_attack_flags()
+	decision_cooldown = 0.0
+	energy = minf(100.0, energy + 20.0)
+	daze = minf(max_daze, daze + 28.0)
+	if rig != null:
+		rig.set_telegraph(false)
+		rig.trigger_local_hitlag(0.055, push_dir, 0.028)
+
+	if daze >= max_daze and not is_dummy:
+		daze = 0.0
+		state = State.STAGGERED
+		stagger_timer = 2.6
+		state_timer = 2.6
+		hit_stun_timer = 0.24
+		velocity.x = push_dir.x * 2.2
+		velocity.z = push_dir.z * 2.2
+		callout_requested.emit(global_position + Vector3(0, 2.05, 0), "VIBRATION BROKEN!", Color(1.0, 0.90, 0.30))
+		return
+
 	state = State.RECOVER
 	var aw_cut := 0.72 if is_awakened else 1.0
-	state_timer = ((0.16 if lvl >= 4 else 0.24) * aw_cut) if archetype == "martial_rival" else 0.34
-	hit_stun_timer = ((0.12 if lvl >= 4 else 0.18) * aw_cut) if archetype == "martial_rival" else 0.22
+	state_timer = ((0.14 if lvl >= 4 else 0.24) * aw_cut) if archetype == "martial_rival" else 0.34
+	hit_stun_timer = ((0.10 if lvl >= 4 else 0.18) * aw_cut) if archetype == "martial_rival" else 0.22
 	hit_react_dur = hit_stun_timer
 	hit_zone = "shoulder_hook"
 	hit_force = 0.85
-	_clear_attack_flags()
-	decision_cooldown = 0.0
-	daze = minf(max_daze, daze + 20.0)
-	energy = minf(100.0, energy + 20.0)
-	velocity.x = push_dir.x * (8.2 if archetype == "martial_rival" else 11.0)
-	velocity.z = push_dir.z * (8.2 if archetype == "martial_rival" else 11.0)
-	if rig != null:
-		rig.set_telegraph(false)
+	velocity.x = push_dir.x * (2.6 if archetype == "martial_rival" else 4.0)
+	velocity.z = push_dir.z * (2.6 if archetype == "martial_rival" else 4.0)
 
 
 func on_attack_parried() -> void:
@@ -497,8 +518,13 @@ func _physics_process(delta: float) -> void:
 	var drag := exp(-5.6 * delta)
 	if hit_stun_timer > 0.0 or state == State.STAGGERED or is_dummy:
 		hit_stun_timer = maxf(0.0, hit_stun_timer - delta)
-		velocity.x *= drag
-		velocity.z *= drag
+		var kb_len := Vector2(velocity.x, velocity.z).length()
+		if is_on_floor() and kb_len < 8.5:
+			velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
+		else:
+			velocity.x *= drag
+			velocity.z *= drag
 		if state == State.STAGGERED:
 			stagger_timer -= delta
 			if stagger_timer <= 0.0:
@@ -512,6 +538,13 @@ func _physics_process(delta: float) -> void:
 		_step_ai(delta)
 
 	move_and_slide()
+
+	var yaw_delta := wrapf(yaw - _prev_yaw, -PI, PI)
+	_prev_yaw = yaw
+	var yaw_rate := yaw_delta / maxf(0.001, delta)
+	var h_vel_len := Vector2(velocity.x, velocity.z).length()
+	var tgt_bank := clampf(-yaw_rate * 0.046, -0.28, 0.28) if (h_vel_len > 2.2 and state in [State.APPROACH, State.STRAFE]) else 0.0
+	turn_lean = lerpf(turn_lean, tgt_bank, 1.0 - exp(-11.0 * delta))
 
 	# Arena Wall-Bounce Reflection Physics
 	var wb: Dictionary = CombatData.resolve_arena_wall_bounce(global_position, velocity, arena_radius, wall_bounce_count)
@@ -603,7 +636,8 @@ func _update_rig_and_trails(delta: float) -> void:
 		"dash_progress": 1.0 - clampf(state_timer / RIVAL_DASH_DURATION, 0.0, 1.0) if state == State.DASH else 0.0,
 		"dash_local_x": dash_dir.dot(right_d),
 		"dash_local_z": dash_dir.dot(fwd_d),
-		"move_speed_ratio": clampf(h_spd / 8.5, 0.0, 1.55),
+		"move_speed_ratio": clampf(h_spd / 7.4, 0.0, 1.45),
+		"turn_lean": turn_lean,
 		"vertical_vel": velocity.y,
 		"hit_zone": hit_zone,
 		"hit_side_sign": hit_side_sign,
@@ -948,26 +982,26 @@ func _step_combat_gods_melee_ai(delta: float, dir: Vector3, dist: float, prof: D
 				_trigger_gap_close_dash(dir, true)
 				return
 
-	# 6. Fluid Genshin Duelist Footwork & Clean Spacing (never walks into player torso!)
-	var base_spd := 9.4 if is_rival else (7.0 if is_boss else (7.4 if archetype == "trooper" else 6.2))
-	var spd := base_spd * phase_speed * (1.12 if is_god else 1.0)
+	# 6. Fluid Wuthering Waves Duelist Footwork & Clean Spacing (never walks into player torso!)
+	var base_spd := 7.4 if is_rival else (5.8 if is_boss else (6.4 if archetype == "trooper" else 5.6))
+	var spd := base_spd * phase_speed * (1.10 if is_god else 1.0)
 	var engage_range := ((3.20 if is_god else 2.95) if _using_blade() else 2.25) if is_rival else (3.15 if is_boss else (2.65 if _using_blade() else 2.05))
 	var min_duel_gap := 1.72 if _using_blade() else 1.25
 
 	if dist > engage_range:
-		var tang_mul := (2.8 if is_awakened else 2.2) if is_rival else (1.4 if archetype == "trooper" else 0.9)
+		var tang_mul := (2.6 if is_awakened else 2.0) if is_rival else (1.4 if archetype == "trooper" else 0.9)
 		var tang := Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * tang_mul
-		velocity.x = lerpf(velocity.x, dir.x * spd + tang.x, 1.0 - exp(-14.0 * delta))
-		velocity.z = lerpf(velocity.z, dir.z * spd + tang.z, 1.0 - exp(-14.0 * delta))
+		velocity.x = lerpf(velocity.x, dir.x * spd + tang.x, 1.0 - exp(-12.5 * delta))
+		velocity.z = lerpf(velocity.z, dir.z * spd + tang.z, 1.0 - exp(-12.5 * delta))
 		if is_awakened and _awaken_ghost_cd <= 0.0:
 			_awaken_ghost_cd = 0.24
 			if vfx != null:
 				vfx.spawn_afterimage(global_position, yaw, Color(0.98, 0.26, 0.44))
 	else:
-		var tang := Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * (3.8 if is_awakened else (3.1 if is_rival else 1.7))
+		var tang := Vector3(-dir.z * strafe_sign, 0.0, dir.x * strafe_sign) * (3.4 if is_awakened else (2.8 if is_rival else 1.7))
 		var back_bias := -dir * 3.8 if dist < min_duel_gap else Vector3.ZERO
-		velocity.x = lerpf(velocity.x, tang.x + back_bias.x, 1.0 - exp(-12.0 * delta))
-		velocity.z = lerpf(velocity.z, tang.z + back_bias.z, 1.0 - exp(-12.0 * delta))
+		velocity.x = lerpf(velocity.x, tang.x + back_bias.x, 1.0 - exp(-11.5 * delta))
+		velocity.z = lerpf(velocity.z, tang.z + back_bias.z, 1.0 - exp(-11.5 * delta))
 
 		if attack_cooldown <= 0.0 and decision_cooldown <= 0.0:
 			if is_rival and lvl >= 3 and randf() < (0.20 if is_awakened else 0.13):
@@ -1128,10 +1162,12 @@ func _start_next_chain_hit(prof: Dictionary, phase_speed: float) -> void:
 		var hand_seq := ["cg_jab", "cg_hook", "cg_flurry", "cg_knee", "cg_spinkick", "cg_palm_cannon"]
 		pose = "cg_palm_cannon" if unblockable else hand_seq[combo_step % hand_seq.size()]
 
-	var base_w := (0.21 if combo_step > 0 else 0.27) if archetype == "martial_rival" else (0.29 if combo_step > 0 else 0.35)
+	var base_w := (0.19 if combo_step > 0 else 0.27) if archetype == "martial_rival" else (0.28 if combo_step > 0 else 0.36)
 	if unblockable:
 		base_w += 0.16
-	var min_w := (0.115 if is_awakened else (0.13 if int(prof.get("level", 4)) >= 4 else 0.16)) if not unblockable else (0.30 if is_awakened else 0.35)
+	var is_opener := combo_step == 0
+	var is_god_lvl := int(prof.get("level", 4)) >= 4
+	var min_w := ((0.155 if is_god_lvl else 0.21) if is_opener else (0.105 if is_awakened else (0.11 if is_god_lvl else 0.15))) if not unblockable else (0.30 if is_awakened else 0.35)
 	var w := maxf(min_w, (base_w * float(prof.get("windup_mul", 0.8))) / phase_speed)
 	var dmg := ((24.0 if is_finisher else 16.0) * (1.15 if is_awakened else 1.0)) if is_boss else (15.0 if is_finisher else 10.5)
 	if unblockable:

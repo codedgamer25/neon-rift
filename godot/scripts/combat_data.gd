@@ -28,11 +28,11 @@ const AIR_JUGGLE_HANG_VY: float = 3.2
 const GROUND_SLAM_DIVE_VY: float = -26.0
 
 const PLAYER_AWAKENING_DURATION_SEC: float = 12.0
-const PLAYER_AWAKENING_SPEED_MUL: float = 1.38
-const PLAYER_AWAKENING_ATK_SPEED_MUL: float = 1.36
+const PLAYER_AWAKENING_SPEED_MUL: float = 1.18
+const PLAYER_AWAKENING_ATK_SPEED_MUL: float = 1.15
 const PLAYER_AWAKENING_DMG_MUL: float = 1.32
 const RIVAL_AWAKENING_HP_FRAC: float = 0.62
-const RIVAL_AWAKENING_SPEED_MUL: float = 1.42
+const RIVAL_AWAKENING_SPEED_MUL: float = 1.20
 
 enum CombatStyle { HAND_TO_HAND, WEAPON }
 enum HitstopTier { LIGHT, FLURRY, HEAVY, FINISHER, PARRY, GUARD_BREAK, WALL_BOUNCE }
@@ -93,48 +93,48 @@ var operatives: Dictionary = {
 var sword_combo: Array[Dictionary] = [
 	{
 		"id": "combo_1", "name": "IAI DRAW: FIRST CUT", "damage": 22.0, "reach": 4.1,
-		"half_arc": PI * 0.56, "duration": 0.32, "active_start": 0.05, "active_end": 0.18, "cancel_start": 0.195,
-		"hitstop": 0.048, "tier": HitstopTier.LIGHT, "lunge": 14.0, "knockback": 3.8,
+		"half_arc": PI * 0.56, "duration": 0.44, "active_start": 0.09, "active_end": 0.25, "cancel_start": 0.27,
+		"hitstop": 0.032, "tier": HitstopTier.LIGHT, "lunge": 10.5, "knockback": 2.4,
 		"guard_damage": 16.0, "energy_gain": 9.0, "color": Color(0.70, 0.42, 1.0),
 		"pose": "sword_draw_cut", "slash_side": 1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 12.0, "blade_swing": true,
 	},
 	{
 		"id": "combo_2", "name": "KESA-GYAKU SCISSOR", "damage": 16.0, "reach": 4.2,
-		"half_arc": PI * 0.60, "duration": 0.36, "active_start": 0.055, "active_end": 0.23, "cancel_start": 0.245,
-		"hitstop": 0.044, "tier": HitstopTier.LIGHT, "lunge": 12.5, "knockback": 4.2,
+		"half_arc": PI * 0.60, "duration": 0.48, "active_start": 0.09, "active_end": 0.30, "cancel_start": 0.32,
+		"hitstop": 0.034, "tier": HitstopTier.LIGHT, "lunge": 10.0, "knockback": 2.6,
 		"guard_damage": 14.0, "energy_gain": 7.0, "color": Color(0.64, 0.36, 1.0),
 		"pose": "sword_horiz_diag", "slash_side": -1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 2, "daze": 10.0, "blade_swing": true,
 	},
 	{
 		"id": "combo_3", "name": "TWIN FANG CROSS", "damage": 20.0, "reach": 4.4,
-		"half_arc": PI * 0.68, "duration": 0.38, "active_start": 0.06, "active_end": 0.25, "cancel_start": 0.27,
-		"hitstop": 0.054, "tier": HitstopTier.HEAVY, "lunge": 14.5, "knockback": 5.2,
+		"half_arc": PI * 0.68, "duration": 0.50, "active_start": 0.10, "active_end": 0.32, "cancel_start": 0.34,
+		"hitstop": 0.044, "tier": HitstopTier.HEAVY, "lunge": 10.8, "knockback": 3.0,
 		"guard_damage": 20.0, "energy_gain": 9.0, "color": Color(0.76, 0.46, 1.0),
 		"pose": "sword_cross_cleave", "slash_side": 1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 2, "daze": 13.0, "blade_swing": true,
 	},
 	{
 		"id": "combo_4", "name": "FLASH LUNGE THRUST", "damage": 36.0, "reach": 4.8,
-		"half_arc": PI * 0.42, "duration": 0.36, "active_start": 0.065, "active_end": 0.21, "cancel_start": 0.235,
-		"hitstop": 0.068, "tier": HitstopTier.HEAVY, "lunge": 19.5, "knockback": 7.6,
+		"half_arc": PI * 0.42, "duration": 0.46, "active_start": 0.10, "active_end": 0.28, "cancel_start": 0.30,
+		"hitstop": 0.048, "tier": HitstopTier.HEAVY, "lunge": 14.5, "knockback": 3.6,
 		"guard_damage": 34.0, "energy_gain": 12.0, "color": Color(0.32, 0.90, 1.0),
 		"pose": "sword_lunge_thrust", "slash_side": 0, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 22.0, "blade_swing": true,
 	},
 	{
 		"id": "combo_5", "name": "GALE DRAW CROSS", "damage": 22.0, "reach": 4.6,
-		"half_arc": PI * 0.65, "duration": 0.39, "active_start": 0.06, "active_end": 0.25, "cancel_start": 0.27,
-		"hitstop": 0.054, "tier": HitstopTier.HEAVY, "lunge": 14.0, "knockback": 6.0,
+		"half_arc": PI * 0.65, "duration": 0.52, "active_start": 0.09, "active_end": 0.33, "cancel_start": 0.35,
+		"hitstop": 0.046, "tier": HitstopTier.HEAVY, "lunge": 11.2, "knockback": 3.2,
 		"guard_damage": 20.0, "energy_gain": 9.0, "color": Color(0.84, 0.44, 1.0),
 		"pose": "sword_iaido_flurry", "slash_side": -1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 2, "daze": 14.0, "blade_swing": true,
 	},
 	{
 		"id": "combo_6", "name": "SUNDER GUARD BREAKER", "damage": 70.0, "reach": 5.0,
-		"half_arc": PI * 0.74, "duration": 0.50, "active_start": 0.125, "active_end": 0.32, "cancel_start": 0.36,
-		"hitstop": 0.095, "tier": HitstopTier.FINISHER, "lunge": 15.5, "knockback": 19.5,
+		"half_arc": PI * 0.74, "duration": 0.64, "active_start": 0.17, "active_end": 0.40, "cancel_start": 0.48,
+		"hitstop": 0.068, "tier": HitstopTier.FINISHER, "lunge": 13.0, "knockback": 18.5,
 		"guard_damage": 100.0, "energy_gain": 22.0, "color": Color(1.0, 0.80, 0.26),
 		"pose": "sword_guard_breaker", "slash_side": 0, "wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 44.0, "blade_swing": true,
@@ -144,48 +144,48 @@ var sword_combo: Array[Dictionary] = [
 var hand_combo: Array[Dictionary] = [
 	{
 		"id": "combo_1", "name": "SNAP JAB · 1-2", "damage": 14.0, "reach": 2.35,
-		"half_arc": PI * 0.48, "duration": 0.31, "active_start": 0.055, "active_end": 0.19, "cancel_start": 0.215,
-		"hitstop": 0.044, "tier": HitstopTier.LIGHT, "lunge": 12.0, "knockback": 4.2,
+		"half_arc": PI * 0.48, "duration": 0.40, "active_start": 0.08, "active_end": 0.22, "cancel_start": 0.24,
+		"hitstop": 0.030, "tier": HitstopTier.LIGHT, "lunge": 10.0, "knockback": 2.2,
 		"guard_damage": 10.0, "energy_gain": 6.0, "color": Color(0.32, 0.90, 1.0),
 		"pose": "cg_jab", "slash_side": 1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 2, "daze": 8.0, "blade_swing": false,
 	},
 	{
 		"id": "combo_2", "name": "TORNADO LIVER HOOK", "damage": 28.0, "reach": 2.45,
-		"half_arc": PI * 0.52, "duration": 0.35, "active_start": 0.075, "active_end": 0.22, "cancel_start": 0.245,
-		"hitstop": 0.064, "tier": HitstopTier.HEAVY, "lunge": 12.0, "knockback": 8.5,
+		"half_arc": PI * 0.52, "duration": 0.44, "active_start": 0.09, "active_end": 0.26, "cancel_start": 0.28,
+		"hitstop": 0.044, "tier": HitstopTier.HEAVY, "lunge": 10.6, "knockback": 2.6,
 		"guard_damage": 20.0, "energy_gain": 10.0, "color": Color(0.76, 0.96, 0.28),
 		"pose": "cg_hook", "slash_side": -1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 16.0, "blade_swing": false,
 	},
 	{
 		"id": "combo_3", "name": "MACH FIST FLURRY", "damage": 12.0, "reach": 2.5,
-		"half_arc": PI * 0.50, "duration": 0.44, "active_start": 0.065, "active_end": 0.33, "cancel_start": 0.355,
-		"hitstop": 0.036, "tier": HitstopTier.FLURRY, "lunge": 11.5, "knockback": 4.8,
+		"half_arc": PI * 0.50, "duration": 0.50, "active_start": 0.08, "active_end": 0.34, "cancel_start": 0.36,
+		"hitstop": 0.026, "tier": HitstopTier.FLURRY, "lunge": 10.2, "knockback": 2.4,
 		"guard_damage": 9.0, "energy_gain": 5.0, "color": Color(1.0, 0.90, 0.32),
 		"pose": "cg_flurry", "slash_side": 1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 4, "daze": 7.0, "blade_swing": false,
 	},
 	{
 		"id": "combo_4", "name": "RISING DRAGON KNEE", "damage": 36.0, "reach": 2.35,
-		"half_arc": PI * 0.48, "duration": 0.39, "active_start": 0.085, "active_end": 0.24, "cancel_start": 0.265,
-		"hitstop": 0.074, "tier": HitstopTier.HEAVY, "lunge": 13.5, "knockback": 9.8,
+		"half_arc": PI * 0.48, "duration": 0.46, "active_start": 0.10, "active_end": 0.28, "cancel_start": 0.30,
+		"hitstop": 0.048, "tier": HitstopTier.HEAVY, "lunge": 11.5, "knockback": 3.4,
 		"guard_damage": 28.0, "energy_gain": 13.0, "color": Color(1.0, 0.56, 0.24),
 		"pose": "cg_knee", "slash_side": 0, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 22.0, "blade_swing": false,
 	},
 	{
 		"id": "combo_5", "name": "HURRICANE HEEL KICK", "damage": 24.0, "reach": 2.7,
-		"half_arc": PI * 0.78, "duration": 0.45, "active_start": 0.09, "active_end": 0.30, "cancel_start": 0.33,
-		"hitstop": 0.070, "tier": HitstopTier.HEAVY, "lunge": 13.5, "knockback": 13.8,
+		"half_arc": PI * 0.78, "duration": 0.50, "active_start": 0.11, "active_end": 0.31, "cancel_start": 0.33,
+		"hitstop": 0.048, "tier": HitstopTier.HEAVY, "lunge": 11.2, "knockback": 3.8,
 		"guard_damage": 22.0, "energy_gain": 10.0, "color": Color(1.0, 0.28, 0.48),
 		"pose": "cg_spinkick", "slash_side": -1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 2, "daze": 15.0, "blade_swing": false,
 	},
 	{
 		"id": "combo_6", "name": "GODS PALM CANNON", "damage": 86.0, "reach": 2.75,
-		"half_arc": PI * 0.54, "duration": 0.56, "active_start": 0.14, "active_end": 0.35, "cancel_start": 0.40,
-		"hitstop": 0.105, "tier": HitstopTier.FINISHER, "lunge": 16.0, "knockback": 24.0,
+		"half_arc": PI * 0.54, "duration": 0.60, "active_start": 0.15, "active_end": 0.36, "cancel_start": 0.44,
+		"hitstop": 0.068, "tier": HitstopTier.FINISHER, "lunge": 13.8, "knockback": 19.5,
 		"guard_damage": 100.0, "energy_gain": 24.0, "color": Color(1.0, 0.88, 0.28),
 		"pose": "cg_palm_cannon", "slash_side": 0, "wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 45.0, "blade_swing": false,
@@ -196,7 +196,7 @@ var counter_combo: Array[Dictionary] = [
 	{
 		"id": "counter_1", "name": "COUNTER FLASH: RIP", "damage": 44.0, "reach": 4.2,
 		"half_arc": PI * 0.60, "duration": 0.28, "active_start": 0.04, "active_end": 0.20,
-		"hitstop": 0.092, "tier": HitstopTier.PARRY, "lunge": 22.0, "knockback": 8.0,
+		"hitstop": 0.058, "tier": HitstopTier.PARRY, "lunge": 22.0, "knockback": 8.0,
 		"guard_damage": 55.0, "energy_gain": 16.0, "color": Color(1.0, 0.92, 0.28),
 		"pose": "sword_lunge_thrust", "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 28.0, "blade_swing": true, "disarms": true,
@@ -204,7 +204,7 @@ var counter_combo: Array[Dictionary] = [
 	{
 		"id": "counter_2", "name": "TWIN FANG SEVER", "damage": 32.0, "reach": 4.4,
 		"half_arc": PI * 0.72, "duration": 0.34, "active_start": 0.05, "active_end": 0.26,
-		"hitstop": 0.078, "tier": HitstopTier.HEAVY, "lunge": 16.0, "knockback": 9.5,
+		"hitstop": 0.052, "tier": HitstopTier.HEAVY, "lunge": 16.0, "knockback": 9.5,
 		"guard_damage": 40.0, "energy_gain": 14.0, "color": Color(0.22, 0.97, 1.0),
 		"pose": "sword_cross_cleave", "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 2, "daze": 22.0, "blade_swing": true,
@@ -212,7 +212,7 @@ var counter_combo: Array[Dictionary] = [
 	{
 		"id": "counter_3", "name": "HEAVEN PIERCE FINISHER", "damage": 78.0, "reach": 5.0,
 		"half_arc": PI * 0.65, "duration": 0.44, "active_start": 0.08, "active_end": 0.30,
-		"hitstop": 0.128, "tier": HitstopTier.FINISHER, "lunge": 20.0, "knockback": 24.5,
+		"hitstop": 0.072, "tier": HitstopTier.FINISHER, "lunge": 20.0, "knockback": 24.5,
 		"guard_damage": 100.0, "energy_gain": 24.0, "color": Color(1.0, 0.82, 0.2),
 		"pose": "sword_guard_breaker", "wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 48.0, "blade_swing": true, "disarms": true,
@@ -223,7 +223,7 @@ var air_combo: Array[Dictionary] = [
 	{
 		"id": "air_1", "name": "SKY FLASH CUT", "damage": 22.0, "reach": 2.9,
 		"half_arc": PI * 0.68, "duration": 0.27, "active_start": 0.045, "active_end": 0.19,
-		"hitstop": 0.050, "tier": HitstopTier.LIGHT, "lunge": 9.0, "knockback": 3.0,
+		"hitstop": 0.036, "tier": HitstopTier.LIGHT, "lunge": 9.0, "knockback": 3.0,
 		"guard_damage": 14.0, "energy_gain": 8.0, "color": Color(0.22, 0.97, 1.0),
 		"pose": "sword_draw_cut", "wall_send": false, "is_launcher": false, "is_slam": false,
 		"launch_up": 4.6, "multi_hits": 1, "daze": 12.0, "blade_swing": true,
@@ -231,7 +231,7 @@ var air_combo: Array[Dictionary] = [
 	{
 		"id": "air_2", "name": "APEX CROSS SLASH", "damage": 20.0, "reach": 3.2,
 		"half_arc": PI * 0.74, "duration": 0.32, "active_start": 0.055, "active_end": 0.24,
-		"hitstop": 0.058, "tier": HitstopTier.HEAVY, "lunge": 9.5, "knockback": 3.5,
+		"hitstop": 0.044, "tier": HitstopTier.HEAVY, "lunge": 9.5, "knockback": 3.5,
 		"guard_damage": 18.0, "energy_gain": 9.0, "color": Color(0.76, 0.33, 1.0),
 		"pose": "sword_cross_cleave", "wall_send": false, "is_launcher": false, "is_slam": false,
 		"launch_up": 4.4, "multi_hits": 2, "daze": 14.0, "blade_swing": true,
@@ -239,7 +239,7 @@ var air_combo: Array[Dictionary] = [
 	{
 		"id": "air_3", "name": "METEOR HELM CLEAVE", "damage": 38.0, "reach": 3.3,
 		"half_arc": PI * 0.75, "duration": 0.36, "active_start": 0.07, "active_end": 0.26,
-		"hitstop": 0.088, "tier": HitstopTier.FINISHER, "lunge": 11.0, "knockback": 18.0,
+		"hitstop": 0.062, "tier": HitstopTier.FINISHER, "lunge": 11.0, "knockback": 18.0,
 		"guard_damage": 45.0, "energy_gain": 14.0, "color": Color(1.0, 0.48, 0.16),
 		"pose": "sword_guard_breaker", "wall_send": true, "is_launcher": false, "is_slam": false,
 		"launch_up": 2.5, "multi_hits": 1, "daze": 26.0, "blade_swing": true,
@@ -249,16 +249,24 @@ var air_combo: Array[Dictionary] = [
 var specials: Dictionary = {
 	"dash_strike": {
 		"id": "dash_strike", "name": "SHUNSHIN FLASH DRAW", "damage": 46.0, "reach": 4.8,
-		"half_arc": PI * 0.60, "duration": 0.34, "active_start": 0.05, "active_end": 0.23,
-		"hitstop": 0.088, "tier": HitstopTier.HEAVY, "lunge": 25.0, "knockback": 15.0,
+		"half_arc": PI * 0.60, "duration": 0.38, "active_start": 0.06, "active_end": 0.24,
+		"hitstop": 0.052, "tier": HitstopTier.HEAVY, "lunge": 22.0, "knockback": 13.0,
 		"guard_damage": 42.0, "energy_gain": 14.0, "color": Color(0.22, 0.97, 1.0),
 		"pose": "sword_draw_cut", "wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 24.0, "blade_swing": true,
 	},
+	"dodge_counter": {
+		"id": "dodge_counter", "name": "SHUNSHIN DODGE COUNTER", "damage": 34.0, "reach": 4.8,
+		"half_arc": PI * 0.62, "duration": 0.44, "active_start": 0.07, "active_end": 0.24, "cancel_start": 0.26,
+		"hitstop": 0.048, "tier": HitstopTier.HEAVY, "lunge": 16.0, "knockback": 3.2,
+		"guard_damage": 32.0, "energy_gain": 16.0, "color": Color(0.24, 0.96, 1.0),
+		"pose": "sword_horiz_diag", "slash_side": -1, "wall_send": false, "is_launcher": false, "is_slam": false,
+		"multi_hits": 2, "daze": 26.0, "blade_swing": true,
+	},
 	"launcher": {
 		"id": "rising_slash", "name": "TENGU RISING LAUNCH", "damage": 42.0, "reach": 3.8,
 		"half_arc": PI * 0.68, "duration": 0.40, "active_start": 0.07, "active_end": 0.26,
-		"hitstop": 0.088, "tier": HitstopTier.HEAVY, "lunge": 13.0, "knockback": 4.2,
+		"hitstop": 0.056, "tier": HitstopTier.HEAVY, "lunge": 13.0, "knockback": 4.2,
 		"guard_damage": 32.0, "energy_gain": 14.0, "color": Color(0.22, 0.97, 0.70),
 		"pose": "sword_horiz_diag", "wall_send": false, "is_launcher": true, "is_slam": false,
 		"launch_up": 12.2, "multi_hits": 1, "daze": 26.0, "blade_swing": true,
@@ -266,15 +274,15 @@ var specials: Dictionary = {
 	"ground_slam": {
 		"id": "ground_slam", "name": "METEOR GROUND-SLAM", "damage": 78.0, "reach": 4.6,
 		"half_arc": PI, "duration": 0.50, "active_start": 0.06, "active_end": 0.40,
-		"hitstop": 0.125, "tier": HitstopTier.FINISHER, "lunge": 14.0, "knockback": 22.5,
+		"hitstop": 0.072, "tier": HitstopTier.FINISHER, "lunge": 14.0, "knockback": 22.5,
 		"guard_damage": 100.0, "energy_gain": 16.0, "color": Color(1.0, 0.48, 0.16),
 		"pose": "cg_ground_slam", "wall_send": true, "is_launcher": false, "is_slam": true,
 		"multi_hits": 1, "daze": 46.0, "blade_swing": false,
 	},
 	"heavy": {
 		"id": "spin_slash", "name": "WALL-BREAKER CLEAVE", "damage": 64.0, "reach": 4.2,
-		"half_arc": PI * 0.76, "duration": 0.46, "active_start": 0.105, "active_end": 0.33,
-		"hitstop": 0.112, "tier": HitstopTier.FINISHER, "lunge": 16.0, "knockback": 22.5,
+		"half_arc": PI * 0.76, "duration": 0.48, "active_start": 0.105, "active_end": 0.33,
+		"hitstop": 0.068, "tier": HitstopTier.FINISHER, "lunge": 14.0, "knockback": 22.5,
 		"guard_damage": 90.0, "energy_gain": 16.0, "color": Color(1.0, 0.25, 0.70),
 		"pose": "sword_guard_breaker", "wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 38.0, "blade_swing": true, "disarms": true,
@@ -282,7 +290,7 @@ var specials: Dictionary = {
 	"special_flurry": {
 		"id": "special_flurry", "name": "GODSPEED 5-BEAT FLURRY", "damage": 18.0, "reach": 4.0,
 		"half_arc": PI * 0.62, "duration": 0.48, "active_start": 0.05, "active_end": 0.40,
-		"hitstop": 0.042, "tier": HitstopTier.FLURRY, "lunge": 16.5, "knockback": 6.5,
+		"hitstop": 0.032, "tier": HitstopTier.FLURRY, "lunge": 14.5, "knockback": 5.5,
 		"guard_damage": 18.0, "energy_gain": 0.0, "energy_cost": SPECIAL_1_COST,
 		"color": Color(0.22, 0.97, 1.0), "pose": "sword_iaido_flurry",
 		"wall_send": false, "is_launcher": false, "is_slam": false,
@@ -291,7 +299,7 @@ var specials: Dictionary = {
 	"special_shockwave": {
 		"id": "special_shockwave", "name": "GUARD-SHATTER SHOCKWAVE", "damage": 66.0, "reach": 6.2,
 		"half_arc": PI, "duration": 0.46, "active_start": 0.08, "active_end": 0.30,
-		"hitstop": 0.118, "tier": HitstopTier.GUARD_BREAK, "lunge": 6.0, "knockback": 24.0,
+		"hitstop": 0.072, "tier": HitstopTier.GUARD_BREAK, "lunge": 6.0, "knockback": 24.0,
 		"guard_damage": 100.0, "energy_gain": 0.0, "energy_cost": SPECIAL_2_COST,
 		"color": Color(1.0, 0.78, 0.20), "pose": "cg_shockwave",
 		"wall_send": true, "is_launcher": false, "is_slam": false,
@@ -299,8 +307,8 @@ var specials: Dictionary = {
 	},
 	"special_pierce": {
 		"id": "special_pierce", "name": "SHUNSHIN PIERCE-THROUGH", "damage": 74.0, "reach": 6.8,
-		"half_arc": PI * 0.65, "duration": 0.42, "active_start": 0.04, "active_end": 0.26,
-		"hitstop": 0.122, "tier": HitstopTier.FINISHER, "lunge": 30.0, "knockback": 19.0,
+		"half_arc": PI * 0.65, "duration": 0.44, "active_start": 0.04, "active_end": 0.26,
+		"hitstop": 0.068, "tier": HitstopTier.FINISHER, "lunge": 24.0, "knockback": 19.0,
 		"guard_damage": 85.0, "energy_gain": 0.0, "energy_cost": SPECIAL_3_COST,
 		"color": Color(0.82, 0.38, 1.0), "pose": "sword_lunge_thrust",
 		"wall_send": true, "is_launcher": false, "is_slam": false,
@@ -309,7 +317,7 @@ var specials: Dictionary = {
 	"overdrive": {
 		"id": "overdrive", "name": "COMBAT GOD: SEVERING TEMPEST", "damage": 42.0, "reach": 8.4,
 		"half_arc": PI, "duration": 0.68, "active_start": 0.08, "active_end": 0.54,
-		"hitstop": 0.132, "tier": HitstopTier.FINISHER, "lunge": 18.0, "knockback": 25.0,
+		"hitstop": 0.076, "tier": HitstopTier.FINISHER, "lunge": 16.0, "knockback": 25.0,
 		"guard_damage": 100.0, "energy_gain": 0.0, "energy_cost": OVERDRIVE_COST,
 		"color": Color(0.27, 1.0, 1.0), "pose": "sword_iaido_flurry",
 		"wall_send": true, "is_launcher": false, "is_slam": false,
@@ -317,16 +325,16 @@ var specials: Dictionary = {
 	},
 	"stance_flash": {
 		"id": "stance_flash", "name": "FLASH STANCE SWAP", "damage": 34.0, "reach": 4.2,
-		"half_arc": PI * 0.68, "duration": 0.28, "active_start": 0.04, "active_end": 0.18, "cancel_start": 0.20,
-		"hitstop": 0.064, "tier": HitstopTier.HEAVY, "lunge": 16.5, "knockback": 7.5,
+		"half_arc": PI * 0.68, "duration": 0.32, "active_start": 0.05, "active_end": 0.20, "cancel_start": 0.22,
+		"hitstop": 0.046, "tier": HitstopTier.HEAVY, "lunge": 14.5, "knockback": 5.5,
 		"guard_damage": 32.0, "energy_gain": 14.0, "color": Color(0.38, 0.94, 1.0),
 		"pose": "sword_draw_cut", "slash_side": 1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 22.0, "blade_swing": true,
 	},
 	"execution": {
 		"id": "execution", "name": "RIFT EXECUTION", "damage": 96.0, "reach": 5.0,
-		"half_arc": PI * 0.78, "duration": 0.42, "active_start": 0.055, "active_end": 0.27, "cancel_start": 0.33,
-		"hitstop": 0.128, "tier": HitstopTier.FINISHER, "lunge": 24.0, "knockback": 23.5,
+		"half_arc": PI * 0.78, "duration": 0.44, "active_start": 0.06, "active_end": 0.28, "cancel_start": 0.34,
+		"hitstop": 0.072, "tier": HitstopTier.FINISHER, "lunge": 20.0, "knockback": 23.5,
 		"guard_damage": 100.0, "energy_gain": 25.0, "color": Color(1.0, 0.86, 0.26),
 		"pose": "sword_guard_breaker", "slash_side": 0, "wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 55.0, "blade_swing": true, "disarms": true, "is_execution": true,
@@ -440,20 +448,20 @@ var ai_profiles: Dictionary = {
 func compute_rhythmic_hitstop(tier: int) -> Dictionary:
 	match tier:
 		HitstopTier.FLURRY:
-			return {"freeze": 0.034, "release": 0.050, "min_scale": 0.14, "shake": 0.14, "fov": -1.4}
+			return {"freeze": 0.020, "release": 0.028, "min_scale": 0.16, "shake": 0.12, "fov": -0.8}
 		HitstopTier.LIGHT:
-			return {"freeze": 0.050, "release": 0.065, "min_scale": 0.08, "shake": 0.24, "fov": -2.2}
+			return {"freeze": 0.026, "release": 0.034, "min_scale": 0.14, "shake": 0.16, "fov": -1.1}
 		HitstopTier.HEAVY:
-			return {"freeze": 0.084, "release": 0.095, "min_scale": 0.04, "shake": 0.46, "fov": -3.8}
+			return {"freeze": 0.050, "release": 0.058, "min_scale": 0.07, "shake": 0.36, "fov": -2.8}
 		HitstopTier.FINISHER:
-			return {"freeze": 0.125, "release": 0.145, "min_scale": 0.02, "shake": 0.78, "fov": -5.6}
+			return {"freeze": 0.068, "release": 0.076, "min_scale": 0.04, "shake": 0.56, "fov": -4.4}
 		HitstopTier.PARRY:
-			return {"freeze": 0.118, "release": 0.135, "min_scale": 0.02, "shake": 0.70, "fov": -5.2}
+			return {"freeze": 0.058, "release": 0.068, "min_scale": 0.05, "shake": 0.48, "fov": -3.8}
 		HitstopTier.GUARD_BREAK:
-			return {"freeze": 0.135, "release": 0.155, "min_scale": 0.015, "shake": 0.84, "fov": -6.0}
+			return {"freeze": 0.072, "release": 0.082, "min_scale": 0.03, "shake": 0.62, "fov": -4.8}
 		HitstopTier.WALL_BOUNCE:
-			return {"freeze": 0.098, "release": 0.115, "min_scale": 0.03, "shake": 0.72, "fov": -4.6}
-	return {"freeze": 0.05, "release": 0.06, "min_scale": 0.08, "shake": 0.2, "fov": -2.0}
+			return {"freeze": 0.052, "release": 0.060, "min_scale": 0.06, "shake": 0.50, "fov": -3.4}
+	return {"freeze": 0.028, "release": 0.036, "min_scale": 0.12, "shake": 0.16, "fov": -1.2}
 
 
 func resolve_arena_wall_bounce(pos: Vector3, vel: Vector3, arena_radius: float, bounce_count: int) -> Dictionary:
@@ -584,8 +592,8 @@ func compute_style_bonuses(points: float) -> Dictionary:
 		next_pct = clampf((points - lo) / maxf(1.0, hi - lo), 0.0, 1.0)
 	else:
 		next_pct = clampf((points - 950.0) / 250.0, 0.25, 1.0)
-	var spd_table := [1.0, 1.02, 1.04, 1.06, 1.09, 1.13, 1.17]
-	var atk_table := [1.0, 1.01, 1.03, 1.05, 1.08, 1.11, 1.15]
+	var spd_table := [1.0, 1.02, 1.04, 1.06, 1.08, 1.10, 1.13]
+	var atk_table := [1.0, 1.01, 1.02, 1.04, 1.06, 1.08, 1.10]
 	var en_table := [1.0, 1.05, 1.10, 1.15, 1.22, 1.30, 1.40]
 	var sc_table := [1.0, 1.10, 1.25, 1.40, 1.65, 1.85, 2.20]
 	return {
