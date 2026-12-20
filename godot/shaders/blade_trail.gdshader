@@ -1,23 +1,20 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 
-// Clean Genshin Impact Luminous Weapon Ribbon Trail
-// Follows the live 3D blade tip with silky alpha fade and crisp glowing cutting edge.
+// Hand-authored Weapon Ribbon Trail (Blender-painted streak texture: trail_streak.png)
+// UV.x: 0 = live blade edge -> 1 = oldest tail. UV.y: 0 = hilt -> 1 = blade tip.
+// Texture x: 0 = frayed old tail -> 1 = live edge; texture top = tip. R = core, G = body, B = rim.
+
+uniform sampler2D u_streak : hint_default_transparent, filter_linear_mipmap, repeat_disable;
 
 void fragment() {
-	float u = clamp(1.0 - UV.x, 0.0, 1.0); // 1 = live blade edge, 0 = oldest tail
-	float v = UV.y; // 0 = hilt, 1 = blade tip
-
-	float len_fade = pow(u, 1.45) * smoothstep(0.0, 0.18, u);
-	float blade_profile = smoothstep(0.14, 0.72, v) * (1.0 - smoothstep(0.96, 1.0, v));
-	float razor_tip = smoothstep(0.84, 0.96, v) * (1.0 - smoothstep(0.97, 1.0, v));
-	float silk_streak = 0.82 + 0.18 * sin(v * 24.0 + u * 5.0);
-
-	vec3 col = mix(COLOR.rgb * 1.05, vec3(1.38, 1.42, 1.50), razor_tip * 0.82);
-	float alpha = len_fade * blade_profile * silk_streak * COLOR.a * 0.62;
+	vec2 st = clamp(vec2(1.0 - UV.x, 1.0 - UV.y), vec2(0.003), vec2(0.997));
+	vec4 m = texture(u_streak, st);
+	float alpha = m.a * clamp(m.r + m.g * 0.9 + m.b * 0.5, 0.0, 1.0) * COLOR.a;
 	if (alpha < 0.015) {
 		discard;
 	}
+	vec3 col = m.r * vec3(1.38, 1.42, 1.50) + m.g * COLOR.rgb * 1.1 + m.b * COLOR.rgb * 0.55;
 	ALBEDO = col;
-	ALPHA = clamp(alpha, 0.0, 0.74);
+	ALPHA = clamp(alpha * 0.86, 0.0, 0.86);
 }

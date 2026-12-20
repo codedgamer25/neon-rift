@@ -1,13 +1,18 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 
-// Clean Genshin Impact Contact Hit-Spark Flare
-// Crisp needle-fine 4-point blade contact spark with warm luminous core — never obscures the models.
+// Hand-authored Hit Flash (Blender frame-by-frame flipbook)
+// Atlas: impact_star.png, 8 drawings, 4 cols x 2 rows. R = hot core, G = body, B = rim.
+// Billboarded, with a random roll so repeated hits never look stamped.
 
 uniform float u_progress = 0.0;
 uniform float u_roll = 0.0;
 uniform vec3 u_color_core : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 u_color_edge : source_color = vec3(0.75, 0.88, 1.0);
+uniform sampler2D u_flipbook : hint_default_transparent, filter_linear_mipmap, repeat_disable;
+
+const vec2 GRID = vec2(4.0, 2.0);
+const float FRAMES = 8.0;
 
 void vertex() {
 	float sx = length(MODEL_MATRIX[0].xyz);
@@ -25,29 +30,16 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
-	float r = length(p);
-	if (r > 1.0) {
+	float f = clamp(floor(clamp(u_progress, 0.0, 0.9999) * FRAMES), 0.0, FRAMES - 1.0);
+	vec2 cell = vec2(mod(f, GRID.x), floor(f / GRID.x));
+	vec2 local = clamp(UV, vec2(0.003), vec2(0.997));
+	vec4 m = texture(u_flipbook, (cell + local) / GRID);
+
+	float alpha = m.a * clamp(m.r + m.g * 0.95 + m.b * 0.55, 0.0, 1.0);
+	if (alpha < 0.015) {
 		discard;
 	}
-
-	float prog = clamp(u_progress, 0.0, 1.0);
-	float fade = pow(1.0 - prog, 1.55);
-
-	// Razor-thin needle cross flare + delicate center spark glow
-	float len_x = mix(0.95, 0.40, prog);
-	float len_y = mix(0.68, 0.25, prog);
-	float h_flare = exp(-abs(p.y) * 26.0) * smoothstep(len_x, 0.0, abs(p.x));
-	float v_flare = exp(-abs(p.x) * 30.0) * smoothstep(len_y, 0.0, abs(p.y));
-	float core_glow = exp(-r * r * 14.0);
-
-	float intensity = clamp(h_flare * 1.1 + v_flare * 0.85 + core_glow * 0.95, 0.0, 1.5);
-	float alpha = intensity * fade * 0.84;
-	if (alpha < 0.02) {
-		discard;
-	}
-
-	vec3 col = mix(u_color_edge * 1.15, u_color_core * 1.48, clamp(core_glow + (h_flare + v_flare) * 0.45, 0.0, 1.0));
+	vec3 col = m.r * u_color_core * 1.45 + m.g * u_color_edge * 1.15 + m.b * u_color_edge * 0.6;
 	ALBEDO = col;
-	ALPHA = clamp(alpha, 0.0, 0.90);
+	ALPHA = clamp(alpha, 0.0, 0.95);
 }

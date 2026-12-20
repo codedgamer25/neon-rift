@@ -106,7 +106,7 @@ func _run_tests() -> void:
 		_assert(float(hr_jaw["head_pitch"]) < -0.3, "Jaw hit snaps head backward (negative pitch)")
 		_assert(float(hr_gut["spine_lean"]) > 0.4, "Solar plexus hit crunches torso forward (positive lean)")
 
-		# Test Combat Gods VFX Suite (shaders + pre-warmed pools + emitters)
+		# Test Combat Gods VFX Suite (shaders + hand-authored textures + pre-warmed pools + emitters)
 		for sh_path in [
 			"res://shaders/blade_trail.gdshader",
 			"res://shaders/slash_crescent.gdshader",
@@ -118,17 +118,40 @@ func _run_tests() -> void:
 			"res://shaders/lightning_arc.gdshader",
 			"res://shaders/comic_shard.gdshader",
 			"res://shaders/impact_frame.gdshader",
+			"res://shaders/dust_puff.gdshader",
+			"res://shaders/spark_streak.gdshader",
 		]:
 			var sh_res := load(sh_path)
 			_assert(sh_res is Shader, "Combat Gods shader compiles & loads: " + sh_path.get_file())
 
+		for tex_path in [
+			"res://assets/vfx/slash_swoosh.png",
+			"res://assets/vfx/impact_star.png",
+			"res://assets/vfx/shock_ring.png",
+			"res://assets/vfx/halo_glint.png",
+			"res://assets/vfx/dust_puff.png",
+			"res://assets/vfx/spark_streak.png",
+			"res://assets/vfx/trail_streak.png",
+		]:
+			var tex_res := load(tex_path)
+			_assert(tex_res is Texture2D, "Hand-authored VFX texture loads: " + tex_path.get_file())
+
 		var vfx_n: Node3D = main_inst.vfx_node
+		_assert(vfx_n._slashes[0]["mat"].get_shader_parameter("u_flipbook") is Texture2D, "Slash pool binds u_flipbook Texture2D")
+		_assert(vfx_n._impacts[0]["mat"].get_shader_parameter("u_flipbook") is Texture2D, "Impact pool binds u_flipbook Texture2D")
+		_assert(vfx_n._rings[0]["mat"].get_shader_parameter("u_flipbook") is Texture2D, "Ring pool binds u_flipbook Texture2D")
+		_assert(vfx_n._telegraphs[0]["mat"].get_shader_parameter("u_flipbook") is Texture2D, "Telegraph pool binds u_flipbook Texture2D")
+		_assert(vfx_n._blade_channels["player"]["instance"].material_override.get_shader_parameter("u_streak") is Texture2D, "Blade trail binds u_streak Texture2D")
+		_assert(vfx_n._spark_mesh.material.get_shader_parameter("u_streak") is Texture2D, "Spark material binds u_streak Texture2D")
+		_assert(vfx_n._dust_mesh.material.get_shader_parameter("u_flipbook") is Texture2D, "Dust material binds u_flipbook Texture2D")
+
 		vfx_n.emit_attack_slash(Vector3.ZERO, 0.0, "sword_draw_cut", Color(0.76, 0.33, 1.0), true)
 		vfx_n.emit_parry_burst(Vector3(0, 1.15, 0), Vector3.FORWARD, false)
 		vfx_n.emit_telegraph_glint(Vector3(0, 1.5, -2.0), false, 1.4, 0.35)
 		vfx_n.emit_lightning_arc(Vector3(0, 1.0, 0), Vector3(1.5, 1.5, -1.5), Color(0.22, 0.97, 1.0))
 		vfx_n.emit_blade_clash(Vector3(0, 1.2, -1.0), Vector3.FORWARD)
 		vfx_n.emit_wall_bounce(Vector3(10, 1.0, 0), Vector3.LEFT)
+		vfx_n.emit_dust(Vector3.ZERO, 4)
 		vfx_n.spawn_afterimage(Vector3.ZERO, 0.0, Color(0.22, 0.97, 1.0))
 		await process_frame
 		_assert(vfx_n._slashes.any(func(s): return s["active"]), "3D inked crescent slash pool activates cleanly")

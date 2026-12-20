@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getSharedVfxTextures } from './vfxTextures';
 
 interface ParticleSlot {
   active: boolean;
@@ -145,92 +146,30 @@ const ZZZ_SLASH_VERT = /* glsl */ `
 const ZZZ_SLASH_FRAG = /* glsl */ `
   varying vec2 vUv;
 
+  uniform sampler2D uFlipbook;
   uniform float uTime;
   uniform float uProgress;
   uniform float uDissolve;
   uniform float uReverse;
+  uniform float uFrame;
   uniform vec3 uColorCore;
   uniform vec3 uColorEdge;
   uniform vec3 uColorAura;
 
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-
-  float vnoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-      u.y
-    );
-  }
+  const vec2 GRID = vec2(2.0, 4.0);
+  const float FRAMES = 8.0;
 
   void main() {
     float u = mix(vUv.x, 1.0 - vUv.x, uReverse);
-    float v = vUv.y; // 0 = inner wake, 1 = outer razor cutting edge
+    vec2 local = clamp(vec2(u, 1.0 - vUv.y), vec2(0.003), vec2(0.997));
+    float f = clamp(floor(uFrame), 0.0, FRAMES - 1.0);
+    vec2 cell = vec2(mod(f, GRID.x), floor(f / GRID.x));
+    vec4 m = texture2D(uFlipbook, (cell + local) / GRID);
 
-    // Snap-fast ZZZ ribbon progression with razor needle-tapered tail (never flat-chopped!)
-    float headCut = 1.0 - step(uProgress, u);
-    float distBehind = max(0.0, uProgress - u);
-    float tailLen = 0.88;
-    float tailFrac = clamp(1.0 - distBehind / tailLen, 0.0, 1.0);
-    if (headCut < 0.5 || tailFrac <= 0.01) discard;
-
-    float endTaper = pow(max(sin(clamp(u, 0.0, 1.0) * 3.14159265), 0.0), 0.42);
-    float tailTaper = pow(tailFrac, 0.65);
-
-    // Longitudinal graphic comic speed-streak erosion (sharp parallel slashes, zero polka dots)
-    float bandId = floor(v * 18.0);
-    float streakRand = hash(vec2(bandId, 7.3));
-    float longNoise = vnoise(vec2(u * 9.0 - uTime * 7.5 + streakRand * 3.0, bandId * 0.7));
-    float streakKeep = step(uDissolve, (tailFrac * 0.78 + longNoise * 0.45) - streakRand * 0.16);
-    if (streakKeep < 0.5) discard;
-
-    // Taper width smoothly to needle-sharp tip at both leading head & trailing tail
-    float halfBand = 0.46 * endTaper * tailTaper;
-    if (halfBand < 0.025) discard;
-
-    float centerV = 0.66;
-    float distFromRibbon = abs(v - centerV) / halfBand;
-    if (distFromRibbon > 1.0) discard;
-
-    // Sharp longitudinal speed-slit gaps slicing through the inner wake (v < centerV)
-    float slitWave = sin(v * 42.0 + streakRand * 2.5);
-    float innerSlitGap = step(0.14, slitWave + (v - 0.34) * 1.4 - uDissolve * 0.62);
-    if (v < centerV - 0.06 && distFromRibbon > 0.42 && innerSlitGap < 0.5) discard;
-
-    // Bold ZZZ Sumi-Ink Comic Outer & Inner Border
-    float inkEdge = step(0.77, distFromRibbon);
-    float midBand = step(0.36, distFromRibbon) * (1.0 - inkEdge);
-
-    // Authentic ZZZ 45-degree rotated Ben-Day Halftone Comic Screen in the mid-to-aura wake
-    vec2 htCoord = vec2(u * 68.0, v * 34.0);
-    vec2 htRot = vec2(htCoord.x * 0.7071 - htCoord.y * 0.7071, htCoord.x * 0.7071 + htCoord.y * 0.7071);
-    float htDot = length(fract(htRot) - 0.5);
-    float halftoneInk = (1.0 - step(0.32 * distFromRibbon, htDot)) * step(v, centerV - 0.04) * (1.0 - inkEdge);
-
-    // Razor-sharp blinding white cutting edge riding along the leading outer blade contour
-    float razorBand = step(0.64, v) * step(distFromRibbon, 0.77);
-    float innerSpeedLine = step(0.89, sin(v * 38.0 + u * 6.0)) * step(distFromRibbon, 0.68);
-    float headFlare = step(abs(u - min(uProgress, 0.96)), 0.095) * step(distFromRibbon, 0.75);
-
-    // Crisp RGB chromatic split fringe right inside the outer ink border
-    float chromaFringe = step(0.71, distFromRibbon) * step(distFromRibbon, 0.82);
-    vec3 chromaCol = mix(vec3(0.05, 0.96, 1.0), vec3(1.0, 0.12, 0.54), step(centerV, v));
-
-    vec3 inkCol = vec3(0.02, 0.028, 0.065);
-    vec3 col = mix(uColorAura * 1.2, uColorEdge * 1.45, 1.0 - midBand * 0.34);
-    col = mix(col, inkCol, halftoneInk * 0.82);
-    col = mix(col, uColorCore * 1.65, clamp(razorBand + headFlare + innerSpeedLine * 0.7, 0.0, 1.0));
-    col = mix(col, inkCol, inkEdge);
-    col = mix(col, chromaCol * 1.4, chromaFringe * 0.62);
-
-    float alpha = (1.0 - smoothstep(0.78, 1.02, uDissolve)) * 0.98;
-    if (alpha < 0.04) discard;
-    gl_FragColor = vec4(col, alpha);
+    float alpha = m.a * clamp(m.r + m.g * 0.92 + m.b * 0.55, 0.0, 1.0);
+    if (alpha < 0.012) discard;
+    vec3 col = m.r * uColorCore * 1.35 + m.g * uColorEdge * 1.12 + m.b * uColorAura * 0.95;
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
   }
 `;
 
@@ -244,37 +183,20 @@ const ZZZ_TRAIL_VERT = /* glsl */ `
 
 const ZZZ_TRAIL_FRAG = /* glsl */ `
   varying vec2 vUv;
+  uniform sampler2D uStreak;
   uniform float uTime;
   uniform float uOpacity;
   uniform vec3 uColorCore;
   uniform vec3 uColorEdge;
 
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-
   void main() {
-    // vUv.x = 0 oldest tail -> 1 live weapon edge; vUv.y = 0 hilt -> 1 blade tip
-    float taper = pow(max(sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265), 0.0), 0.52);
-    float bandLow = 0.25 + (1.0 - taper) * 0.42;
-    if (vUv.y < bandLow) discard;
-
-    // Stepped angular ink cutouts along older tail
-    float cell = hash(floor(vec2(vUv.x * 20.0 - uTime * 16.0, vUv.y * 8.0)));
-    float tailMask = step(0.14, vUv.x + cell * 0.28);
-    if (tailMask < 0.5) discard;
-
-    float inkMargin = step(vUv.y, bandLow + 0.09) + step(0.955, vUv.y);
-    float whiteRazor = step(0.80, vUv.y) * (1.0 - step(0.955, vUv.y));
-    float innerStreak = step(0.90, sin(vUv.y * 36.0 + vUv.x * 8.0));
-
-    vec3 inkCol = vec3(0.025, 0.035, 0.075);
-    vec3 col = mix(uColorEdge * 1.28, uColorCore * 1.5, clamp(whiteRazor + innerStreak * 0.6, 0.0, 1.0));
-    col = mix(col, inkCol, clamp(inkMargin, 0.0, 1.0));
-
-    float alpha = clamp(taper * 1.25 * uOpacity, 0.0, 0.92);
-    if (alpha < 0.04) discard;
-    gl_FragColor = vec4(col, alpha);
+    // vUv.x = 0 oldest frayed tail -> 1 live weapon edge; vUv.y = 0 hilt -> 1 blade tip
+    vec2 st = clamp(vec2(vUv.x, 1.0 - vUv.y), vec2(0.003), vec2(0.997));
+    vec4 m = texture2D(uStreak, st);
+    float alpha = m.a * clamp(m.r + m.g * 0.9 + m.b * 0.5, 0.0, 1.0) * uOpacity;
+    if (alpha < 0.015) discard;
+    vec3 col = m.r * uColorCore * 1.38 + m.g * uColorEdge * 1.1 + m.b * uColorEdge * 0.55;
+    gl_FragColor = vec4(col, clamp(alpha * 0.86, 0.0, 0.86));
   }
 `;
 
@@ -288,63 +210,24 @@ const ZZZ_IMPACT_VERT = /* glsl */ `
 
 const ZZZ_IMPACT_FRAG = /* glsl */ `
   varying vec2 vUv;
+  uniform sampler2D uFlipbook;
   uniform float uProgress;
   uniform vec3 uColorCore;
   uniform vec3 uColorEdge;
 
+  const vec2 GRID = vec2(4.0, 2.0);
+  const float FRAMES = 8.0;
+
   void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float r = length(p);
-    if (r > 1.0) discard;
+    float f = clamp(floor(clamp(uProgress, 0.0, 0.9999) * FRAMES), 0.0, FRAMES - 1.0);
+    vec2 cell = vec2(mod(f, GRID.x), floor(f / GRID.x));
+    vec2 local = clamp(vec2(vUv.x, 1.0 - vUv.y), vec2(0.003), vec2(0.997));
+    vec4 m = texture2D(uFlipbook, (cell + local) / GRID);
 
-    // ZZZ asymmetric 4-point comic cross-star + diagonal razor cleave + outer halftone comic burst
-    float snap = 1.0 - smoothstep(0.26, 1.0, uProgress);
-    float ang = atan(p.y, p.x);
-
-    // Asymmetric 4-point star (horizontal bar wider, crisp razor tips)
-    vec2 sp = vec2(p.x * 0.78, p.y * 1.04);
-    float starSize = mix(0.92, 0.44, pow(uProgress, 0.72));
-    float starD = pow(abs(sp.x), 0.48) + pow(abs(sp.y), 0.48);
-
-    float starInk = 1.0 - step(starSize, starD);
-    float starFill = 1.0 - step(starSize * 0.82, starD);
-    float starWhite = 1.0 - step(starSize * 0.54, starD);
-
-    // Sharp graphic radial burst wedges shooting outward
-    float wedgeWave = step(0.72, cos(ang * 8.0 + 0.35)) + step(0.80, cos(ang * 4.0 - 0.9));
-    float ringStart = mix(0.16, 0.45, uProgress);
-    float ringEnd = mix(0.58, 0.98, uProgress);
-    float wedgeBand = step(ringStart, r) * (1.0 - step(ringEnd, r));
-    float wedges = clamp(wedgeWave, 0.0, 1.0) * wedgeBand;
-
-    // ZZZ Ben-Day Halftone Pop-Art Dot Ring bursting on impact
-    vec2 ht = vec2(p.x * 11.0 - p.y * 11.0, p.x * 11.0 + p.y * 11.0);
-    float htDot = 1.0 - step(0.34 * (1.0 - uProgress * 0.5), length(fract(ht) - 0.5));
-    float halftoneRing = htDot * step(0.28, r) * (1.0 - step(0.76, r)) * (1.0 - uProgress);
-
-    // Dual Razor X-cross slash slits across the center
-    float diagDist1 = abs(p.x * 0.707 - p.y * 0.707);
-    float diagLen1 = abs(p.x * 0.707 + p.y * 0.707);
-    float diagDist2 = abs(p.x * 0.707 + p.y * 0.707);
-    float diagLen2 = abs(p.x * 0.707 - p.y * 0.707);
-    float diagInk = max(
-      step(diagDist1, 0.09 * (1.0 - uProgress * 0.4)) * step(diagLen1, 0.96),
-      step(diagDist2, 0.075 * (1.0 - uProgress * 0.4)) * step(diagLen2, 0.88)
-    );
-    float diagWhite = max(
-      step(diagDist1, 0.045 * (1.0 - uProgress * 0.4)) * step(diagLen1, 0.92),
-      step(diagDist2, 0.036 * (1.0 - uProgress * 0.4)) * step(diagLen2, 0.84)
-    );
-
-    float shapeMask = max(max(starInk, wedges), max(diagInk, halftoneRing));
-    if (shapeMask < 0.5 || snap < 0.04) discard;
-
-    vec3 inkCol = vec3(0.02, 0.028, 0.068);
-    vec3 col = inkCol;
-    col = mix(col, uColorEdge * 1.45, clamp(starFill + wedges * 0.88 + halftoneRing * 0.75, 0.0, 1.0));
-    col = mix(col, uColorCore * 1.72, clamp(starWhite + diagWhite, 0.0, 1.0));
-
-    gl_FragColor = vec4(col, clamp(snap * 1.18, 0.0, 0.98));
+    float alpha = m.a * clamp(m.r + m.g * 0.95 + m.b * 0.55, 0.0, 1.0);
+    if (alpha < 0.015) discard;
+    vec3 col = m.r * uColorCore * 1.45 + m.g * uColorEdge * 1.15 + m.b * uColorEdge * 0.6;
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
   }
 `;
 
@@ -356,42 +239,26 @@ const ZZZ_TELEGRAPH_VERT = /* glsl */ `
   }
 `;
 
-// ZZZ Defensive Assist Gold / Unblockable Crimson Crosshair Flash
+// Hand-authored converging counter-parry halo + 4-point telegraph glint flipbook
 const ZZZ_TELEGRAPH_FRAG = /* glsl */ `
   varying vec2 vUv;
+  uniform sampler2D uFlipbook;
   uniform float uProgress;
   uniform vec3 uColorEdge;
 
+  const vec2 GRID = vec2(4.0, 2.0);
+  const float FRAMES = 8.0;
+
   void main() {
-    vec2 p = vUv * 2.0 - 1.0;
+    float f = clamp(floor(clamp(uProgress, 0.0, 0.9999) * FRAMES), 0.0, FRAMES - 1.0);
+    vec2 cell = vec2(mod(f, GRID.x), floor(f / GRID.x));
+    vec2 local = clamp(vec2(vUv.x, 1.0 - vUv.y), vec2(0.003), vec2(0.997));
+    vec4 m = texture2D(uFlipbook, (cell + local) / GRID);
 
-    // Fast snap open then razor collapse (0 -> 0.25 expand, 0.25 -> 1.0 shrink horizontal spike)
-    float scaleX = uProgress < 0.22
-      ? mix(0.25, 1.0, uProgress / 0.22)
-      : mix(1.0, 0.12, pow((uProgress - 0.22) / 0.78, 1.15));
-    float scaleY = uProgress < 0.22
-      ? mix(0.25, 1.0, uProgress / 0.22)
-      : mix(1.0, 0.05, pow((uProgress - 0.22) / 0.78, 0.85));
-
-    // Classic ZZZ wide horizontal flare + tall razor vertical spike
-    vec2 gp = vec2(p.x / max(0.08, scaleX), p.y / max(0.06, scaleY));
-    float crossD = pow(abs(gp.x * 0.82), 0.46) + pow(abs(gp.y * 1.18), 0.46);
-    float horizBar = step(abs(gp.y), 0.055) * step(abs(gp.x), 0.98);
-    float vertBar = step(abs(gp.x), 0.045) * step(abs(gp.y), 0.85);
-
-    float inkMask = max(1.0 - step(0.86, crossD), max(horizBar, vertBar));
-    if (inkMask < 0.5) discard;
-
-    float fillMask = max(1.0 - step(0.72, crossD), step(abs(gp.y), 0.035) * step(abs(gp.x), 0.94));
-    float coreMask = 1.0 - step(0.45, crossD);
-
-    vec3 inkCol = vec3(0.025, 0.035, 0.075);
-    vec3 col = mix(inkCol, uColorEdge * 1.48, fillMask);
-    col = mix(col, vec3(1.85), coreMask);
-
-    float alpha = 1.0 - smoothstep(0.76, 1.0, uProgress);
-    if (alpha < 0.04) discard;
-    gl_FragColor = vec4(col, alpha);
+    float alpha = m.a * clamp(m.r + m.g * 0.95 + m.b * 0.5, 0.0, 1.0);
+    if (alpha < 0.02) discard;
+    vec3 col = m.r * vec3(1.42, 1.44, 1.48) + m.g * uColorEdge * 1.18 + m.b * uColorEdge * 0.6;
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
   }
 `;
 
@@ -403,47 +270,28 @@ const ZZZ_RING_VERT = /* glsl */ `
   }
 `;
 
-// ZZZ Stencil-Segmented Graphic Ground Shockwave with Dark Ink Rim & Ticks
+// Hand-authored broken brush shockwave ring flipbook
 const ZZZ_RING_FRAG = /* glsl */ `
   varying vec2 vUv;
+  uniform sampler2D uFlipbook;
   uniform float uTime;
   uniform float uProgress;
   uniform vec3 uColorCore;
   uniform vec3 uColorEdge;
 
+  const vec2 GRID = vec2(4.0, 2.0);
+  const float FRAMES = 8.0;
+
   void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float r = length(p);
-    if (r > 1.0) discard;
+    float f = clamp(floor(clamp(uProgress, 0.0, 0.9999) * FRAMES), 0.0, FRAMES - 1.0);
+    vec2 cell = vec2(mod(f, GRID.x), floor(f / GRID.x));
+    vec2 local = clamp(vec2(vUv.x, 1.0 - vUv.y), vec2(0.003), vec2(0.997));
+    vec4 m = texture2D(uFlipbook, (cell + local) / GRID);
 
-    float ang = atan(p.y, p.x);
-
-    // Segmented stencil arcs (4 crisp quadrants with dynamic graphic gaps)
-    float seg = abs(sin(ang * 2.0 + uProgress * 1.6));
-    float gapMask = step(0.24, seg);
-
-    float outerInk = step(0.74, r) * (1.0 - step(0.95, r)) * gapMask;
-    float outerFill = step(0.78, r) * (1.0 - step(0.91, r)) * gapMask;
-    float innerRazor = step(0.83, r) * (1.0 - step(0.87, r)) * gapMask;
-
-    // Fine urban-tech radial tick marks inside the ring
-    float tickWave = step(0.86, cos(ang * 16.0 - uTime * 2.5));
-    float ticks = tickWave * step(0.56, r) * (1.0 - step(0.73, r));
-
-    // Secondary crisp inner ring
-    float innerRing = step(0.46, r) * (1.0 - step(0.50, r)) * step(0.45, sin(ang * 4.0));
-
-    float mask = max(max(outerInk, ticks), innerRing);
-    if (mask < 0.5) discard;
-
-    float fade = 1.0 - smoothstep(0.45, 1.0, uProgress);
-    if (fade < 0.04) discard;
-
-    vec3 inkCol = vec3(0.025, 0.035, 0.075);
-    vec3 col = mix(inkCol, uColorEdge * 1.35, clamp(outerFill + ticks * 0.9 + innerRing * 0.75, 0.0, 1.0));
-    col = mix(col, uColorCore * 1.55, innerRazor);
-
-    gl_FragColor = vec4(col, fade * 0.92);
+    float alpha = m.a * clamp(m.r + m.g * 0.85 + m.b * 0.45, 0.0, 1.0) * 0.82;
+    if (alpha < 0.015) discard;
+    vec3 col = m.r * uColorCore * 1.3 + m.g * uColorEdge * 1.1 + m.b * uColorEdge * 0.55;
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
   }
 `;
 
@@ -729,6 +577,7 @@ export class VfxPool {
 
   constructor() {
     this.group.visible = false;
+    const tex = getSharedVfxTextures();
     // 1. Pooled velocity-aligned angular 4-sided splinter sparks (ZZZ sharp metallic shards)
     const pGeo = new THREE.ConeGeometry(0.052, 0.36, 4);
     pGeo.rotateX(Math.PI * 0.5);
@@ -765,24 +614,26 @@ export class VfxPool {
     }
     this.group.add(this.particleMesh);
 
-    // 2. Pooled ZZZ Graphic Inked Crescent Slashes (NormalBlending so dark ink borders stay crisp!)
+    // 2. Pooled hand-authored Blender flipbook crescent slashes
     const slashGeo = createCrescentSlashGeometry(0.92, 2.74, Math.PI * 1.32, 48);
     for (let i = 0; i < MAX_SLASHES; i++) {
       const mat = new THREE.ShaderMaterial({
         vertexShader: ZZZ_SLASH_VERT,
         fragmentShader: ZZZ_SLASH_FRAG,
         uniforms: {
+          uFlipbook: { value: tex.slash },
           uTime: { value: 0 },
           uProgress: { value: 0 },
           uDissolve: { value: 0 },
           uReverse: { value: 0 },
+          uFrame: { value: 0 },
           uColorCore: { value: new THREE.Color(0xffffff) },
           uColorEdge: { value: new THREE.Color(0x22e5ff) },
           uColorAura: { value: new THREE.Color(0x1638b8) },
         },
         transparent: true,
         depthWrite: false,
-        blending: THREE.NormalBlending,
+        blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(slashGeo, mat);
@@ -801,7 +652,7 @@ export class VfxPool {
       });
     }
 
-    // 3. Pooled ZZZ Stencil-Segmented Graphic Shockwaves
+    // 3. Pooled hand-authored broken brush shockwave ring flipbooks
     const ringGeo = new THREE.PlaneGeometry(1.72, 1.72);
     ringGeo.rotateX(-Math.PI * 0.5);
     for (let i = 0; i < MAX_RINGS; i++) {
@@ -809,6 +660,7 @@ export class VfxPool {
         vertexShader: ZZZ_RING_VERT,
         fragmentShader: ZZZ_RING_FRAG,
         uniforms: {
+          uFlipbook: { value: tex.ring },
           uTime: { value: 0 },
           uProgress: { value: 0 },
           uColorCore: { value: new THREE.Color(0xffffff) },
@@ -816,7 +668,7 @@ export class VfxPool {
         },
         transparent: true,
         depthWrite: false,
-        blending: THREE.NormalBlending,
+        blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(ringGeo, mat);
@@ -833,20 +685,21 @@ export class VfxPool {
       });
     }
 
-    // 4. Pooled Camera-Facing ZZZ Asymmetric 4-Point Cross-Star Impacts
+    // 4. Pooled camera-facing hand-authored 4-point impact star flipbooks
     const impactGeo = new THREE.PlaneGeometry(1.95, 1.95);
     for (let i = 0; i < MAX_IMPACTS; i++) {
       const mat = new THREE.ShaderMaterial({
         vertexShader: ZZZ_IMPACT_VERT,
         fragmentShader: ZZZ_IMPACT_FRAG,
         uniforms: {
+          uFlipbook: { value: tex.impact },
           uProgress: { value: 0 },
           uColorCore: { value: new THREE.Color(0xffffff) },
           uColorEdge: { value: new THREE.Color(0xffe838) },
         },
         transparent: true,
         depthWrite: false,
-        blending: THREE.NormalBlending,
+        blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(impactGeo, mat);
@@ -863,20 +716,21 @@ export class VfxPool {
       });
     }
 
-    // 4b. Pooled ZZZ Enemy Windup Telegraph Crosshair Glints (Gold = Parryable, Crimson = Ranged)
-    const glintGeo = new THREE.PlaneGeometry(2.1, 1.45);
+    // 4b. Pooled hand-authored converging counter-parry halo flipbooks
+    const glintGeo = new THREE.PlaneGeometry(2.0, 2.0);
     for (let i = 0; i < MAX_TELEGRAPH_GLINTS; i++) {
       const mat = new THREE.ShaderMaterial({
         vertexShader: ZZZ_TELEGRAPH_VERT,
         fragmentShader: ZZZ_TELEGRAPH_FRAG,
         uniforms: {
+          uFlipbook: { value: tex.halo },
           uProgress: { value: 0 },
           uColorEdge: { value: new THREE.Color(0xffe838) },
         },
         transparent: true,
         depthWrite: false,
         depthTest: false,
-        blending: THREE.NormalBlending,
+        blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(glintGeo, mat);
@@ -937,7 +791,7 @@ export class VfxPool {
       });
     }
 
-    // 6. Dynamic Real-Time 3D ZZZ Ink-Edged Blade Ribbon Trail
+    // 6. Dynamic Real-Time 3D Hand-Painted Blade Ribbon Trail
     const trailVerts = MAX_TRAIL_SAMPLES * 2;
     const trailPos = new Float32Array(trailVerts * 3);
     const trailUvs = new Float32Array(trailVerts * 2);
@@ -959,6 +813,7 @@ export class VfxPool {
       vertexShader: ZZZ_TRAIL_VERT,
       fragmentShader: ZZZ_TRAIL_FRAG,
       uniforms: {
+        uStreak: { value: tex.trail },
         uTime: { value: 0 },
         uOpacity: { value: 0.96 },
         uColorCore: { value: new THREE.Color(0xffffff) },
@@ -966,7 +821,7 @@ export class VfxPool {
       },
       transparent: true,
       depthWrite: false,
-      blending: THREE.NormalBlending,
+      blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
     });
     this.trailMesh = new THREE.Mesh(this.trailGeo, this.trailMat);
@@ -1182,6 +1037,7 @@ export class VfxPool {
       slot.mat.uniforms.uProgress.value = 0.16;
       slot.mat.uniforms.uDissolve.value = -0.18;
       slot.mat.uniforms.uReverse.value = slot.reverse ? 1.0 : 0.0;
+      slot.mat.uniforms.uFrame.value = 0;
       slot.mat.uniforms.uColorCore.value.setHex(0xffffff);
       slot.mat.uniforms.uColorEdge.value.setHex(colorHex);
       slot.mat.uniforms.uColorAura.value.setHex(auraOverride ?? opts?.auraHex ?? 0x1638b8);
@@ -1519,7 +1375,8 @@ export class VfxPool {
       s.mat.uniforms.uTime.value = this.elapsedTime;
       s.mat.uniforms.uProgress.value = THREE.MathUtils.lerp(0.14, 1.34, sweepEase);
       s.mat.uniforms.uDissolve.value = THREE.MathUtils.lerp(-0.22, 1.06, Math.pow(p, 1.1));
-      s.mesh.rotation.y += s.spinSpeed * dt;
+      s.mat.uniforms.uFrame.value = Math.floor(Math.min(0.9999, Math.max(0, p)) * 8);
+      s.mesh.rotation.y += s.spinSpeed * 0.35 * dt;
       s.mesh.scale.setScalar(s.baseScale * (0.88 + sweepEase * 0.28));
     }
 

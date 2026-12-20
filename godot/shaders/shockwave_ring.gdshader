@@ -1,38 +1,29 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 
-// Clean Genshin Impact Expanding Air / Elemental Pressure Ripple
-// Subtle translucent feathered ring — zero chunky tech-ticks or opaque neon doughnuts.
+// Hand-authored Broken Brush Shock Ring (Blender frame-by-frame flipbook)
+// Atlas: shock_ring.png, 8 drawings, 4 cols x 2 rows. R = hot core, G = body, B = rim.
 
 uniform float u_time = 0.0;
 uniform float u_progress = 0.0;
 uniform vec3 u_color_core : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 u_color_edge : source_color = vec3(0.45, 0.88, 1.0);
+uniform sampler2D u_flipbook : hint_default_transparent, filter_linear_mipmap, repeat_disable;
+
+const vec2 GRID = vec2(4.0, 2.0);
+const float FRAMES = 8.0;
 
 void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
-	float r = length(p);
-	if (r > 1.0) {
-		discard;
-	}
+	float f = clamp(floor(clamp(u_progress, 0.0, 0.9999) * FRAMES), 0.0, FRAMES - 1.0);
+	vec2 cell = vec2(mod(f, GRID.x), floor(f / GRID.x));
+	vec2 local = clamp(UV, vec2(0.003), vec2(0.997));
+	vec4 m = texture(u_flipbook, (cell + local) / GRID);
 
-	float prog = clamp(u_progress, 0.0, 1.0);
-	float band_w = mix(0.11, 0.045, prog);
-	float ring_c = 0.86;
-	float primary = exp(-pow((r - ring_c) / band_w, 2.0));
-	float inner_echo = exp(-pow((r - 0.64) / (band_w * 0.75), 2.0)) * 0.28 * (1.0 - prog);
-
-	// Gentle organic angular shimmer
-	float ang = atan(p.y, p.x);
-	float shimmer = 0.84 + 0.16 * sin(ang * 4.0 + u_time * 3.0);
-
-	float fade = pow(1.0 - prog, 1.35) * smoothstep(0.0, 0.08, prog);
-	float alpha = (primary + inner_echo) * shimmer * fade * 0.56;
+	float alpha = m.a * clamp(m.r + m.g * 0.85 + m.b * 0.45, 0.0, 1.0) * 0.82;
 	if (alpha < 0.015) {
 		discard;
 	}
-
-	vec3 col = mix(u_color_edge * 1.10, u_color_core * 1.38, smoothstep(0.55, 0.96, primary));
+	vec3 col = m.r * u_color_core * 1.3 + m.g * u_color_edge * 1.1 + m.b * u_color_edge * 0.55;
 	ALBEDO = col;
-	ALPHA = clamp(alpha, 0.0, 0.68);
+	ALPHA = clamp(alpha, 0.0, 0.85);
 }

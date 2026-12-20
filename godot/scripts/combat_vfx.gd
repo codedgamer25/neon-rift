@@ -36,9 +36,19 @@ var _quad_mesh: QuadMesh
 var _unit_quad_mesh: QuadMesh
 var _chevron_wake_mesh: ArrayMesh
 var _spark_mat: ParticleProcessMaterial
-var _spark_mesh: BoxMesh
+var _spark_mesh: QuadMesh
 var _dust_mat: ParticleProcessMaterial
-var _dust_mesh: SphereMesh
+var _dust_mesh: QuadMesh
+
+# Hand-authored VFX drawings (Blender frame-by-frame flipbooks, see art/vfx/author_vfx_blender.py)
+const SLASH_FRAMES: float = 8.0
+var _tex_slash: Texture2D
+var _tex_impact: Texture2D
+var _tex_ring: Texture2D
+var _tex_halo: Texture2D
+var _tex_dust: Texture2D
+var _tex_spark: Texture2D
+var _tex_trail: Texture2D
 
 # Pooled effect channels
 var _blade_channels: Dictionary = {}
@@ -76,12 +86,23 @@ func _ready() -> void:
 		_max_lightning = 8
 		_max_shards = 48
 
+	_load_vfx_textures()
 	_build_shared_meshes()
 	_build_particle_materials()
 	_build_blade_trails()
 	_build_pools()
 	_build_shard_multimesh()
 	call_deferred("warm_up_shaders")
+
+
+func _load_vfx_textures() -> void:
+	_tex_slash = load("res://assets/vfx/slash_swoosh.png") as Texture2D
+	_tex_impact = load("res://assets/vfx/impact_star.png") as Texture2D
+	_tex_ring = load("res://assets/vfx/shock_ring.png") as Texture2D
+	_tex_halo = load("res://assets/vfx/halo_glint.png") as Texture2D
+	_tex_dust = load("res://assets/vfx/dust_puff.png") as Texture2D
+	_tex_spark = load("res://assets/vfx/spark_streak.png") as Texture2D
+	_tex_trail = load("res://assets/vfx/trail_streak.png") as Texture2D
 
 
 func _build_shared_meshes() -> void:
@@ -171,7 +192,7 @@ func _build_chevron_wake_mesh() -> ArrayMesh:
 
 
 func _build_particle_materials() -> void:
-	# 1. Fine directional steel spark needles (crisp, never noisy)
+	# 1. Hand-painted spark needles (Blender spark_streak.png), velocity-aligned camera-facing quads
 	_spark_mat = ParticleProcessMaterial.new()
 	_spark_mat.direction = Vector3(0, 0.8, 0)
 	_spark_mat.spread = 72.0
@@ -182,35 +203,34 @@ func _build_particle_materials() -> void:
 	_spark_mat.scale_min = 0.55
 	_spark_mat.scale_max = 1.15
 
-	_spark_mesh = BoxMesh.new()
-	_spark_mesh.size = Vector3(0.015, 0.22, 0.015)
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.vertex_color_use_as_albedo = true
-	sm.albedo_color = Color(1.0, 1.0, 1.0)
+	_spark_mesh = QuadMesh.new()
+	_spark_mesh.size = Vector2(0.07, 0.34)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/spark_streak.gdshader")
+	if _tex_spark != null:
+		sm.set_shader_parameter("u_streak", _tex_spark)
 	_spark_mesh.material = sm
 
-	# 2. Matte ground dust puffs
+	# 2. Cel-painted ground dust puffs (Blender dust_puff.png flipbook, 8 drawings over the particle life)
 	_dust_mat = ParticleProcessMaterial.new()
 	_dust_mat.direction = Vector3(0, 0.45, 0)
 	_dust_mat.spread = 82.0
-	_dust_mat.initial_velocity_min = 2.0
-	_dust_mat.initial_velocity_max = 5.5
-	_dust_mat.gravity = Vector3(0, -2.5, 0)
+	_dust_mat.initial_velocity_min = 1.6
+	_dust_mat.initial_velocity_max = 4.4
+	_dust_mat.gravity = Vector3(0, -1.2, 0)
 	_dust_mat.damping_min = 4.0
 	_dust_mat.damping_max = 7.0
-	_dust_mat.scale_min = 0.42
-	_dust_mat.scale_max = 0.88
+	_dust_mat.scale_min = 0.55
+	_dust_mat.scale_max = 1.0
+	_dust_mat.angle_min = -180.0
+	_dust_mat.angle_max = 180.0
 
-	_dust_mesh = SphereMesh.new()
-	_dust_mesh.radius = 0.085
-	_dust_mesh.height = 0.14
-	_dust_mesh.radial_segments = 8
-	_dust_mesh.rings = 4
-	var dm := StandardMaterial3D.new()
-	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.albedo_color = Color(0.82, 0.86, 0.94, 0.20)
-	dm.roughness = 0.98
+	_dust_mesh = QuadMesh.new()
+	_dust_mesh.size = Vector2(0.62, 0.62)
+	var dm := ShaderMaterial.new()
+	dm.shader = load("res://shaders/dust_puff.gdshader")
+	if _tex_dust != null:
+		dm.set_shader_parameter("u_flipbook", _tex_dust)
 	_dust_mesh.material = dm
 
 
@@ -223,6 +243,8 @@ func _build_blade_trails() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var smat := ShaderMaterial.new()
 		smat.shader = trail_shader
+		if _tex_trail != null:
+			smat.set_shader_parameter("u_streak", _tex_trail)
 		mi.material_override = smat
 		add_child(mi)
 		_blade_channels[key] = {"samples": [], "mesh": im, "instance": mi}
@@ -238,6 +260,9 @@ func _build_pools() -> void:
 		mi.visible = false
 		var mat := ShaderMaterial.new()
 		mat.shader = slash_sh
+		if _tex_slash != null:
+			mat.set_shader_parameter("u_flipbook", _tex_slash)
+		mat.set_shader_parameter("u_frame", 0.0)
 		mi.material_override = mat
 		add_child(mi)
 		_slashes.append({
@@ -254,6 +279,8 @@ func _build_pools() -> void:
 		mi.visible = false
 		var mat := ShaderMaterial.new()
 		mat.shader = ring_sh
+		if _tex_ring != null:
+			mat.set_shader_parameter("u_flipbook", _tex_ring)
 		mi.material_override = mat
 		add_child(mi)
 		_rings.append({
@@ -269,6 +296,8 @@ func _build_pools() -> void:
 		mi.visible = false
 		var mat := ShaderMaterial.new()
 		mat.shader = impact_sh
+		if _tex_impact != null:
+			mat.set_shader_parameter("u_flipbook", _tex_impact)
 		mi.material_override = mat
 		add_child(mi)
 		_impacts.append({
@@ -284,6 +313,8 @@ func _build_pools() -> void:
 		mi.visible = false
 		var mat := ShaderMaterial.new()
 		mat.shader = tele_sh
+		if _tex_halo != null:
+			mat.set_shader_parameter("u_flipbook", _tex_halo)
 		mi.material_override = mat
 		add_child(mi)
 		_telegraphs.append({
@@ -440,8 +471,9 @@ func _process(delta: float) -> void:
 		mat.set_shader_parameter("u_time", _elapsed)
 		mat.set_shader_parameter("u_progress", lerpf(0.28, 1.36, sweep_ease))
 		mat.set_shader_parameter("u_dissolve", lerpf(-0.22, 1.08, pow(p, 1.1)))
+		mat.set_shader_parameter("u_frame", floor(clampf(p, 0.0, 0.9999) * SLASH_FRAMES))
 		var mi: MeshInstance3D = s["mesh"]
-		mi.rotation.y += float(s["spin_speed"]) * dt
+		mi.rotation.y += float(s["spin_speed"]) * 0.35 * dt
 		mi.scale = Vector3.ONE * (float(s["base_scale"]) * (0.90 + sweep_ease * 0.28))
 
 	# 2. Stencil-Segmented Graphic Shockwave Rings
@@ -683,6 +715,7 @@ func _spawn_single_slash(
 	mat.set_shader_parameter("u_progress", 0.28)
 	mat.set_shader_parameter("u_dissolve", -0.18)
 	mat.set_shader_parameter("u_reverse", 1.0 if reverse else 0.0)
+	mat.set_shader_parameter("u_frame", 0.0)
 	mat.set_shader_parameter("u_color_core", Color.WHITE)
 	mat.set_shader_parameter("u_color_edge", color)
 	mat.set_shader_parameter("u_color_aura", aura_col)

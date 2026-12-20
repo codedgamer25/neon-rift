@@ -3235,6 +3235,13 @@ export class NeonRiftEngine {
     // Combat Gods 6-Hit Grounded Swordplay VFX: razor-sharp iai draw cuts, horiz-to-diag scissors, sakate reverse spins, piercing lunges & guard breakers
     if (spec.id === 'combo_1') {
       // IAI DRAW: FIRST CUT — Swift hip-draw horizontal slash
+      this.locomotionFx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.15, this.pz + fz * 0.45, yaw, slashColor, {
+        scale: 0.94,
+        tiltZ: 0.08,
+        spinSpeed: 6.4,
+        life: 0.19,
+        auraHex: electroAura,
+      });
       this.vfx.spawnSlashArc(this.px + fx * 0.65, this.py + 1.15, this.pz + fz * 0.65, yaw, slashColor, {
         scale: 1.24,
         tiltZ: 0.08,
@@ -3278,6 +3285,13 @@ export class NeonRiftEngine {
       gameAudio.playSlash(1);
     } else if (spec.id === 'combo_2') {
       // KESA-GYAKU SCISSOR — 2-beat rapid horizontal whip -> rising diagonal cut
+      this.locomotionFx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.18, this.pz + fz * 0.45, yaw, slashColor, {
+        scale: 0.92,
+        tiltZ: 0.06,
+        spinSpeed: 6.2,
+        life: 0.18,
+        auraHex: electroAura,
+      });
       this.vfx.spawnSlashArc(this.px + fx * 0.65, this.py + 1.18, this.pz + fz * 0.65, yaw, slashColor, {
         scale: 1.24,
         tiltZ: 0.06,
@@ -3300,6 +3314,14 @@ export class NeonRiftEngine {
         const rx = Math.cos(this.pyaw);
         const rz = -Math.sin(this.pyaw);
         const beat2Hex = 0xc974ff;
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.48, this.py + 1.24, this.pz + bz * 0.48, this.pyaw, beat2Hex, {
+          scale: 0.96,
+          tiltZ: 0.68,
+          spinSpeed: 6.6,
+          life: 0.19,
+          reverse: true,
+          auraHex: electroAura,
+        });
         this.vfx.spawnSlashArc(this.px + bx * 0.68, this.py + 1.26, this.pz + bz * 0.68, this.pyaw, beat2Hex, {
           scale: 1.32,
           tiltZ: 0.68,
@@ -3341,6 +3363,13 @@ export class NeonRiftEngine {
     } else if (spec.id === 'combo_3') {
       // TWIN FANG CROSS — 2-beat grounded two-handed X-cross cleave (zero spin!)
       this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.20);
+      this.locomotionFx.spawnSlashArc(this.px + fx * 0.42, this.py + 1.18, this.pz + fz * 0.42, yaw, slashColor, {
+        scale: 0.96,
+        tiltZ: -0.44,
+        spinSpeed: 6.4,
+        life: 0.19,
+        auraHex: electroAura,
+      });
       this.vfx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.18, this.pz + fz * 0.45, yaw, slashColor, {
         scale: 1.38,
         tiltZ: -0.44,
@@ -3370,6 +3399,14 @@ export class NeonRiftEngine {
         const rz = -Math.sin(this.pyaw);
         const beat2Hex = 0xd462ff;
         this.vfx.spawnAfterimage(this.px, this.py, this.pz, this.pyaw, beat2Hex, 0.20);
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.42, this.py + 1.18, this.pz + bz * 0.42, this.pyaw, beat2Hex, {
+          scale: 1.0,
+          tiltZ: 0.28,
+          spinSpeed: 6.8,
+          life: 0.2,
+          reverse: true,
+          auraHex: electroAura,
+        });
         this.vfx.spawnSlashArc(this.px + bx * 0.45, this.py + 1.18, this.pz + bz * 0.45, this.pyaw, beat2Hex, {
           scale: 1.48,
           tiltZ: 0.22,
@@ -3436,6 +3473,13 @@ export class NeonRiftEngine {
       // GALE DRAW CROSS — 2-beat scissoring draw-slash flurry with brief hip-pass flash step
       this.fovPunch = Math.max(this.fovPunch, 3.8);
       this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.22);
+      this.locomotionFx.spawnSlashArc(this.px + fx * 0.48, this.py + 1.22, this.pz + fz * 0.48, yaw, slashColor, {
+        scale: 0.96,
+        tiltZ: -0.62,
+        spinSpeed: 6.8,
+        life: 0.19,
+        auraHex: electroAura,
+      });
       this.vfx.spawnSlashArc(this.px + fx * 0.65, this.py + 1.24, this.pz + fz * 0.65, yaw, slashColor, {
         scale: 1.38,
         tiltZ: -0.62,
@@ -3458,6 +3502,14 @@ export class NeonRiftEngine {
         const bz = Math.cos(this.pyaw);
         const rx = Math.cos(this.pyaw);
         const rz = -Math.sin(this.pyaw);
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.48, this.py + 1.2, this.pz + bz * 0.48, this.pyaw, 0xf078ff, {
+          scale: 1.0,
+          tiltZ: 0.56,
+          spinSpeed: 7.2,
+          life: 0.2,
+          reverse: true,
+          auraHex: electroAura,
+        });
         this.vfx.spawnSlashArc(this.px + bx * 0.7, this.py + 1.2, this.pz + bz * 0.7, this.pyaw, 0xf078ff, {
           scale: 1.5,
           tiltZ: 0.56,
@@ -3516,6 +3568,13 @@ export class NeonRiftEngine {
           scale: 0.98,
           life: 0.56,
         });
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.52, this.py + 1.26, this.pz + bz * 0.52, this.pyaw, 0xffbe2e, {
+          scale: 1.05,
+          tiltZ: 1.38,
+          spinSpeed: 5.8,
+          life: 0.23,
+          auraHex: 0x7c1eff,
+        });
         this.vfx.spawnSlashArc(this.px + bx * 0.72, this.py + 1.28, this.pz + bz * 0.72, this.pyaw, 0xffbe2e, {
           scale: 1.72,
           tiltZ: 1.48,
@@ -3552,6 +3611,13 @@ export class NeonRiftEngine {
       this.fovPunch = Math.max(this.fovPunch, 5.0);
       this.animeFlash = 0.54;
       this.animeFlashColor = skin.accentHex;
+      this.locomotionFx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.15, this.pz + fz * 0.45, yaw, slashColor, {
+        scale: 1.02,
+        tiltZ: 0.06,
+        spinSpeed: 6.8,
+        life: 0.21,
+        auraHex: electroAura,
+      });
       this.vfx.spawnSlashArc(this.px + fx * 0.58, this.py + 1.15, this.pz + fz * 0.58, yaw, slashColor, {
         scale: 1.54,
         tiltZ: 0.06,
