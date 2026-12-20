@@ -343,9 +343,9 @@ var specials: Dictionary = {
 
 var sectors: Dictionary = {
 	"neon_city": {
-		"code": "SEC-01", "name": "METRO ARENA", "subtitle": "Rain-Slick Cyber Rooftop",
+		"code": "SEC-01", "name": "METRO ARENA", "subtitle": "Misty Twilight Emerald Grove",
 		"boss_name": "IRON WARDEN", "arena_radius": 15.5,
-		"sky_top": Color(0.025, 0.028, 0.085), "sky_horizon": Color(0.08, 0.14, 0.30),
+		"sky_top": Color(0.04, 0.12, 0.17), "sky_horizon": Color(0.18, 0.39, 0.38),
 		"accent": Color(0.133, 0.898, 1.0), "secondary": Color(1.0, 0.247, 0.706),
 		"has_barrels": true,
 		"waves": [
@@ -355,9 +355,9 @@ var sectors: Dictionary = {
 		],
 	},
 	"reactor": {
-		"code": "SEC-02", "name": "REACTOR CORE", "subtitle": "Subterranean Thermal Ring",
+		"code": "SEC-02", "name": "REACTOR CORE", "subtitle": "Autumn Sunset Maple Grove",
 		"boss_name": "FORGE TITAN", "arena_radius": 15.5,
-		"sky_top": Color(0.075, 0.022, 0.018), "sky_horizon": Color(0.26, 0.08, 0.03),
+		"sky_top": Color(0.16, 0.10, 0.18), "sky_horizon": Color(0.78, 0.39, 0.21),
 		"accent": Color(1.0, 0.482, 0.161), "secondary": Color(1.0, 0.82, 0.28),
 		"has_barrels": true,
 		"waves": [
@@ -367,9 +367,9 @@ var sectors: Dictionary = {
 		],
 	},
 	"sky_tower": {
-		"code": "SEC-03", "name": "APEX TOWER", "subtitle": "Stratosphere Spire Deck",
+		"code": "SEC-03", "name": "APEX TOWER", "subtitle": "Moonlit Spirit Cedar Grove",
 		"boss_name": "APEX OVERLORD", "arena_radius": 16.0,
-		"sky_top": Color(0.035, 0.015, 0.085), "sky_horizon": Color(0.18, 0.06, 0.32),
+		"sky_top": Color(0.04, 0.06, 0.17), "sky_horizon": Color(0.18, 0.23, 0.46),
 		"accent": Color(0.788, 0.361, 1.0), "secondary": Color(0.133, 0.898, 1.0),
 		"has_barrels": true,
 		"waves": [
@@ -379,17 +379,17 @@ var sectors: Dictionary = {
 		],
 	},
 	"duel_1v1": {
-		"code": "1V1-CG", "name": "1V1 MARTIAL DUEL", "subtitle": "Sword & Fist Mirror Match",
+		"code": "1V1-CG", "name": "1V1 MARTIAL DUEL", "subtitle": "Sunlit Ancient Shrine Glade",
 		"boss_name": "KAZE-ZERO · MARTIAL RIVAL", "arena_radius": 14.0,
-		"sky_top": Color(0.03, 0.045, 0.10), "sky_horizon": Color(0.14, 0.06, 0.18),
+		"sky_top": Color(0.11, 0.27, 0.49), "sky_horizon": Color(0.84, 0.62, 0.38),
 		"accent": Color(1.0, 0.184, 0.427), "secondary": Color(1.0, 0.91, 0.22),
 		"has_barrels": false,
 		"waves": [[{"type": "martial_rival", "count": 1}]],
 	},
 	"boss_rush": {
-		"code": "RIFT-EX", "name": "RIFT GAUNTLET", "subtitle": "4-Wave Pantheon Boss Rush",
+		"code": "RIFT-EX", "name": "RIFT GAUNTLET", "subtitle": "Moonlit Spirit Shrine Pantheon",
 		"boss_name": "RIFT PANTHEON", "arena_radius": 16.0,
-		"sky_top": Color(0.04, 0.015, 0.075), "sky_horizon": Color(0.24, 0.05, 0.20),
+		"sky_top": Color(0.05, 0.06, 0.16), "sky_horizon": Color(0.24, 0.20, 0.40),
 		"accent": Color(1.0, 0.76, 0.22), "secondary": Color(0.76, 0.33, 1.0),
 		"has_barrels": true,
 		"waves": [
@@ -400,9 +400,9 @@ var sectors: Dictionary = {
 		],
 	},
 	"dojo": {
-		"code": "DOJO-01", "name": "TRAINING DOJO", "subtitle": "Free Practice & Live DPS",
+		"code": "DOJO-01", "name": "TRAINING DOJO", "subtitle": "Sunlit Blossom Courtyard",
 		"boss_name": "CALIBRATION RIG", "arena_radius": 14.5,
-		"sky_top": Color(0.03, 0.06, 0.11), "sky_horizon": Color(0.06, 0.18, 0.22),
+		"sky_top": Color(0.11, 0.27, 0.49), "sky_horizon": Color(0.84, 0.62, 0.38),
 		"accent": Color(0.220, 0.973, 0.698), "secondary": Color(0.133, 0.898, 1.0),
 		"has_barrels": false,
 		"waves": [[{"type": "dojo_dummy", "count": 1}]],

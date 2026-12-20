@@ -695,7 +695,7 @@ export class NeonRiftEngine {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(48, width / height, 0.25, 220);
+    this.camera = new THREE.PerspectiveCamera(48, width / height, 0.25, 280);
     this.camera.position.copy(this.camPos);
 
     if (!this.isSoftwareGl) {

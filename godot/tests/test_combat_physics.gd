@@ -120,9 +120,22 @@ func _run_tests() -> void:
 			"res://shaders/impact_frame.gdshader",
 			"res://shaders/dust_puff.gdshader",
 			"res://shaders/spark_streak.gdshader",
+			"res://shaders/forest_sunbeam.gdshader",
 		]:
 			var sh_res := load(sh_path)
 			_assert(sh_res is Shader, "Combat Gods shader compiles & loads: " + sh_path.get_file())
+
+		for env_glb in [
+			"res://assets/models/environment/forest_cedar_tree.glb",
+			"res://assets/models/environment/forest_blossom_tree.glb",
+			"res://assets/models/environment/forest_shrine_arch.glb",
+			"res://assets/models/environment/forest_stone_lantern.glb",
+			"res://assets/models/environment/forest_ruin_pillar.glb",
+			"res://assets/models/environment/forest_moss_boulder.glb",
+			"res://assets/models/environment/forest_fern_cluster.glb",
+		]:
+			var env_res := load(env_glb)
+			_assert(env_res is PackedScene, "Ancient Forest GLB loads: " + env_glb.get_file())
 
 		for tex_path in [
 			"res://assets/vfx/slash_swoosh.png",
