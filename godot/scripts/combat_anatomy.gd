@@ -248,7 +248,7 @@ static func compute_pose_blend_rates(mode: String, mode_age: float, transition_a
 
 	if mode == "attack":
 		if kinetic_phase == "drive":
-			return {"upper": 11.5 + 9.5 * st, "leg": 11.0 + 8.5 * st, "root": 22.0 if is_spinning else (12.0 + 8.5 * st), "com": 12.0 + 8.5 * st}
+			return {"upper": 13.0 + 13.5 * st, "leg": 11.5 + 10.5 * st, "root": 24.0 if is_spinning else (13.0 + 11.5 * st), "com": 12.5 + 10.5 * st}
 		if kinetic_phase == "anticipation":
 			return {"upper": 8.8 + 7.2 * st, "leg": 8.8 + 6.8 * st, "root": 9.5 + 7.0 * st, "com": 9.5 + 6.5 * st}
 		return {"upper": 9.5 + 4.5 * st, "leg": 9.5 + 4.5 * st, "root": 10.5 + 4.5 * st, "com": 10.5 + 4.5 * st}

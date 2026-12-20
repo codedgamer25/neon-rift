@@ -556,19 +556,17 @@ func _physics_process(delta: float) -> void:
 					var pose_name := str(active_attack.get("pose", "sword_draw_cut"))
 					var heavy_vfx := bool(active_attack.get("wall_send", false)) or float(active_attack.get("damage", 0.0)) >= 34.0
 					if total_hits > 1 and hits_fired_in_swing > 1:
-						var tilt := -26.0
-						var rev := (hits_fired_in_swing % 2 == 0)
-						if pose_name == "sword_horiz_diag":
-							tilt = 32.0
-							rev = true
-						elif pose_name in ["sword_cross_cleave", "sword_sakate_spin"]:
-							tilt = 10.0
-							rev = true
-							var fwd_s := Vector3(sin(yaw), 0.0, cos(yaw))
-							vfx.emit_space_cut(global_position + Vector3(0, 1.16, 0) + fwd_s * 1.15, yaw, 0.42, slash_col, 2.7, 0.16, 0.16, 0.0)
+						var fwd_s := Vector3(sin(yaw), 0.0, cos(yaw))
+						var shear_tilt := -0.56
+						if pose_name in ["sword_cross_cleave", "sword_sakate_spin"]:
+							shear_tilt = -0.07
 						elif pose_name == "sword_iaido_flurry":
-							tilt = 28.0 if hits_fired_in_swing % 2 == 0 else -26.0
-						vfx.emit_slash_arc(global_position + Vector3(0, 1.14, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.30, yaw, slash_col, 0.96 if heavy_vfx else 0.86, tilt, 0.0, rev, false, 0.17, 6.8)
+							shear_tilt = -0.98
+						elif pose_name == "sword_horiz_diag":
+							shear_tilt = -0.56
+						var shear_pos := global_position + Vector3(0, 1.24 if pose_name == "sword_iaido_flurry" else 1.15, 0) + fwd_s * 1.12
+						vfx.emit_space_cut(shear_pos, yaw, shear_tilt, slash_col, 3.1, 0.16, 0.16, 0.0)
+						vfx.emit_punch_ring(shear_pos - fwd_s * 0.15, fwd_s, slash_col, 0.72)
 					else:
 						vfx.emit_attack_slash(global_position, yaw, pose_name, slash_col, heavy_vfx)
 				attack_impact_requested.emit(scaled_spec, global_position, yaw)

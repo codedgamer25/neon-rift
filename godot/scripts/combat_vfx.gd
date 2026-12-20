@@ -680,12 +680,25 @@ func emit_slash_arc(
 	tilt_z_deg: float = 0.0,
 	tilt_x_deg: float = 0.0,
 	reverse: bool = false,
-	_dual_layer: bool = false,
+	dual_layer: bool = false,
 	life: float = 0.19,
 	spin_speed: float = 5.8,
 	aura_col: Color = Color(0.16, 0.28, 0.72),
 ) -> void:
 	_spawn_single_slash(pos, yaw, color, scale_mul, deg_to_rad(tilt_z_deg), deg_to_rad(tilt_x_deg), reverse, life, spin_speed, aura_col)
+	if dual_layer:
+		_spawn_single_slash(
+			pos + Vector3(0.0, 0.015, 0.0),
+			yaw,
+			color.lightened(0.18),
+			scale_mul * 1.045,
+			deg_to_rad(tilt_z_deg + 3.5),
+			deg_to_rad(tilt_x_deg + 2.0),
+			reverse,
+			life * 0.88,
+			spin_speed * 1.06,
+			aura_col.darkened(0.25),
+		)
 
 
 func _spawn_single_slash(
@@ -727,7 +740,7 @@ func _spawn_single_slash(
 	mi.visible = true
 
 
-## Clean Genshin-style single-plane translucent slash arcs closely matching the weapon trajectory
+## Roblox Battlegrounds / Genshin dual-layer slash arcs locked 1:1 to physical katana blade trajectory
 func emit_attack_slash(pos: Vector3, yaw: float, pose: String, color: Color, is_heavy: bool = false) -> void:
 	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
 	var center := pos + Vector3(0, 1.14, 0) + fwd * 0.32
@@ -736,31 +749,42 @@ func emit_attack_slash(pos: Vector3, yaw: float, pose: String, color: Color, is_
 
 	match pose:
 		"sword_draw_cut":
-			emit_slash_arc(center, yaw, color, sc * 0.96, 12.0, 2.0, true, false, 0.18, 6.4, aura)
+			# Hit 1 — High-Right -> Low-Left Kesa-Giri
+			emit_slash_arc(center + Vector3(0, 0.04, 0), yaw, color, sc * 0.88, -32.0, 2.0, false, true, 0.18, 7.6, aura)
+			emit_space_cut(center + fwd * 1.05, yaw, -0.56, color, 2.9, 0.15, 0.16, 0.0)
 		"sword_horiz_diag":
-			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 0.94, -28.0, 3.0, false, false, 0.18, 6.2, aura)
+			# Hit 2 — Low-Left -> High-Right Gyaku-Kesa
+			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 0.90, -32.0, -2.0, true, true, 0.18, 7.8, aura)
+			emit_space_cut(center + fwd * 1.05, yaw, -0.56, color, 3.0, 0.15, 0.16, 0.0)
 		"sword_cross_cleave", "sword_sakate_spin":
-			emit_slash_arc(center + Vector3(0, 0.05, 0), yaw, color, sc * 1.02, -26.0, 3.0, false, false, 0.19, 6.8, aura)
+			# Hit 3 — Far-Right -> Far-Left level 2H Yokogiri
+			emit_slash_arc(center + Vector3(0, 0.02, 0), yaw, color, sc * 0.94, -4.0, 2.0, false, true, 0.19, 8.2, aura)
+			emit_space_cut(center + fwd * 1.12, yaw, -0.07, color, 3.3, 0.17, 0.17, 0.0)
 		"sword_lunge_thrust":
-			emit_space_cut(center + fwd * 1.15, yaw + PI * 0.5, 0.0, color, 2.8, 0.18, 0.16, 0.0)
-			emit_punch_ring(center + fwd * 0.95, fwd, color, 0.65)
+			# Hit 4 — Straight-forward Tsuki piercing thrust
+			emit_space_cut(center + fwd * 1.25, yaw + PI * 0.5, 0.0, color, 3.4, 0.20, 0.17, 0.0)
+			emit_punch_ring(center + fwd * 1.0, fwd, color, 0.78)
 		"sword_iaido_flurry":
-			emit_slash_arc(center, yaw, color, sc * 1.02, -26.0, 4.0, false, false, 0.19, 7.2, aura)
+			# Hit 5 — Low-Left -> High-Overhead Kiri-Age rising sweep
+			emit_slash_arc(center + Vector3(0, 0.14, 0), yaw, color, sc * 0.94, -56.0, -4.0, true, true, 0.19, 8.0, aura)
+			emit_space_cut(center + fwd * 1.08 + Vector3(0, 0.14, 0), yaw, -0.98, color, 3.3, 0.18, 0.17, 0.0)
 		"sword_guard_breaker":
-			emit_slash_arc(center + Vector3(0, 0.10, 0), yaw, color, sc * 1.12, 76.0, 8.0, false, false, 0.22, 5.4, aura)
-			emit_space_cut(center + fwd * 1.1, yaw, 1.25, color, 3.2, 0.20, 0.18, 0.0)
+			# Hit 6 — Top -> Bottom 2H Kabuto-Wari guillotine slam
+			emit_slash_arc(center + Vector3(0, 0.12, 0), yaw, color, sc * 1.04, -82.0, 6.0, false, true, 0.22, 6.8, aura)
+			emit_space_cut(center + fwd * 1.18, yaw, -1.43, color, 3.8, 0.24, 0.20, 0.0)
+			emit_shockwave(pos + fwd * 1.4, color, 3.2)
 		"sword_rising_uppercut":
-			emit_slash_arc(center + Vector3(0, 0.18, 0), yaw, color, sc * 1.04, -74.0, -8.0, true, false, 0.20, 6.2, aura)
-			emit_space_cut(center + fwd * 0.95 + Vector3(0, 0.26, 0), yaw, -1.18, color, 2.8, 0.16, 0.16, 0.0)
+			emit_slash_arc(center + Vector3(0, 0.18, 0), yaw, color, sc * 0.92, -76.0, -6.0, true, true, 0.20, 6.8, aura)
+			emit_space_cut(center + fwd * 0.95 + Vector3(0, 0.26, 0), yaw, -1.33, color, 3.0, 0.17, 0.16, 0.0)
 		"sword_dodge_rip":
-			emit_slash_arc(center + Vector3(0, 0.04, 0), yaw, color, sc * 1.06, -14.0, 4.0, false, false, 0.17, 7.6, aura)
-			emit_space_cut(center + fwd * 1.05, yaw, 0.18, color, 3.1, 0.17, 0.16, 0.0)
+			emit_slash_arc(center + Vector3(0, 0.04, 0), yaw, color, sc * 0.92, -12.0, 3.0, false, true, 0.17, 8.2, aura)
+			emit_space_cut(center + fwd * 1.08, yaw, -0.21, color, 3.2, 0.17, 0.16, 0.0)
 		"sword_helm_dive":
-			emit_slash_arc(center + Vector3(0, 0.04, 0), yaw, color, sc * 1.10, 82.0, 12.0, false, false, 0.21, 6.0, aura)
-			emit_punch_ring(center + fwd * 0.6 + Vector3(0, -0.35, 0), Vector3.UP, color, 0.85)
+			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 1.00, -82.0, 10.0, false, true, 0.21, 6.6, aura)
+			emit_punch_ring(center + fwd * 0.6 + Vector3(0, -0.35, 0), Vector3.UP, color, 0.90)
 		"sword_execution_sever":
-			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 1.18, 12.0, 2.0, true, false, 0.24, 5.8, aura)
-			emit_space_cut(center + fwd * 1.15, yaw, 0.08, color, 3.8, 0.22, 0.20, 0.0)
+			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 1.04, -14.0, 2.0, true, true, 0.24, 6.4, aura)
+			emit_space_cut(center + fwd * 1.15, yaw, -0.24, color, 3.9, 0.22, 0.20, 0.0)
 			emit_punch_ring(center + fwd * 0.90, fwd, color, 0.95)
 		"cg_jab", "cg_flurry":
 			emit_punch_ring(center + fwd * 0.85, fwd, color, 0.48)

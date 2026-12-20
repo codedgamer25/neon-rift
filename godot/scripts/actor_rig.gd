@@ -33,6 +33,7 @@ var telegraph_mat: ShaderMaterial
 var rig_kind: String = "soldier"
 var stance_profile: String = "iaido"
 var _base_model_pos: Vector3 = Vector3.ZERO
+var _target_height: float = 1.85
 var _sk_in_model_xf: Transform3D = Transform3D.IDENTITY
 
 var _bones: Dictionary = {}
@@ -174,6 +175,7 @@ func _ready() -> void:
 
 
 func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: float = 1.92, tint: Color = Color.WHITE, with_telegraph: bool = false, op_stance: String = "iaido", p_outfit_id: String = "") -> void:
+	_target_height = target_height
 	_accent_color = tint
 	stance_profile = op_stance
 	outfit_id = p_outfit_id if p_outfit_id != "" else op_stance
@@ -1616,6 +1618,14 @@ func _process(delta: float) -> void:
 	var rear_heel_lift := 0.0
 	var rear_foot_pivot := 0.0
 	var lead_foot_pivot := 0.0
+	var left_hand_saya := 0.0
+	var stance_width := 0.0
+	var knee_coil := 0.0
+	var hips_pitch_bias := 0.0
+	var hips_roll_bias := 0.0
+	var lead_turnout := 0.0
+	var rear_turnout := 0.0
+	var head_tilt_bias := 0.0
 	var left_curl := 0.36
 	var active_hit: Dictionary = {}
 	var last_biomech: Dictionary = {}
@@ -1629,167 +1639,344 @@ func _process(delta: float) -> void:
 	else:
 		_smoothed_run_freq = lerpf(_smoothed_run_freq, 7.2 * run_freq_scale, 1.0 - exp(-6.0 * dt))
 
+	# Multi-harmonic organic breathing & non-harmonic contrapposto weight drift
+	var breath_phase := _elapsed_time * 1.95
+	var breath_wave := pow(0.5 - 0.5 * cos(breath_phase), 1.45) * 2.0 - 1.0
+	var clav_breath := sin(breath_phase - 0.40) * 0.032
+	var arm_breath := sin(breath_phase - 0.85) * 0.028
+	var blade_breath := sin(breath_phase - 1.25) * 0.036
+	var wd := sin(_elapsed_time * 0.82) * 0.65 + sin(_elapsed_time * 0.47 + 1.3) * 0.35
+
 	# ==========================================================================
 	# MODE STATE MACHINE (1:1 port of Combat Gods `applyKatanaCombatPose`)
 	# ==========================================================================
 	if mode == "title":
-		var sway := sin(_elapsed_time * 0.9) * 0.06
-		if stance == "phantom":
+		if stance == "aegis":
+			body_yaw = -0.66 + wd * 0.04
+			spine_twist = -0.26 + wd * 0.03
+			spine_lean = 0.15 - breath_wave * 0.022
+			spine_roll = 0.065 - wd * 0.018
+			hips_pitch_bias = 0.05
+			hips_roll_bias = -0.055 + wd * 0.018
+			head_tilt_bias = -0.06
+			com_lat = -0.028 + wd * 0.020
+			lunge_factor = 0.68 + wd * 0.05
+			stance_width = 0.16
+			knee_coil = 0.26
+			lead_turnout = 0.12
+			rear_turnout = 0.44
+			stance_drop = 0.105
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.36, -0.82 + arm_breath, 0.44).normalized()
+			r_fore = Vector3(-0.20, -0.28 + arm_breath, 0.94).normalized()
+			r_pole = Vector3(-0.76, -0.56, -0.32).normalized()
+			blade_tgt = Vector3(-0.42, -0.14 + blade_breath, 0.90).normalized()
+			l_upper = Vector3(0.36, -0.78, 0.50).normalized()
+			l_fore = Vector3(-0.12, -0.08, 0.99).normalized()
+			l_pole = Vector3(0.78, -0.44, -0.44).normalized()
+			left_hand_saya = 0.92
+			left_curl = 0.48
+		elif stance == "phantom":
 			grip_flip_target = PI
-			body_yaw = 0.28 + sway * 0.3
-			spine_twist = 0.26 + sway * 0.25
-			spine_lean = 0.22 + breathe * 0.35
-			lunge_factor = 0.56
-			stance_drop = 0.088
-			r_upper = Vector3(-0.56, -0.64 + breathe, 0.52).normalized()
-			r_fore = Vector3(-0.40, -0.18 + breathe, 0.90).normalized()
-			blade_tgt = Vector3(-0.52, -0.28, -0.81).normalized()
-			l_upper = Vector3(0.44, -0.52 + breathe, 0.73).normalized()
-			l_fore = Vector3(-0.36, 0.32 + breathe, 0.88).normalized()
-			left_curl = 0.44
+			body_yaw = 0.48 + wd * 0.045
+			spine_twist = 0.32 + wd * 0.03
+			spine_lean = 0.32 - breath_wave * 0.028
+			spine_roll = -0.075 + wd * 0.02
+			hips_pitch_bias = 0.11
+			hips_roll_bias = 0.065 - wd * 0.02
+			head_tilt_bias = 0.075
+			com_lat = 0.032 + wd * 0.022
+			lunge_factor = 0.80 + wd * 0.06
+			stance_width = 0.20
+			knee_coil = 0.36 + wd * 0.03
+			lead_turnout = 0.14
+			rear_turnout = 0.46
+			rear_heel_lift = 0.22
+			stance_drop = 0.165
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.36, -0.80 + arm_breath, 0.48).normalized()
+			r_fore = Vector3(-0.26, -0.34 + arm_breath, 0.90).normalized()
+			r_pole = Vector3(-0.78, -0.44, -0.44).normalized()
+			blade_tgt = Vector3(-0.40, -0.24 + blade_breath, -0.88).normalized()
+			l_upper = Vector3(0.34, -0.56 + arm_breath, 0.75).normalized()
+			l_fore = Vector3(-0.18, 0.12 + arm_breath, 0.98).normalized()
+			l_pole = Vector3(0.76, -0.58, -0.28).normalized()
+			left_curl = 0.18
 		elif stance == "valkyrie":
-			body_yaw = -0.18 + sway * 0.3
-			spine_twist = -0.12 + sway * 0.25
-			spine_lean = 0.02 + breathe * 0.3
-			lunge_factor = 0.34
-			stance_drop = 0.032
-			r_upper = Vector3(-0.54, -0.42 + breathe, 0.73).normalized()
-			r_fore = Vector3(-0.22, 0.52 + breathe, 0.82).normalized()
-			blade_tgt = Vector3(-0.22, 0.90, 0.38).normalized()
-			l_upper = Vector3(0.44, -0.78, 0.44).normalized()
-			l_fore = Vector3(-0.16, 0.08, 0.98).normalized()
-			left_curl = 0.20
+			body_yaw = -0.42 + wd * 0.04
+			spine_twist = -0.20 + wd * 0.025
+			spine_lean = 0.11 - breath_wave * 0.022
+			spine_roll = 0.065 - wd * 0.016
+			hips_roll_bias = -0.055 + wd * 0.018
+			head_tilt_bias = -0.05
+			com_lat = -0.024 + wd * 0.018
+			lunge_factor = 0.64 + wd * 0.05
+			stance_width = 0.16
+			knee_coil = 0.26
+			lead_turnout = 0.12
+			rear_turnout = 0.40
+			stance_drop = 0.095
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.26, -0.74 + arm_breath, 0.62).normalized()
+			r_fore = Vector3(0.28, 0.08 + arm_breath, 0.95).normalized()
+			r_pole = Vector3(-0.74, -0.60, -0.30).normalized()
+			blade_tgt = Vector3(-0.28, 0.68 + blade_breath, 0.68).normalized()
+			l_upper = Vector3(0.32, -0.68, 0.66).normalized()
+			l_fore = Vector3(-0.34, 0.12, 0.93).normalized()
+			l_pole = Vector3(0.74, -0.60, -0.30).normalized()
+			two_hand_lower = 0.96
+			two_hand_mid = 0.52
+			left_curl = 0.88
 		elif stance == "greatsword":
-			body_yaw = -0.26 + sway * 0.35
-			spine_twist = -0.20 + sway * 0.3
-			spine_lean = 0.06 + breathe * 0.35
-			lunge_factor = 0.36
-			stance_drop = 0.05
-			r_upper = Vector3(-0.46, -0.62 + breathe, 0.63).normalized()
-			r_fore = Vector3(-0.08, 0.16 + breathe, 0.98).normalized()
-			blade_tgt = Vector3(-0.34, 0.76, 0.55).normalized()
-			l_upper = Vector3(0.42, -0.64, 0.64).normalized()
-			l_fore = Vector3(-0.34, 0.24, 0.91).normalized()
-			two_hand_lower = 0.76
-			left_curl = 0.68
+			body_yaw = -0.46 + wd * 0.04
+			spine_twist = -0.24 + wd * 0.03
+			spine_lean = 0.17 - breath_wave * 0.026
+			spine_roll = 0.072 - wd * 0.018
+			hips_pitch_bias = 0.08
+			hips_roll_bias = -0.06 + wd * 0.02
+			head_tilt_bias = -0.06
+			com_lat = -0.028 + wd * 0.024
+			lunge_factor = 0.70 + wd * 0.06
+			stance_width = 0.18
+			knee_coil = 0.30 + wd * 0.03
+			lead_turnout = 0.14
+			rear_turnout = 0.44
+			stance_drop = 0.118
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.22, -0.74 + arm_breath, 0.63).normalized()
+			r_fore = Vector3(0.38, 0.04 + arm_breath, 0.92).normalized()
+			r_pole = Vector3(-0.74, -0.60, -0.30).normalized()
+			blade_tgt = Vector3(-0.42, 0.64 + blade_breath, 0.64).normalized()
+			l_upper = Vector3(0.30, -0.68, 0.66).normalized()
+			l_fore = Vector3(-0.38, 0.06, 0.92).normalized()
+			l_pole = Vector3(0.72, -0.62, -0.30).normalized()
+			two_hand_lower = 0.98
+			left_curl = 0.90
 		elif stance == "colossus":
-			body_yaw = -0.28 + sway * 0.3
-			spine_twist = -0.22 + sway * 0.25
-			spine_lean = 0.08 + breathe * 0.3
-			lunge_factor = 0.30
-			stance_drop = 0.065
-			r_upper = Vector3(-0.62, 0.22 + breathe, 0.75).normalized()
-			r_fore = Vector3(0.18, 0.74, -0.65).normalized()
-			blade_tgt = Vector3(-0.28, 0.44, -0.85).normalized()
-			l_upper = Vector3(0.56, -0.64, 0.52).normalized()
-			l_fore = Vector3(-0.32, 0.22, 0.92).normalized()
+			body_yaw = -0.36 + wd * 0.035
+			spine_twist = -0.22 + wd * 0.025
+			spine_lean = 0.15 - breath_wave * 0.024
+			spine_roll = 0.06 - wd * 0.016
+			hips_roll_bias = -0.05 + wd * 0.018
+			com_lat = -0.022 + wd * 0.020
+			lunge_factor = 0.58 + wd * 0.04
+			stance_width = 0.20
+			knee_coil = 0.28
+			lead_turnout = 0.14
+			rear_turnout = 0.36
+			stance_drop = 0.105
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.62, 0.22 + arm_breath, 0.75).normalized()
+			r_fore = Vector3(0.18, 0.74 + arm_breath * 0.6, -0.65).normalized()
+			blade_tgt = Vector3(-0.28, 0.44 + blade_breath, -0.85).normalized()
+			l_upper = Vector3(0.48, -0.68 + arm_breath, 0.55).normalized()
+			l_fore = Vector3(-0.24, 0.18, 0.95).normalized()
 			left_curl = 0.92
 		else:
-			# RAIKIRI-01: Composed Iaido showcase
-			body_yaw = -0.22 + sway * 0.35
-			spine_twist = -0.18 + sway * 0.3
-			spine_lean = 0.04 + breathe * 0.35
-			lunge_factor = 0.26 + sway * 0.2
-			stance_drop = 0.028
-			r_upper = Vector3(-0.42, -0.80 + breathe, 0.42).normalized()
-			r_fore = Vector3(-0.18, -0.18 + breathe, 0.97).normalized()
-			blade_tgt = Vector3(-0.44, 0.54, 0.71).normalized()
-			l_upper = Vector3(0.36, -0.80, 0.40).normalized()
-			l_fore = Vector3(-0.14, 0.04, 0.99).normalized()
-			left_curl = 0.62
+			# RAIKIRI-01: Composed low-diagonal Iaido showcase with left hand resting on hip saya koiguchi
+			body_yaw = -0.46 + wd * 0.04
+			spine_twist = -0.22 + wd * 0.03
+			spine_lean = 0.09 - breath_wave * 0.022
+			spine_roll = 0.075 - wd * 0.018
+			hips_pitch_bias = 0.04
+			hips_roll_bias = -0.065 + wd * 0.018
+			head_tilt_bias = -0.055
+			com_lat = -0.032 + wd * 0.020
+			lunge_factor = 0.54 + wd * 0.05
+			stance_width = 0.15
+			knee_coil = 0.18
+			lead_turnout = 0.12
+			rear_turnout = 0.38
+			stance_drop = 0.075
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.34, -0.86 + arm_breath, 0.38).normalized()
+			r_fore = Vector3(-0.18, -0.42 + arm_breath, 0.89).normalized()
+			r_pole = Vector3(-0.76, -0.56, -0.32).normalized()
+			blade_tgt = Vector3(-0.44, -0.26 + blade_breath, 0.86).normalized()
+			l_upper = Vector3(0.36, -0.78, 0.50).normalized()
+			l_fore = Vector3(-0.12, -0.08, 0.99).normalized()
+			l_pole = Vector3(0.78, -0.44, -0.44).normalized()
+			left_hand_saya = 0.94
+			left_curl = 0.46
 
 	elif mode == "idle":
-		var ws := sin(_elapsed_time * 1.15) * 0.065
 		if is_h2h:
-			# Combat Gods coiled martial-arts guard: fists tight by jaw/ribs, rhythmic boxer bounce & live heel pulse
+			# Asymmetric coiled Combat Gods martial guard: fists staggered, rhythmic boxer bounce & live heel pulse
 			var bw := sin(_elapsed_time * 3.6)
 			var bounce := (sqrt(bw * bw + 0.12) - sqrt(0.12)) * 0.022
 			var sc := cos(_elapsed_time * 1.8) * 0.024
-			body_yaw = -0.34 + ws * 0.45
-			spine_twist = -0.22 + ws * 0.35
-			spine_lean = 0.14 + breathe * 0.4
-			spine_roll = ws * 0.28 + sc * 0.4
-			lunge_factor = 0.56 + ws * 0.28
-			stance_drop = 0.066 + bounce
-			rear_heel_lift = 0.14 + bounce * 2.4
-			clav_lift = maxf(0.0, breathe * 0.9)
-			r_upper = Vector3(-0.32, -0.52 + breathe + sc * 0.5, 0.79).normalized()
-			r_fore = Vector3(0.24, 0.62 + sc * 0.4, 0.75).normalized()
+			body_yaw = -0.50 + wd * 0.05
+			spine_twist = -0.26 + wd * 0.035
+			spine_lean = 0.20 - breath_wave * 0.022
+			spine_roll = 0.065 + sc * 0.4
+			hips_pitch_bias = 0.08
+			hips_roll_bias = -0.055 + wd * 0.02
+			head_tilt_bias = -0.06
+			com_lat = -0.022 + wd * 0.024
+			lunge_factor = 0.74 + wd * 0.05
+			stance_width = 0.18
+			knee_coil = 0.32
+			lead_turnout = 0.12
+			rear_turnout = 0.44
+			stance_drop = 0.12 + bounce
+			rear_heel_lift = 0.18 + bounce * 2.4
+			clav_lift = maxf(0.0, clav_breath * 0.9)
+			r_upper = Vector3(-0.34, -0.56 + arm_breath + sc * 0.5, 0.76).normalized()
+			r_fore = Vector3(0.30, 0.68 + sc * 0.4, 0.67).normalized()
 			r_pole = Vector3(-0.72, -0.64, -0.26).normalized()
-			l_upper = Vector3(0.30, -0.44 + breathe - sc * 0.5, 0.84).normalized()
-			l_fore = Vector3(-0.22, 0.56 - sc * 0.4, 0.80).normalized()
+			l_upper = Vector3(0.26, -0.44 + arm_breath - sc * 0.5, 0.86).normalized()
+			l_fore = Vector3(-0.18, 0.42 - sc * 0.4, 0.89).normalized()
 			l_pole = Vector3(0.72, -0.64, -0.26).normalized()
 			left_curl = 0.96
+		elif stance == "aegis":
+			body_yaw = -0.66 + wd * 0.04
+			spine_twist = -0.26 + wd * 0.03
+			spine_lean = 0.15 - breath_wave * 0.022
+			spine_roll = 0.065 - wd * 0.018
+			hips_pitch_bias = 0.05
+			hips_roll_bias = -0.055 + wd * 0.018
+			head_tilt_bias = -0.06
+			com_lat = -0.028 + wd * 0.020
+			lunge_factor = 0.68 + wd * 0.05
+			stance_width = 0.16
+			knee_coil = 0.26
+			lead_turnout = 0.12
+			rear_turnout = 0.44
+			stance_drop = 0.105
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.36, -0.82 + arm_breath, 0.44).normalized()
+			r_fore = Vector3(-0.20, -0.28 + arm_breath, 0.94).normalized()
+			r_pole = Vector3(-0.76, -0.56, -0.32).normalized()
+			blade_tgt = Vector3(-0.42, -0.14 + blade_breath, 0.90).normalized()
+			l_upper = Vector3(0.36, -0.78, 0.50).normalized()
+			l_fore = Vector3(-0.12, -0.08, 0.99).normalized()
+			l_pole = Vector3(0.78, -0.44, -0.44).normalized()
+			left_hand_saya = 0.92
+			left_curl = 0.48
 		elif stance == "phantom":
 			grip_flip_target = PI
-			body_yaw = 0.30 + ws * 0.4
-			spine_twist = 0.28 + ws * 0.35
-			spine_lean = 0.26 + breathe * 0.4
-			spine_roll = ws * 0.3 - 0.04
-			lunge_factor = 0.64 + ws * 0.3
-			stance_drop = 0.115 + maxf(0.0, breathe * 0.2)
-			rear_heel_lift = 0.14 + maxf(0.0, breathe * 0.8)
-			r_upper = Vector3(-0.58, -0.58 + breathe, 0.56).normalized()
-			r_fore = Vector3(-0.42, -0.22 + breathe, 0.88).normalized()
-			blade_tgt = Vector3(-0.56, -0.28, -0.78).normalized()
-			l_upper = Vector3(0.46, -0.44 + breathe, 0.77).normalized()
-			l_fore = Vector3(-0.44, 0.34 + breathe, 0.83).normalized()
-			left_curl = 0.16
+			body_yaw = 0.48 + wd * 0.045
+			spine_twist = 0.32 + wd * 0.03
+			spine_lean = 0.32 - breath_wave * 0.028
+			spine_roll = -0.075 + wd * 0.02
+			hips_pitch_bias = 0.11
+			hips_roll_bias = 0.065 - wd * 0.02
+			head_tilt_bias = 0.075
+			com_lat = 0.032 + wd * 0.022
+			lunge_factor = 0.80 + wd * 0.06
+			stance_width = 0.20
+			knee_coil = 0.36 + wd * 0.03
+			lead_turnout = 0.14
+			rear_turnout = 0.46
+			rear_heel_lift = 0.22
+			stance_drop = 0.165
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.36, -0.80 + arm_breath, 0.48).normalized()
+			r_fore = Vector3(-0.26, -0.34 + arm_breath, 0.90).normalized()
+			r_pole = Vector3(-0.78, -0.44, -0.44).normalized()
+			blade_tgt = Vector3(-0.40, -0.24 + blade_breath, -0.88).normalized()
+			l_upper = Vector3(0.34, -0.56 + arm_breath, 0.75).normalized()
+			l_fore = Vector3(-0.18, 0.12 + arm_breath, 0.98).normalized()
+			l_pole = Vector3(0.76, -0.58, -0.28).normalized()
+			left_curl = 0.18
 		elif stance == "valkyrie":
-			body_yaw = -0.16 + ws * 0.35
-			spine_twist = -0.14 + ws * 0.3
-			spine_lean = 0.04 + breathe * 0.35
-			lunge_factor = 0.32 + ws * 0.25
-			stance_drop = 0.036
-			r_upper = Vector3(-0.44, -0.60 + breathe, 0.66).normalized()
-			r_fore = Vector3(-0.08, 0.26 + breathe, 0.96).normalized()
-			blade_tgt = Vector3(-0.30, 0.76 + breathe * 0.4, 0.58).normalized()
-			l_upper = Vector3(0.38, -0.60, 0.70).normalized()
-			l_fore = Vector3(-0.32, 0.24, 0.92).normalized()
+			body_yaw = -0.42 + wd * 0.04
+			spine_twist = -0.20 + wd * 0.025
+			spine_lean = 0.11 - breath_wave * 0.022
+			spine_roll = 0.065 - wd * 0.016
+			hips_roll_bias = -0.055 + wd * 0.018
+			head_tilt_bias = -0.05
+			com_lat = -0.024 + wd * 0.018
+			lunge_factor = 0.64 + wd * 0.05
+			stance_width = 0.16
+			knee_coil = 0.26
+			lead_turnout = 0.12
+			rear_turnout = 0.40
+			stance_drop = 0.095
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.26, -0.74 + arm_breath, 0.62).normalized()
+			r_fore = Vector3(0.28, 0.08 + arm_breath, 0.95).normalized()
+			r_pole = Vector3(-0.74, -0.60, -0.30).normalized()
+			blade_tgt = Vector3(-0.28, 0.68 + blade_breath, 0.68).normalized()
+			l_upper = Vector3(0.32, -0.68, 0.66).normalized()
+			l_fore = Vector3(-0.34, 0.12, 0.93).normalized()
+			l_pole = Vector3(0.74, -0.60, -0.30).normalized()
 			two_hand_lower = 0.96
-			two_hand_mid = 0.66
+			two_hand_mid = 0.52
 			left_curl = 0.88
 		elif stance == "greatsword":
-			body_yaw = -0.26 + ws * 0.4
-			spine_twist = -0.22 + ws * 0.35
-			spine_lean = 0.12 + breathe * 0.4
-			lunge_factor = 0.50 + ws * 0.3
-			stance_drop = 0.072 + maxf(0.0, breathe * 0.2)
-			r_upper = Vector3(-0.42, -0.54 + breathe, 0.73).normalized()
-			r_fore = Vector3(0.08, 0.16 + breathe, 0.98).normalized()
-			blade_tgt = Vector3(-0.34, 0.72 + breathe * 0.5, 0.60).normalized()
-			l_upper = Vector3(0.36, -0.56, 0.74).normalized()
-			l_fore = Vector3(-0.34, 0.24, 0.91).normalized()
-			two_hand_lower = 0.96
+			body_yaw = -0.46 + wd * 0.04
+			spine_twist = -0.24 + wd * 0.03
+			spine_lean = 0.17 - breath_wave * 0.026
+			spine_roll = 0.072 - wd * 0.018
+			hips_pitch_bias = 0.08
+			hips_roll_bias = -0.06 + wd * 0.02
+			head_tilt_bias = -0.06
+			com_lat = -0.028 + wd * 0.024
+			lunge_factor = 0.70 + wd * 0.06
+			stance_width = 0.18
+			knee_coil = 0.30 + wd * 0.03
+			lead_turnout = 0.14
+			rear_turnout = 0.44
+			stance_drop = 0.118
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.22, -0.74 + arm_breath, 0.63).normalized()
+			r_fore = Vector3(0.38, 0.04 + arm_breath, 0.92).normalized()
+			r_pole = Vector3(-0.74, -0.60, -0.30).normalized()
+			blade_tgt = Vector3(-0.42, 0.64 + blade_breath, 0.64).normalized()
+			l_upper = Vector3(0.30, -0.68, 0.66).normalized()
+			l_fore = Vector3(-0.38, 0.06, 0.92).normalized()
+			l_pole = Vector3(0.72, -0.62, -0.30).normalized()
+			two_hand_lower = 0.98
 			left_curl = 0.90
 		elif stance == "colossus":
-			body_yaw = -0.26 + ws * 0.35
-			spine_twist = -0.20 + ws * 0.3
-			spine_lean = 0.10 + breathe * 0.45
-			lunge_factor = 0.38 + ws * 0.25
-			stance_drop = 0.072 + maxf(0.0, breathe * 0.2)
-			r_upper = Vector3(-0.60, 0.18 + breathe, 0.78).normalized()
-			r_fore = Vector3(0.16, 0.72, -0.67).normalized()
-			blade_tgt = Vector3(-0.26, 0.42, -0.87).normalized()
-			l_upper = Vector3(0.54, -0.58 + breathe * 0.6, 0.61).normalized()
-			l_fore = Vector3(-0.36, 0.26, 0.89).normalized()
-			left_curl = 0.94
+			body_yaw = -0.36 + wd * 0.035
+			spine_twist = -0.22 + wd * 0.025
+			spine_lean = 0.15 - breath_wave * 0.024
+			spine_roll = 0.06 - wd * 0.016
+			hips_roll_bias = -0.05 + wd * 0.018
+			com_lat = -0.022 + wd * 0.020
+			lunge_factor = 0.58 + wd * 0.04
+			stance_width = 0.20
+			knee_coil = 0.28
+			lead_turnout = 0.14
+			rear_turnout = 0.36
+			stance_drop = 0.105
+			clav_lift = clav_breath
+			r_upper = Vector3(-0.60, 0.18 + arm_breath, 0.78).normalized()
+			r_fore = Vector3(0.16, 0.72 + arm_breath * 0.6, -0.67).normalized()
+			blade_tgt = Vector3(-0.26, 0.42 + blade_breath, -0.87).normalized()
+			l_upper = Vector3(0.48, -0.68 + arm_breath, 0.55).normalized()
+			l_fore = Vector3(-0.24, 0.18, 0.95).normalized()
+			left_curl = 0.92
 		else:
-			# Combat Gods Chudan / Iaido readiness
-			body_yaw = -0.28 + ws * 0.4
-			spine_twist = -0.22 + ws * 0.35
-			spine_lean = 0.11 + breathe * 0.45
-			spine_roll = ws * 0.25
-			clav_lift = maxf(0.0, breathe * 0.9)
-			lunge_factor = 0.46 + ws * 0.32
-			stance_drop = 0.062 + maxf(0.0, breathe * 0.18)
-			rear_heel_lift = 0.10 + maxf(0.0, breathe * 0.9)
-			r_upper = Vector3(-0.38, -0.68 + breathe, 0.62).normalized()
-			r_fore = Vector3(0.14, 0.12 + breathe, 0.98).normalized()
-			blade_tgt = Vector3(-0.24, 0.56 + breathe * 0.6, 0.79).normalized()
-			l_upper = Vector3(0.38, -0.70 + breathe * 0.5, 0.54).normalized()
-			l_fore = Vector3(-0.28, 0.18, 0.94).normalized()
-			left_curl = 0.62
+			# Coiled bladed 2H Chudan-no-Kamae (Sekiro / Wuthering Waves readiness)
+			body_yaw = -0.56 + wd * 0.045
+			spine_twist = -0.24 + wd * 0.035
+			spine_lean = 0.21 - breath_wave * 0.026
+			spine_roll = 0.068 - wd * 0.020
+			hips_pitch_bias = 0.08
+			hips_roll_bias = -0.055 + wd * 0.022
+			head_tilt_bias = -0.065
+			com_lat = -0.025 + wd * 0.026
+			lunge_factor = 0.72 + wd * 0.065
+			stance_width = 0.16
+			knee_coil = 0.30 + wd * 0.03
+			lead_turnout = 0.12
+			rear_turnout = 0.42
+			rear_heel_lift = 0.16 + maxf(0.0, wd) * 0.05
+			stance_drop = 0.125
+			clav_lift = clav_breath
+			clav_yaw = 0.06
+			r_upper = Vector3(-0.28, -0.76 + arm_breath, 0.58).normalized()
+			r_fore = Vector3(0.34, 0.02 + arm_breath * 0.8, 0.94).normalized()
+			r_pole = Vector3(-0.76, -0.58, -0.28).normalized()
+			blade_tgt = Vector3(-0.18 + blade_breath * 0.35, 0.40 + blade_breath, 0.90).normalized()
+			l_upper = Vector3(0.30, -0.72 + arm_breath, 0.62).normalized()
+			l_fore = Vector3(-0.34, 0.04 + arm_breath * 0.8, 0.94).normalized()
+			l_pole = Vector3(0.76, -0.58, -0.28).normalized()
+			two_hand_lower = 0.96
+			left_curl = 0.86
 
 	elif mode == "zanshin":
 		var hold := (1.0 - CombatAnatomy.smoother_step_01(sub_p / 0.44) * 0.14) if sub_p < 0.44 else (0.86 * (1.0 - CombatAnatomy.smoother_step_01((sub_p - 0.44) / 0.56)))
@@ -1807,20 +1994,72 @@ func _process(delta: float) -> void:
 			l_fore = Vector3(-0.22, 0.64, 0.72).normalized()
 			left_curl = 0.92
 		else:
-			var heavy_end := last_id in ["combo_6", "spin_slash", "counter_3"]
-			lunge_factor = lerpf(0.38, 0.82 if heavy_end else 0.64, hold)
-			stance_drop = lerpf(0.048, 0.11 if heavy_end else 0.08, hold)
-			body_yaw = lerpf(-0.24, 0.28, hold)
-			spine_twist = lerpf(-0.18, 0.28, hold)
-			spine_lean = lerpf(0.10, 0.22 if heavy_end else 0.13, hold)
-			r_upper = Vector3(lerpf(-0.36, -0.44, hold), lerpf(-0.72, -0.38 + chiburi * 0.18, hold), lerpf(0.58, 0.72, hold)).normalized()
-			r_fore = Vector3(lerpf(0.14, 0.22 - chiburi * 0.36, hold), lerpf(0.08, 0.04 + chiburi * 0.14, hold), lerpf(0.98, 0.86, hold)).normalized()
-			blade_tgt = Vector3(lerpf(-0.22, 0.18 - chiburi * 0.62, hold), lerpf(0.56, 0.24 + chiburi * 0.18, hold), lerpf(0.80, 0.74, hold)).normalized()
-			l_upper = Vector3(0.46, -0.64, 0.34).normalized()
-			l_fore = Vector3(-0.22, 0.14, 0.96).normalized()
-			if heavy_end and sub_p < 0.45:
-				two_hand_lower = (1.0 - sub_p / 0.45) * 0.82
-				left_curl = 0.74
+			stance_width = 0.13
+			knee_coil = 0.18
+			lead_turnout = 0.10
+			rear_turnout = 0.30
+			hips_pitch_bias = 0.05
+			var end_left := last_id in ["combo_1", "combo_3"]
+			var end_high_r := last_id in ["combo_2", "rising_slash"]
+			var end_thrust := last_id in ["combo_4", "counter_strike"]
+			var end_jodan := last_id == "combo_5"
+			var end_heavy := last_id in ["combo_6", "helm_breaker", "counter_3"]
+			lunge_factor = lerpf(0.34, 0.84 if end_heavy else (0.86 if end_thrust else (0.30 if (end_high_r or end_jodan) else 0.78)), hold)
+			stance_drop = lerpf(0.056, 0.150 if end_heavy else (0.132 if end_thrust else (0.068 if (end_high_r or end_jodan) else 0.112)), hold)
+			body_yaw = lerpf(-0.30, 0.40 if end_left else (-0.40 if end_high_r else (0.24 if end_thrust else (-0.24 if end_jodan else (0.16 if end_heavy else 0.30)))), hold)
+			spine_twist = lerpf(-0.18, 0.42 if end_left else (-0.42 if end_high_r else (0.28 if end_thrust else (-0.24 if end_jodan else (0.20 if end_heavy else 0.30)))), hold)
+			spine_lean = lerpf(0.10, 0.30 if end_heavy else (0.26 if end_thrust else (-0.06 if end_jodan else (0.08 if end_high_r else 0.20))), hold)
+			spine_roll = lerpf(0.0, -0.08 if end_left else (0.09 if end_high_r else 0.0), hold)
+			if end_left:
+				r_upper = Vector3(lerpf(-0.42, 0.46, hold), lerpf(-0.58, -0.34 + chiburi * 0.14, hold), lerpf(0.68, 0.78, hold)).normalized()
+				r_fore = Vector3(lerpf(-0.08, 0.66 - chiburi * 0.22, hold), lerpf(0.06, -0.22 + chiburi * 0.12, hold), lerpf(0.99, 0.66, hold)).normalized()
+				blade_tgt = Vector3(lerpf(-0.10, 0.76 - chiburi * 0.26, hold), lerpf(0.44, -0.22 + chiburi * 0.16, hold), lerpf(0.89, 0.61, hold)).normalized()
+				l_upper = Vector3(0.42, -0.54, 0.73).normalized()
+				l_fore = Vector3(lerpf(-0.28, 0.12, hold), lerpf(0.12, -0.18, hold), 0.96).normalized()
+				if sub_p < 0.45:
+					two_hand_lower = (1.0 - sub_p / 0.45) * 0.56
+					left_curl = 0.70
+			elif end_high_r:
+				r_upper = Vector3(lerpf(-0.42, -0.62, hold), lerpf(-0.58, 0.40 + chiburi * 0.10, hold), lerpf(0.68, 0.62, hold)).normalized()
+				r_fore = Vector3(lerpf(-0.08, -0.62 - chiburi * 0.16, hold), lerpf(0.06, 0.46 + chiburi * 0.10, hold), lerpf(0.99, 0.56, hold)).normalized()
+				blade_tgt = Vector3(lerpf(-0.10, -0.72 - chiburi * 0.18, hold), lerpf(0.44, 0.44 + chiburi * 0.12, hold), lerpf(0.89, 0.53, hold)).normalized()
+				l_upper = Vector3(0.48, -0.54, lerpf(0.68, -0.32, hold)).normalized()
+				l_fore = Vector3(lerpf(-0.28, 0.34, hold), -0.16, lerpf(0.95, -0.52, hold)).normalized()
+				left_curl = 0.48
+			elif end_thrust:
+				r_upper = Vector3(lerpf(-0.42, -0.06, hold), lerpf(-0.58, -0.04, hold), lerpf(0.68, 0.995, hold)).normalized()
+				r_fore = Vector3(lerpf(-0.08, 0.0, hold), lerpf(0.06, 0.04, hold), 0.999).normalized()
+				blade_tgt = Vector3(lerpf(-0.10, 0.0, hold), lerpf(0.44, 0.08, hold), lerpf(0.89, 0.99, hold)).normalized()
+				l_upper = Vector3(0.34, -0.46, 0.82).normalized()
+				l_fore = Vector3(-0.54, 0.12, 0.83).normalized()
+				l_brace = 0.72 * hold
+				left_curl = 0.70
+			elif end_jodan:
+				r_upper = Vector3(lerpf(-0.42, -0.26, hold), lerpf(-0.58, 0.72, hold), lerpf(0.68, 0.60, hold)).normalized()
+				r_fore = Vector3(lerpf(-0.08, -0.12, hold), lerpf(0.06, 0.80, hold), lerpf(0.99, 0.56, hold)).normalized()
+				blade_tgt = Vector3(lerpf(-0.10, -0.18, hold), lerpf(0.44, 0.78, hold), lerpf(0.89, 0.60, hold)).normalized()
+				l_upper = Vector3(0.30, lerpf(-0.56, 0.62, hold), lerpf(0.76, 0.70, hold)).normalized()
+				l_fore = Vector3(-0.18, lerpf(0.12, 0.76, hold), lerpf(0.96, 0.62, hold)).normalized()
+				two_hand_lower = 0.85 * hold
+				left_curl = 0.84
+			elif end_heavy:
+				var rec := sin(minf(1.0, sub_p * 1.45) * PI) * 0.04
+				stance_drop += rec
+				r_upper = Vector3(lerpf(-0.42, -0.08, hold), lerpf(-0.58, -0.54, hold), lerpf(0.68, 0.82, hold)).normalized()
+				r_fore = Vector3(lerpf(-0.08, 0.10, hold), lerpf(0.06, -0.60, hold), lerpf(0.99, 0.78, hold)).normalized()
+				blade_tgt = Vector3(lerpf(-0.10, 0.08, hold), lerpf(0.44, -0.52, hold), lerpf(0.89, 0.85, hold)).normalized()
+				l_upper = Vector3(0.28, -0.52, 0.80).normalized()
+				l_fore = Vector3(-0.12, lerpf(0.12, -0.52, hold), lerpf(0.96, 0.84, hold)).normalized()
+				if sub_p < 0.45:
+					two_hand_lower = (1.0 - sub_p / 0.45) * 0.85
+					left_curl = 0.78
+			else:
+				r_upper = Vector3(lerpf(-0.42, -0.44, hold), lerpf(-0.58, -0.38 + chiburi * 0.14, hold), lerpf(0.68, 0.76, hold)).normalized()
+				r_fore = Vector3(lerpf(-0.08, 0.20 - chiburi * 0.24, hold), lerpf(0.06, 0.04 + chiburi * 0.10, hold), lerpf(0.99, 0.88, hold)).normalized()
+				blade_tgt = Vector3(lerpf(-0.10, 0.16 - chiburi * 0.36, hold), lerpf(0.44, 0.28 + chiburi * 0.14, hold), lerpf(0.89, 0.78, hold)).normalized()
+				l_upper = Vector3(0.40, -0.58, 0.68).normalized()
+				l_fore = Vector3(-0.24, 0.14, 0.96).normalized()
+
 
 	elif mode == "land":
 		var absorb := sin(minf(1.0, sub_p * 1.1) * PI)
@@ -1946,6 +2185,12 @@ func _process(delta: float) -> void:
 		# EXACT COMBAT GODS GUARD + REACTIVE IMPACT ABSORPTION FLEX!
 		var recoil := clampf(float(_pose_input.get("guard_recoil", 0.0)), 0.0, 1.0)
 		var flex := sin(recoil * PI)
+		stance_width = 0.18
+		knee_coil = 0.32
+		hips_pitch_bias = 0.09
+		hips_roll_bias = -0.04
+		rear_turnout = 0.44
+		head_tilt_bias = -0.05
 		if is_h2h:
 			body_yaw = -0.22 - 0.12 * flex
 			spine_twist = -0.14 - 0.14 * flex
@@ -2152,196 +2397,332 @@ func _process(delta: float) -> void:
 		rear_foot_pivot = maxf(float(last_biomech["rear_foot_pivot_yaw_rad"]), float(last_sword_bio.get("pivot_torque_yaw_rad", 0.0)))
 		lead_foot_pivot = float(last_biomech["lead_foot_pivot_yaw_rad"])
 
+		if not is_h2h:
+			stance_width = 0.11
+			knee_coil = 0.14
+			lead_turnout = 0.08
+			rear_turnout = 0.28
+			hips_pitch_bias = 0.04
+
 		match style:
 			"sword_draw_cut", "cg_sword_draw_cut":
-				var coil := CombatAnatomy.smoother_step_01(p / 0.20) if p < 0.20 else 1.0
-				var snap := 0.0 if p < 0.20 else (1.0 - pow(1.0 - minf(1.0, (p - 0.20) / 0.40), 3.4))
+				# Hit 1 — 2H Kesa-Giri Diagonal Cut (HIGH-RIGHT -> LOW-LEFT)
 				grip_flip_target = 0.0
-				lunge_factor = lerpf(0.32, -0.18, coil) if p < 0.20 else lerpf(-0.18, 0.94, snap)
-				stance_drop = lerpf(0.056, 0.125, snap)
-				body_yaw = lerpf(-0.18, 0.30, coil) if p < 0.20 else lerpf(0.30, -0.40, snap)
-				spine_twist = lerpf(-0.14, 0.36, coil) if p < 0.20 else lerpf(0.36, -0.46, snap)
-				spine_lean = lerpf(0.14, 0.24, snap)
-				spine_roll = lerpf(-0.06, 0.10, snap)
-				clav_yaw = lerpf(0.18, -0.28, snap)
-				if p < 0.20:
-					r_upper = _arc_dir(-0.38, -0.68, 0.62, -0.06, -0.66, 0.72, 0.26, -0.60, 0.76, coil)
-					r_fore = _arc_dir(-0.16, -0.08, 0.98, 0.28, -0.14, 0.95, 0.68, -0.16, 0.71, coil)
-					blade_tgt = _arc_dir(-0.38, 0.24, 0.89, 0.14, 0.04, 0.32, 0.52, -0.16, -0.84, coil)
-					l_upper = _arc_dir(0.42, -0.62, 0.66, 0.48, -0.58, 0.66, 0.50, -0.54, 0.68, coil)
-					l_fore = _arc_dir(-0.22, 0.10, 0.97, 0.0, -0.06, 0.99, 0.22, -0.18, 0.96, coil)
+				if p < 0.18:
+					var w := CombatAnatomy.smoother_step_01(p / 0.18)
+					two_hand_lower = 0.94
+					left_curl = 0.88
+					lunge_factor = lerpf(0.34, 0.14, w)
+					stance_drop = lerpf(0.058, 0.072, w)
+					body_yaw = lerpf(-0.32, -0.44, w)
+					spine_twist = lerpf(-0.18, -0.46, w)
+					spine_lean = lerpf(0.10, 0.14, w)
+					spine_roll = lerpf(0.0, 0.10, w)
+					clav_yaw = lerpf(0.0, -0.22, w)
+					clav_lift = lerpf(0.04, 0.18, w)
+					r_upper = _arc_dir(-0.42, -0.58, 0.68, -0.56, -0.06, 0.82, -0.64, 0.44, 0.62, w)
+					r_fore = _arc_dir(-0.08, 0.06, 0.99, -0.32, 0.34, 0.88, -0.46, 0.56, 0.69, w)
+					blade_tgt = _arc_dir(-0.10, 0.44, 0.89, -0.40, 0.58, 0.71, -0.62, 0.62, 0.48, w)
+					l_upper = _arc_dir(0.38, -0.56, 0.73, 0.34, -0.22, 0.91, 0.30, 0.22, 0.93, w)
+					l_fore = _arc_dir(-0.28, 0.12, 0.95, -0.34, 0.36, 0.87, -0.42, 0.52, 0.74, w)
+				elif p < 0.46:
+					var raw := clampf((p - 0.18) / 0.28, 0.0, 1.0)
+					var hip_w := 1.0 - pow(1.0 - minf(1.0, raw * 1.18), 3.6)
+					var arm_w := 1.0 - pow(1.0 - clampf((raw - 0.05) / 0.95, 0.0, 1.0), 3.8)
+					two_hand_lower = 0.94
+					left_curl = 0.88
+					lunge_factor = lerpf(0.14, 0.88, hip_w)
+					stance_drop = lerpf(0.072, 0.130, hip_w)
+					body_yaw = lerpf(-0.44, 0.42, hip_w)
+					spine_twist = lerpf(-0.46, 0.48, hip_w)
+					spine_lean = lerpf(0.14, 0.24, hip_w)
+					spine_roll = lerpf(0.10, -0.12, hip_w)
+					clav_yaw = lerpf(-0.22, 0.28, hip_w)
+					clav_lift = lerpf(0.18, 0.0, arm_w)
+					r_upper = _arc_dir(-0.64, 0.44, 0.62, -0.08, 0.06, 0.995, 0.48, -0.40, 0.78, arm_w)
+					r_fore = _arc_dir(-0.46, 0.56, 0.69, 0.04, 0.04, 0.998, 0.70, -0.32, 0.64, arm_w)
+					blade_tgt = _arc_dir(-0.62, 0.62, 0.48, 0.02, 0.08, 0.996, 0.78, -0.36, 0.51, arm_w)
+					l_upper = _arc_dir(0.30, 0.22, 0.93, 0.36, -0.24, 0.90, 0.42, -0.52, 0.74, arm_w)
+					l_fore = _arc_dir(-0.42, 0.52, 0.74, -0.18, 0.08, 0.98, 0.14, -0.20, 0.97, arm_w)
 				else:
-					r_upper = _arc_dir(0.26, -0.60, 0.76, -0.14, -0.10, 0.98, -0.72, -0.06, 0.69, snap)
-					r_fore = _arc_dir(0.68, -0.16, 0.71, -0.06, 0.0, 0.998, -0.80, 0.08, 0.59, snap)
-					blade_tgt = _arc_dir(0.52, -0.16, -0.84, -0.08, 0.08, 0.994, -0.86, 0.18, 0.47, snap)
-					l_upper = _arc_dir(0.50, -0.54, 0.68, 0.64, -0.50, 0.08, 0.56, -0.48, -0.67, snap)
-					l_fore = _arc_dir(0.22, -0.18, 0.96, 0.52, -0.16, 0.12, 0.48, -0.22, -0.85, snap)
-				left_curl = lerpf(0.76, 0.42, snap)
+					var ft := CombatAnatomy.smoother_step_01((p - 0.46) / 0.54)
+					var ov := sin(ft * PI) * 0.06
+					two_hand_lower = lerpf(0.94, 0.55, ft)
+					left_curl = lerpf(0.88, 0.64, ft)
+					lunge_factor = 0.88 - ft * 0.10
+					stance_drop = 0.130 - ft * 0.014
+					body_yaw = 0.42 + ov * 0.45 - ft * 0.02
+					spine_twist = 0.48 + ov * 0.45 - ft * 0.04
+					spine_lean = 0.24 - ft * 0.04
+					spine_roll = -0.12 + ft * 0.02
+					clav_yaw = 0.28 - ft * 0.04
+					r_upper = Vector3(0.48 + ov * 0.18, -0.40 - ov * 0.14, 0.78).normalized()
+					r_fore = Vector3(0.70 + ov * 0.16, -0.32 - ov * 0.14, 0.64).normalized()
+					blade_tgt = Vector3(0.78 + ov * 0.20, -0.36 - ov * 0.20, 0.51).normalized()
+					l_upper = Vector3(0.42, -0.52, 0.74).normalized()
+					l_fore = Vector3(0.14, -0.20, 0.97).normalized()
 
 			"sword_horiz_diag", "cg_sword_horiz_diag":
+				# Hit 2 — 1H Gyaku-Kesa Rising Reverse Cut (LOW-LEFT -> HIGH-RIGHT)
 				grip_flip_target = 0.0
-				if p < 0.48:
-					var b1 := CombatAnatomy.smoother_step_01(minf(1.0, p / 0.42))
-					lunge_factor = lerpf(0.78, 0.24, b1)
-					stance_drop = lerpf(0.112, 0.086, b1)
-					body_yaw = lerpf(-0.40, 0.40, b1)
-					spine_twist = lerpf(-0.42, 0.46, b1)
-					spine_lean = lerpf(0.16, 0.23, b1)
-					spine_roll = lerpf(0.08, -0.10, b1)
-					clav_yaw = lerpf(-0.24, 0.26, b1)
-					r_upper = _arc_dir(-0.70, 0.36, 0.61, -0.10, 0.08, 0.99, 0.44, -0.36, 0.82, b1)
-					r_fore = _arc_dir(-0.56, 0.50, 0.66, 0.06, 0.02, 0.998, 0.70, -0.26, 0.66, b1)
-					blade_tgt = _arc_dir(-0.64, 0.60, 0.48, 0.04, 0.06, 0.997, 0.82, -0.34, 0.46, b1)
-					l_upper = _arc_dir(0.56, -0.48, -0.67, 0.66, -0.48, 0.14, 0.50, -0.56, 0.66, b1)
-					l_fore = _arc_dir(0.48, -0.22, -0.85, 0.54, -0.18, 0.18, 0.22, -0.12, 0.97, b1)
+				if p < 0.16:
+					var w := CombatAnatomy.smoother_step_01(p / 0.16)
+					two_hand_lower = lerpf(0.55, 0.0, w)
+					left_curl = lerpf(0.64, 0.42, w)
+					lunge_factor = lerpf(0.78, 0.64, w)
+					stance_drop = lerpf(0.116, 0.136, w)
+					body_yaw = lerpf(0.40, 0.48, w)
+					spine_twist = lerpf(0.44, 0.52, w)
+					spine_lean = lerpf(0.20, 0.25, w)
+					spine_roll = lerpf(-0.10, -0.14, w)
+					clav_yaw = lerpf(0.24, 0.24, w)
+					r_upper = _arc_dir(0.48, -0.40, 0.78, 0.50, -0.44, 0.74, 0.52, -0.48, 0.70, w)
+					r_fore = _arc_dir(0.70, -0.32, 0.64, 0.72, -0.36, 0.59, 0.74, -0.40, 0.54, w)
+					blade_tgt = _arc_dir(0.78, -0.36, 0.51, 0.80, -0.40, 0.44, 0.82, -0.44, 0.36, w)
+					l_upper = _arc_dir(0.42, -0.52, 0.74, 0.52, -0.52, 0.68, 0.58, -0.52, 0.62, w)
+					l_fore = _arc_dir(0.14, -0.20, 0.97, 0.24, -0.16, 0.96, 0.34, -0.14, 0.93, w)
+				elif p < 0.46:
+					var raw := clampf((p - 0.16) / 0.30, 0.0, 1.0)
+					var hip_w := 1.0 - pow(1.0 - minf(1.0, raw * 1.18), 3.6)
+					var arm_w := 1.0 - pow(1.0 - clampf((raw - 0.05) / 0.95, 0.0, 1.0), 3.8)
+					two_hand_lower = 0.0
+					left_curl = 0.40
+					lunge_factor = lerpf(0.64, 0.30, hip_w)
+					stance_drop = lerpf(0.136, 0.068, hip_w)
+					body_yaw = lerpf(0.48, -0.44, hip_w)
+					spine_twist = lerpf(0.52, -0.48, hip_w)
+					spine_lean = lerpf(0.25, 0.06, hip_w)
+					spine_roll = lerpf(-0.14, 0.12, hip_w)
+					clav_yaw = lerpf(0.24, -0.26, hip_w)
+					clav_lift = lerpf(0.0, 0.22, arm_w)
+					r_upper = _arc_dir(0.52, -0.48, 0.70, -0.08, 0.14, 0.987, -0.66, 0.46, 0.59, arm_w)
+					r_fore = _arc_dir(0.74, -0.40, 0.54, -0.12, 0.24, 0.963, -0.68, 0.52, 0.52, arm_w)
+					blade_tgt = _arc_dir(0.82, -0.44, 0.36, -0.10, 0.34, 0.935, -0.78, 0.52, 0.35, arm_w)
+					l_upper = _arc_dir(0.58, -0.52, 0.62, 0.66, -0.46, 0.08, 0.58, -0.48, -0.66, arm_w)
+					l_fore = _arc_dir(0.34, -0.14, 0.93, 0.52, -0.18, 0.10, 0.48, -0.22, -0.85, arm_w)
 				else:
-					var b2 := CombatAnatomy.smoother_step_01(minf(1.0, (p - 0.48) / 0.46))
-					lunge_factor = lerpf(0.24, 0.84, b2)
-					stance_drop = lerpf(0.086, 0.064, b2)
-					body_yaw = lerpf(0.40, -0.38, b2)
-					spine_twist = lerpf(0.46, -0.42, b2)
-					spine_lean = lerpf(0.23, 0.08, b2)
-					spine_roll = lerpf(-0.10, 0.10, b2)
-					clav_lift = lerpf(0.02, 0.18, b2)
-					r_upper = _arc_dir(0.44, -0.36, 0.82, -0.12, 0.12, 0.985, -0.64, 0.50, 0.58, b2)
-					r_fore = _arc_dir(0.70, -0.26, 0.66, -0.16, 0.26, 0.95, -0.66, 0.58, 0.48, b2)
-					blade_tgt = _arc_dir(0.82, -0.34, 0.46, -0.18, 0.42, 0.89, -0.74, 0.60, 0.30, b2)
-					l_upper = _arc_dir(0.50, -0.56, 0.66, 0.64, -0.46, 0.06, 0.58, -0.52, -0.63, b2)
-					l_fore = _arc_dir(0.22, -0.12, 0.97, 0.50, -0.18, 0.14, 0.46, -0.24, -0.85, b2)
-				left_curl = 0.48
+					var ft := CombatAnatomy.smoother_step_01((p - 0.46) / 0.54)
+					var ov := sin(ft * PI) * 0.06
+					var catch_prep := CombatAnatomy.smoothstep_range(0.72, 1.0, p)
+					two_hand_lower = catch_prep * 0.40
+					left_curl = lerpf(0.40, 0.72, catch_prep)
+					lunge_factor = lerpf(0.30, 0.32, ft)
+					stance_drop = lerpf(0.068, 0.072, ft)
+					body_yaw = -0.44 - ov * 0.40 + ft * 0.02
+					spine_twist = -0.48 - ov * 0.40 + ft * 0.04
+					spine_lean = lerpf(0.06, 0.08, ft)
+					spine_roll = lerpf(0.12, 0.10, ft)
+					clav_yaw = lerpf(-0.26, -0.22, ft)
+					clav_lift = lerpf(0.22, 0.16, ft)
+					r_upper = Vector3(-0.66 - ov * 0.14, 0.46 + ov * 0.12, 0.59).normalized()
+					r_fore = Vector3(-0.68 - ov * 0.14, 0.52 + ov * 0.12, 0.52).normalized()
+					blade_tgt = Vector3(-0.78 - ov * 0.16, 0.50 + ov * 0.14, 0.37).normalized()
+					l_upper = _arc_dir(0.58, -0.48, -0.66, 0.62, -0.46, 0.08, 0.42, -0.46, 0.78, catch_prep)
+					l_fore = _arc_dir(0.48, -0.22, -0.85, 0.34, -0.06, 0.16, -0.22, 0.18, 0.96, catch_prep)
 
 			"sword_cross_cleave", "cg_sword_cross_cleave", "sword_sakate_spin", "cg_sword_sakate_spin":
+				# Hit 3 — Heavy 2H Horizontal Yokogiri Waist Cleave (FAR-RIGHT -> FAR-LEFT, zero spin!)
 				grip_flip_target = 0.0
 				two_hand_lower = 0.94
 				left_curl = 0.88
-				if p < 0.46:
-					var b1 := 1.0 - pow(1.0 - minf(1.0, p / 0.42), 2.8)
-					lunge_factor = lerpf(0.32, 0.92, b1)
-					stance_drop = lerpf(0.080, 0.130, b1)
-					body_yaw = lerpf(-0.42, 0.44, b1)
-					spine_twist = lerpf(-0.46, 0.48, b1)
-					spine_lean = lerpf(0.14, 0.26, b1)
-					spine_roll = lerpf(0.10, -0.12, b1)
-					clav_yaw = lerpf(-0.20, 0.28, b1)
-					r_upper = _arc_dir(-0.54, 0.46, 0.70, -0.08, 0.10, 0.99, 0.36, -0.30, 0.88, b1)
-					r_fore = _arc_dir(-0.34, 0.56, 0.75, 0.06, 0.08, 0.995, 0.56, -0.18, 0.81, b1)
-					blade_tgt = _arc_dir(-0.48, 0.64, 0.60, 0.04, 0.10, 0.994, 0.76, -0.28, 0.58, b1)
-					l_upper = _arc_dir(0.46, -0.38, 0.80, 0.34, -0.44, 0.83, 0.40, -0.52, 0.76, b1)
-					l_fore = _arc_dir(-0.28, 0.26, 0.92, -0.16, 0.08, 0.98, 0.08, -0.06, 0.99, b1)
+				if p < 0.18:
+					var w := CombatAnatomy.smoother_step_01(p / 0.18)
+					lunge_factor = lerpf(0.32, 0.16, w)
+					stance_drop = lerpf(0.072, 0.095, w)
+					body_yaw = lerpf(-0.42, -0.48, w)
+					spine_twist = lerpf(-0.44, -0.52, w)
+					spine_lean = lerpf(0.08, 0.16, w)
+					spine_roll = lerpf(0.10, 0.08, w)
+					clav_yaw = lerpf(-0.22, -0.28, w)
+					clav_lift = lerpf(0.16, 0.02, w)
+					r_upper = _arc_dir(-0.66, 0.46, 0.59, -0.70, 0.18, 0.69, -0.70, -0.06, 0.71, w)
+					r_fore = _arc_dir(-0.68, 0.52, 0.52, -0.70, 0.24, 0.67, -0.68, 0.04, 0.73, w)
+					blade_tgt = _arc_dir(-0.78, 0.50, 0.37, -0.82, 0.26, 0.51, -0.84, 0.06, 0.54, w)
+					l_upper = _arc_dir(0.42, -0.46, 0.78, 0.34, -0.32, 0.88, 0.28, -0.22, 0.93, w)
+					l_fore = _arc_dir(-0.22, 0.18, 0.96, -0.36, 0.14, 0.92, -0.50, 0.10, 0.86, w)
+				elif p < 0.46:
+					var raw := clampf((p - 0.18) / 0.28, 0.0, 1.0)
+					var hip_w := 1.0 - pow(1.0 - minf(1.0, raw * 1.18), 3.6)
+					var arm_w := 1.0 - pow(1.0 - clampf((raw - 0.05) / 0.95, 0.0, 1.0), 3.8)
+					lunge_factor = lerpf(0.16, 0.92, hip_w)
+					stance_drop = lerpf(0.095, 0.140, hip_w)
+					body_yaw = lerpf(-0.48, 0.46, hip_w)
+					spine_twist = lerpf(-0.52, 0.54, hip_w)
+					spine_lean = lerpf(0.16, 0.25, hip_w)
+					spine_roll = lerpf(0.08, -0.10, hip_w)
+					clav_yaw = lerpf(-0.28, 0.30, hip_w)
+					clav_lift = 0.02
+					r_upper = _arc_dir(-0.70, -0.06, 0.71, -0.08, 0.0, 0.997, 0.52, -0.08, 0.85, arm_w)
+					r_fore = _arc_dir(-0.68, 0.04, 0.73, 0.06, 0.02, 0.998, 0.76, -0.02, 0.65, arm_w)
+					blade_tgt = _arc_dir(-0.84, 0.06, 0.54, 0.04, 0.04, 0.998, 0.86, 0.02, 0.51, arm_w)
+					l_upper = _arc_dir(0.28, -0.22, 0.93, 0.34, -0.30, 0.89, 0.44, -0.40, 0.80, arm_w)
+					l_fore = _arc_dir(-0.50, 0.10, 0.86, -0.16, 0.04, 0.99, 0.22, -0.02, 0.97, arm_w)
 				else:
-					var b2 := 1.0 - pow(1.0 - minf(1.0, (p - 0.46) / 0.46), 2.8)
-					lunge_factor = lerpf(0.92, 0.76, b2)
-					stance_drop = lerpf(0.130, 0.108, b2)
-					body_yaw = lerpf(0.44, -0.42, b2)
-					spine_twist = lerpf(0.48, -0.46, b2)
-					spine_lean = lerpf(0.26, 0.20, b2)
-					spine_roll = lerpf(-0.12, 0.10, b2)
-					clav_yaw = lerpf(0.28, -0.24, b2)
-					r_upper = _arc_dir(0.36, -0.30, 0.88, -0.12, -0.06, 0.99, -0.64, -0.06, 0.77, b2)
-					r_fore = _arc_dir(0.56, -0.18, 0.81, -0.04, 0.04, 0.998, -0.72, 0.08, 0.69, b2)
-					blade_tgt = _arc_dir(0.76, -0.28, 0.58, -0.08, 0.08, 0.993, -0.84, 0.12, 0.53, b2)
-					l_upper = _arc_dir(0.40, -0.52, 0.76, 0.34, -0.46, 0.82, 0.38, -0.46, 0.80, b2)
-					l_fore = _arc_dir(0.08, -0.06, 0.99, -0.16, 0.12, 0.98, -0.30, 0.24, 0.92, b2)
+					var ft := CombatAnatomy.smoother_step_01((p - 0.46) / 0.54)
+					var ov := sin(ft * PI) * 0.06
+					lunge_factor = 0.92 - ft * 0.10
+					stance_drop = 0.140 - ft * 0.015
+					body_yaw = 0.46 + ov * 0.40 - ft * 0.04
+					spine_twist = 0.54 + ov * 0.40 - ft * 0.06
+					spine_lean = 0.25 - ft * 0.03
+					spine_roll = -0.10 + ft * 0.02
+					clav_yaw = 0.30 - ft * 0.04
+					r_upper = Vector3(0.52 + ov * 0.16, -0.08, 0.85).normalized()
+					r_fore = Vector3(0.76 + ov * 0.14, -0.02, 0.65).normalized()
+					blade_tgt = Vector3(0.86 + ov * 0.16, 0.0, 0.51).normalized()
+					l_upper = Vector3(0.44, -0.40, 0.80).normalized()
+					l_fore = Vector3(0.22, -0.02, 0.97).normalized()
 
 			"sword_lunge_thrust", "cg_sword_lunge_thrust":
+				# Hit 4 — Chambered Advancing Tsuki Piercing Thrust (Forearm-Braced)
 				grip_flip_target = 0.0
-				var coil := CombatAnatomy.smoother_step_01(p / 0.20) if p < 0.20 else 1.0
-				var snap := 0.0 if p < 0.20 else (1.0 - pow(1.0 - minf(1.0, (p - 0.20) / 0.34), 3.4))
-				lunge_factor = lerpf(0.48, -0.46, coil) if p < 0.20 else lerpf(-0.46, 0.99, snap)
-				stance_drop = lerpf(0.092, 0.082, coil) if p < 0.20 else lerpf(0.082, 0.150, snap)
-				body_yaw = lerpf(-0.36, -0.44, coil) if p < 0.20 else lerpf(-0.44, 0.24, snap)
-				spine_twist = lerpf(-0.36, -0.46, coil) if p < 0.20 else lerpf(-0.46, 0.32, snap)
-				spine_lean = lerpf(0.18, 0.14, coil) if p < 0.20 else lerpf(0.14, 0.34, snap)
 				if p < 0.20:
-					r_upper = _arc_dir(-0.52, -0.62, 0.58, -0.50, -0.56, -0.10, -0.48, -0.50, -0.72, coil)
-					r_fore = _arc_dir(-0.30, -0.14, 0.94, -0.06, -0.10, 0.99, 0.18, -0.08, 0.98, coil)
-					blade_tgt = _arc_dir(-0.46, -0.18, -0.87, -0.24, 0.0, 0.22, -0.06, 0.04, 0.99, coil)
-					l_upper = _arc_dir(0.38, -0.52, 0.76, 0.34, -0.48, 0.81, 0.32, -0.44, 0.84, coil)
-					l_fore = _arc_dir(-0.28, 0.18, 0.94, -0.46, 0.14, 0.88, -0.62, 0.12, 0.78, coil)
-				else:
-					l_brace = 0.90 * snap
-					r_upper = _arc_dir(-0.48, -0.50, -0.72, -0.20, -0.12, 0.97, -0.04, -0.02, 0.999, snap)
-					r_fore = _arc_dir(0.18, -0.08, 0.98, 0.04, 0.02, 0.999, 0.0, 0.03, 0.999, snap)
-					blade_tgt = _arc_dir(-0.06, 0.04, 0.99, 0.0, 0.03, 0.999, 0.0, 0.04, 0.999, snap)
+					var w := CombatAnatomy.smoother_step_01(p / 0.20)
+					two_hand_lower = lerpf(0.85, 0.0, w)
+					left_curl = lerpf(0.80, 0.72, w)
+					lunge_factor = lerpf(0.82, -0.36, w)
+					stance_drop = lerpf(0.125, 0.084, w)
+					body_yaw = lerpf(0.42, -0.44, w)
+					spine_twist = lerpf(0.48, -0.48, w)
+					spine_lean = lerpf(0.22, 0.14, w)
+					spine_roll = lerpf(-0.08, 0.06, w)
+					r_upper = _arc_dir(0.52, -0.08, 0.85, -0.18, -0.46, 0.87, -0.48, -0.50, -0.72, w)
+					r_fore = _arc_dir(0.76, -0.02, 0.65, 0.12, -0.10, 0.99, 0.18, -0.08, 0.98, w)
+					blade_tgt = _arc_dir(0.86, 0.0, 0.51, 0.26, 0.04, 0.96, -0.06, 0.04, 0.997, w)
+					l_upper = _arc_dir(0.44, -0.40, 0.80, 0.38, -0.44, 0.81, 0.32, -0.44, 0.84, w)
+					l_fore = _arc_dir(0.22, -0.02, 0.97, -0.24, 0.08, 0.97, -0.60, 0.12, 0.79, w)
+				elif p < 0.48:
+					var raw := clampf((p - 0.20) / 0.28, 0.0, 1.0)
+					var hip_w := 1.0 - pow(1.0 - minf(1.0, raw * 1.18), 3.6)
+					var arm_w := 1.0 - pow(1.0 - clampf((raw - 0.05) / 0.95, 0.0, 1.0), 3.8)
+					l_brace = 0.92 * arm_w
+					left_curl = 0.72
+					lunge_factor = lerpf(-0.36, 0.99, hip_w)
+					stance_drop = lerpf(0.084, 0.150, hip_w)
+					body_yaw = lerpf(-0.44, 0.26, hip_w)
+					spine_twist = lerpf(-0.48, 0.34, hip_w)
+					spine_lean = lerpf(0.14, 0.30, hip_w)
+					spine_roll = lerpf(0.06, -0.04, hip_w)
+					r_upper = _arc_dir(-0.48, -0.50, -0.72, -0.20, -0.12, 0.97, -0.04, -0.02, 0.999, arm_w)
+					r_fore = _arc_dir(0.18, -0.08, 0.98, 0.04, 0.02, 0.999, 0.0, 0.03, 0.999, arm_w)
+					blade_tgt = _arc_dir(-0.06, 0.04, 0.997, 0.0, 0.03, 0.999, 0.0, 0.04, 0.999, arm_w)
 					l_upper = Vector3(0.32, -0.44, 0.84).normalized()
-					l_fore = Vector3(-0.62, 0.12, 0.78).normalized()
-				left_curl = 0.72
+					l_fore = Vector3(-0.60, 0.12, 0.79).normalized()
+				else:
+					var ft := CombatAnatomy.smoother_step_01((p - 0.48) / 0.52)
+					l_brace = 0.92 * (1.0 - ft * 0.35)
+					left_curl = 0.72
+					lunge_factor = 0.99 - ft * 0.10
+					stance_drop = 0.150 - ft * 0.015
+					body_yaw = 0.26
+					spine_twist = 0.34
+					spine_lean = 0.30 - ft * 0.04
+					r_upper = Vector3(-0.04, -0.02, 0.999).normalized()
+					r_fore = Vector3(0.0, 0.03, 0.999).normalized()
+					blade_tgt = Vector3(0.0, 0.04, 0.999).normalized()
+					l_upper = Vector3(0.32, -0.44, 0.84).normalized()
+					l_fore = Vector3(-0.60, 0.12, 0.79).normalized()
 
 			"sword_iaido_flurry", "cg_sword_iaido_flurry":
+				# Hit 5 — Kiri-Age Rising Diagonal Sweep (LOW-LEFT -> HIGH OVERHEAD 2H JODAN CHAMBER)
 				grip_flip_target = 0.0
-				if p < 0.45:
-					var b1 := CombatAnatomy.smoother_step_01(minf(1.0, p / 0.40))
-					lunge_factor = lerpf(0.92, -0.28, b1)
-					stance_drop = lerpf(0.118, 0.074, b1)
-					body_yaw = lerpf(-0.36, 0.44, b1)
-					spine_twist = lerpf(-0.40, 0.48, b1)
-					spine_lean = lerpf(0.14, 0.22, b1)
-					spine_roll = lerpf(0.08, -0.10, b1)
-					r_upper = _arc_dir(-0.62, 0.58, 0.52, -0.10, 0.06, 0.99, 0.54, -0.48, 0.69, b1)
-					r_fore = _arc_dir(-0.54, 0.62, 0.57, 0.08, -0.04, 0.99, 0.78, -0.36, 0.51, b1)
-					blade_tgt = _arc_dir(-0.62, 0.64, 0.45, 0.04, 0.04, 0.99, 0.82, -0.40, 0.41, b1)
-					l_upper = _arc_dir(0.40, -0.48, 0.78, 0.62, -0.50, 0.10, 0.56, -0.52, -0.64, b1)
-					l_fore = _arc_dir(-0.24, 0.20, 0.95, 0.40, -0.12, 0.14, 0.46, -0.24, -0.85, b1)
+				if p < 0.18:
+					var w := CombatAnatomy.smoother_step_01(p / 0.18)
 					left_curl = 0.46
+					lunge_factor = lerpf(0.88, 0.76, w)
+					stance_drop = lerpf(0.135, 0.148, w)
+					body_yaw = lerpf(0.26, 0.44, w)
+					spine_twist = lerpf(0.34, 0.48, w)
+					spine_lean = lerpf(0.26, 0.28, w)
+					spine_roll = lerpf(0.0, -0.10, w)
+					r_upper = _arc_dir(-0.04, -0.02, 0.999, 0.26, -0.34, 0.90, 0.46, -0.52, 0.72, w)
+					r_fore = _arc_dir(0.0, 0.03, 0.999, 0.42, -0.24, 0.87, 0.70, -0.42, 0.58, w)
+					blade_tgt = _arc_dir(0.0, 0.04, 0.999, 0.46, -0.26, 0.85, 0.78, -0.50, 0.38, w)
+					l_upper = _arc_dir(0.32, -0.44, 0.84, 0.46, -0.48, 0.75, 0.56, -0.50, 0.66, w)
+					l_fore = _arc_dir(-0.60, 0.12, 0.79, -0.08, -0.04, 0.99, 0.34, -0.16, 0.93, w)
+				elif p < 0.48:
+					var raw := clampf((p - 0.18) / 0.30, 0.0, 1.0)
+					var hip_w := 1.0 - pow(1.0 - minf(1.0, raw * 1.18), 3.6)
+					var arm_w := 1.0 - pow(1.0 - clampf((raw - 0.05) / 0.95, 0.0, 1.0), 3.8)
+					var catch_w := CombatAnatomy.smoothstep_range(0.34, 0.72, p)
+					two_hand_lower = catch_w * 0.95
+					left_curl = lerpf(0.46, 0.88, catch_w)
+					lunge_factor = lerpf(0.76, 0.24, hip_w)
+					stance_drop = lerpf(0.148, 0.054, hip_w)
+					body_yaw = lerpf(0.44, -0.32, hip_w)
+					spine_twist = lerpf(0.48, -0.36, hip_w)
+					spine_lean = lerpf(0.28, -0.08, hip_w)
+					spine_roll = lerpf(-0.10, 0.08, hip_w)
+					clav_lift = lerpf(0.0, 0.26, arm_w)
+					r_upper = _arc_dir(0.46, -0.52, 0.72, -0.08, 0.20, 0.976, -0.32, 0.78, 0.54, arm_w)
+					r_fore = _arc_dir(0.70, -0.42, 0.58, -0.08, 0.38, 0.922, -0.18, 0.88, 0.44, arm_w)
+					blade_tgt = _arc_dir(0.78, -0.50, 0.38, -0.08, 0.54, 0.838, -0.22, 0.88, 0.42, arm_w)
+					l_upper = _arc_dir(0.56, -0.50, 0.66, 0.58, -0.22, 0.78, 0.32, 0.66, 0.68, arm_w)
+					l_fore = _arc_dir(0.34, -0.16, 0.93, 0.12, 0.24, 0.96, -0.16, 0.82, 0.55, arm_w)
 				else:
-					var b2 := CombatAnatomy.smoother_step_01(minf(1.0, (p - 0.45) / 0.48))
-					lunge_factor = lerpf(-0.28, 0.84, b2)
-					stance_drop = lerpf(0.074, 0.098, b2)
-					body_yaw = lerpf(0.44, -0.34, b2)
-					spine_twist = lerpf(0.48, -0.36, b2)
-					spine_lean = lerpf(0.22, 0.08, b2)
-					spine_roll = lerpf(-0.10, 0.08, b2)
-					r_upper = _arc_dir(0.54, -0.48, 0.69, -0.12, 0.08, 0.99, -0.48, 0.52, 0.71, b2)
-					r_fore = _arc_dir(0.78, -0.36, 0.51, -0.12, 0.24, 0.96, -0.44, 0.58, 0.68, b2)
-					blade_tgt = _arc_dir(0.82, -0.40, 0.41, -0.14, 0.40, 0.90, -0.34, 0.68, 0.65, b2)
-					l_upper = _arc_dir(0.56, -0.52, -0.64, 0.62, -0.50, 0.16, 0.40, -0.58, 0.71, b2)
-					l_fore = _arc_dir(0.46, -0.24, -0.85, 0.16, 0.06, 0.28, -0.28, 0.28, 0.92, b2)
-					two_hand_lower = maxf(b2 * 0.88, float(last_sword_bio.get("two_handed_grip_blend", 0.0)))
-					left_curl = lerpf(0.46, 0.86, b2)
+					var ft := CombatAnatomy.smoother_step_01((p - 0.48) / 0.52)
+					var catch_t := CombatAnatomy.smoothstep_range(0.34, 0.72, p)
+					two_hand_lower = maxf(catch_t * 0.95, float(last_sword_bio.get("two_handed_grip_blend", 0.0)))
+					left_curl = lerpf(0.46, 0.88, catch_t)
+					lunge_factor = lerpf(0.24, 0.24, ft)
+					stance_drop = lerpf(0.054, 0.054, ft)
+					body_yaw = lerpf(-0.32, -0.22, ft)
+					spine_twist = lerpf(-0.36, -0.24, ft)
+					spine_lean = lerpf(-0.08, -0.08, ft)
+					spine_roll = lerpf(0.08, 0.02, ft)
+					clav_lift = lerpf(0.26, 0.24, ft)
+					r_upper = _arc_dir(-0.32, 0.78, 0.54, -0.27, 0.82, 0.50, -0.22, 0.86, 0.46, ft)
+					r_fore = _arc_dir(-0.18, 0.88, 0.44, -0.08, 0.90, 0.42, 0.02, 0.92, 0.39, ft)
+					blade_tgt = _arc_dir(-0.22, 0.88, 0.42, -0.14, 0.92, -0.08, -0.08, 0.84, -0.54, ft)
+					l_upper = _arc_dir(0.32, 0.66, 0.68, 0.29, 0.74, 0.60, 0.26, 0.82, 0.51, ft)
+					l_fore = _arc_dir(-0.16, 0.82, 0.55, -0.15, 0.85, 0.50, -0.14, 0.88, 0.45, ft)
 
 			"sword_guard_breaker", "cg_sword_guard_breaker":
+				# Hit 6 — Heavy 2H Kabuto-Wari Overhead Guillotine Slam
 				grip_flip_target = 0.0
 				two_hand_lower = maxf(0.96, float(last_sword_bio.get("two_handed_grip_blend", 0.96)))
 				left_curl = 0.90
-				if p < 0.28:
-					var coil := CombatAnatomy.smoother_step_01(p / 0.28)
-					lunge_factor = lerpf(0.42, -0.34, coil)
-					stance_drop = lerpf(0.062, 0.050, coil)
-					body_yaw = lerpf(-0.18, -0.22, coil)
-					spine_twist = lerpf(-0.14, -0.24, coil)
-					spine_lean = lerpf(0.10, -0.14, coil)
-					clav_lift = lerpf(0.06, 0.26, coil)
-					r_upper = _arc_dir(-0.34, -0.44, 0.83, -0.26, 0.36, 0.89, -0.22, 0.86, 0.46, coil)
-					r_fore = _arc_dir(-0.10, 0.16, 0.98, 0.0, 0.68, 0.73, 0.04, 0.92, 0.39, coil)
-					blade_tgt = _arc_dir(-0.20, 0.68, 0.70, -0.06, 0.92, 0.39, 0.0, 0.72, -0.69, coil)
-					l_upper = _arc_dir(0.36, -0.46, 0.81, 0.30, 0.34, 0.89, 0.26, 0.82, 0.51, coil)
-					l_fore = _arc_dir(-0.18, 0.24, 0.95, -0.14, 0.64, 0.75, -0.14, 0.88, 0.45, coil)
-				elif p < 0.68:
-					var cleave := 1.0 - pow(1.0 - minf(1.0, (p - 0.28) / 0.34), 3.2)
-					lunge_factor = lerpf(-0.34, 0.98, cleave)
-					stance_drop = lerpf(0.050, 0.155, cleave)
-					body_yaw = lerpf(-0.22, 0.18, cleave)
-					spine_twist = lerpf(-0.24, 0.22, cleave)
-					spine_lean = lerpf(-0.14, 0.34, cleave)
-					clav_lift = lerpf(0.26, -0.06, cleave)
-					r_upper = _arc_dir(-0.22, 0.86, 0.46, -0.16, 0.20, 0.97, -0.14, -0.58, 0.80, cleave)
-					r_fore = _arc_dir(0.04, 0.92, 0.39, 0.02, 0.10, 0.99, 0.08, -0.66, 0.75, cleave)
-					blade_tgt = _arc_dir(0.0, 0.72, -0.69, 0.0, 0.26, 0.96, 0.0, -0.58, 0.81, cleave)
-					l_upper = _arc_dir(0.26, 0.82, 0.51, 0.22, 0.16, 0.97, 0.24, -0.54, 0.81, cleave)
-					l_fore = _arc_dir(-0.14, 0.88, 0.45, -0.12, 0.06, 0.99, -0.10, -0.60, 0.79, cleave)
+				if p < 0.26:
+					var w := CombatAnatomy.smoother_step_01(p / 0.26)
+					lunge_factor = lerpf(0.24, -0.34, w)
+					stance_drop = lerpf(0.054, 0.046, w)
+					body_yaw = lerpf(-0.22, -0.24, w)
+					spine_twist = lerpf(-0.24, -0.26, w)
+					spine_lean = lerpf(-0.08, -0.18, w)
+					clav_lift = lerpf(0.24, 0.30, w)
+					r_upper = _arc_dir(-0.22, 0.86, 0.46, -0.22, 0.86, 0.46, -0.22, 0.86, 0.46, w)
+					r_fore = _arc_dir(0.02, 0.92, 0.39, 0.03, 0.92, 0.39, 0.04, 0.92, 0.39, w)
+					blade_tgt = _arc_dir(-0.14, 0.84, 0.52, -0.06, 0.94, -0.06, 0.0, 0.72, -0.69, w)
+					l_upper = _arc_dir(0.26, 0.82, 0.51, 0.26, 0.82, 0.51, 0.26, 0.82, 0.51, w)
+					l_fore = _arc_dir(-0.14, 0.88, 0.45, -0.14, 0.88, 0.45, -0.14, 0.88, 0.45, w)
+				elif p < 0.58:
+					var raw := clampf((p - 0.26) / 0.32, 0.0, 1.0)
+					var hip_w := 1.0 - pow(1.0 - minf(1.0, raw * 1.18), 3.6)
+					var arm_w := 1.0 - pow(1.0 - clampf((raw - 0.05) / 0.95, 0.0, 1.0), 3.6)
+					lunge_factor = lerpf(-0.34, 0.98, hip_w)
+					stance_drop = lerpf(0.046, 0.162, hip_w)
+					body_yaw = lerpf(-0.24, 0.20, hip_w)
+					spine_twist = lerpf(-0.26, 0.24, hip_w)
+					spine_lean = lerpf(-0.18, 0.36, hip_w)
+					clav_lift = lerpf(0.30, -0.08, arm_w)
+					r_upper = _arc_dir(-0.22, 0.86, 0.46, -0.14, 0.20, 0.97, -0.08, -0.60, 0.79, arm_w)
+					r_fore = _arc_dir(0.04, 0.92, 0.39, 0.04, 0.10, 0.994, 0.10, -0.68, 0.73, arm_w)
+					blade_tgt = _arc_dir(0.0, 0.72, -0.69, 0.02, 0.28, 0.96, 0.08, -0.62, 0.78, arm_w)
+					l_upper = _arc_dir(0.26, 0.82, 0.51, 0.22, 0.16, 0.97, 0.26, -0.54, 0.80, arm_w)
+					l_fore = _arc_dir(-0.14, 0.88, 0.45, -0.12, 0.06, 0.99, -0.08, -0.60, 0.79, arm_w)
 				else:
-					var rec_p := (p - 0.68) / 0.32
+					var rec_p := (p - 0.58) / 0.42
 					var recoil: float = float(last_sword_bio.get("heavy_recovery_recoil", sin(rec_p * PI)))
 					lunge_factor = lerpf(0.98, 0.84, CombatAnatomy.smoother_step_01(rec_p))
-					stance_drop = 0.155 + recoil * 0.032
-					body_yaw = lerpf(0.18, 0.12, rec_p)
-					spine_twist = lerpf(0.22, 0.14, rec_p)
-					spine_lean = 0.34 - recoil * 0.14
-					r_upper = Vector3(-0.14, -0.58 + recoil * 0.12, 0.80).normalized()
-					r_fore = Vector3(0.08, -0.66 + recoil * 0.14, 0.75).normalized()
-					blade_tgt = Vector3(0.0, -0.58 + recoil * 0.16, 0.81).normalized()
-					l_upper = Vector3(0.24, -0.54 + recoil * 0.10, 0.81).normalized()
-					l_fore = Vector3(-0.10, -0.60 + recoil * 0.12, 0.79).normalized()
+					stance_drop = 0.162 + recoil * 0.032
+					body_yaw = lerpf(0.20, 0.14, rec_p)
+					spine_twist = lerpf(0.24, 0.16, rec_p)
+					spine_lean = 0.36 - recoil * 0.14
+					r_upper = Vector3(-0.08, -0.60 + recoil * 0.12, 0.79).normalized()
+					r_fore = Vector3(0.10, -0.68 + recoil * 0.14, 0.73).normalized()
+					blade_tgt = Vector3(0.08, -0.62 + recoil * 0.16, 0.78).normalized()
+					l_upper = Vector3(0.26, -0.54 + recoil * 0.10, 0.80).normalized()
+					l_fore = Vector3(-0.08, -0.60 + recoil * 0.12, 0.79).normalized()
 
 			"sword_rising_uppercut":
 				grip_flip_target = 0.0
@@ -2644,12 +3025,12 @@ func _process(delta: float) -> void:
 		_prev_attack_key = atk_key
 		_mode_age = 0.0
 		_trans_age = 0.0
-		_trans_dur = 0.20 if mode in ["zanshin", "idle", "guard", "land"] else (0.14 if mode == "stop" else (0.16 if mode == "run" else (0.085 if mode in ["parry", "dash", "weave"] else 0.125)))
+		_trans_dur = 0.20 if mode in ["zanshin", "idle", "guard", "land"] else (0.14 if mode == "stop" else (0.16 if mode == "run" else (0.085 if mode in ["parry", "dash", "weave"] else 0.105)))
 	elif mode == "attack" and _prev_attack_key != atk_key:
 		_prev_attack_key = atk_key
 		_mode_age += dt
 		_trans_age = 0.0
-		_trans_dur = 0.135
+		_trans_dur = 0.095
 	else:
 		_mode_age += dt
 		_trans_age += dt
@@ -2703,8 +3084,8 @@ func _process(delta: float) -> void:
 	var raw_l_flex := acos(clampf(l_upper.dot(l_fore), -0.999, 0.999))
 	var lf_c := clampf(lunge_factor, -1.0, 1.0)
 	var abs_lc := absf(lf_c)
-	var raw_lead_k := float(kick_pose["l_knee"]) if not kick_pose.is_empty() else (0.62 * abs_lc + absf(side_step) * 0.24 + maxf(0.0, com_fwd) * 0.85)
-	var raw_trail_k := float(kick_pose["r_knee"]) if not kick_pose.is_empty() else (0.32 * abs_lc + absf(side_step) * 0.16 + maxf(0.0, -com_fwd) * 1.1)
+	var raw_lead_k := float(kick_pose["l_knee"]) if not kick_pose.is_empty() else (0.62 * abs_lc + knee_coil + absf(side_step) * 0.24 + maxf(0.0, com_fwd) * 0.85)
+	var raw_trail_k := float(kick_pose["r_knee"]) if not kick_pose.is_empty() else (0.34 * abs_lc + knee_coil * 0.78 + absf(side_step) * 0.16 + maxf(0.0, -com_fwd) * 1.1)
 
 	if mode in ["idle", "run", "zanshin", "guard", "stop", "title"]:
 		var tgt_ly := clampf(float(_pose_input.get("target_local_yaw", 0.0)), -0.92, 0.92)
@@ -2712,7 +3093,7 @@ func _process(delta: float) -> void:
 		neck_yaw_add += tgt_ly * (0.78 if mode != "run" else 0.62)
 		neck_pitch_add += tgt_lp * 0.72
 
-	var chin_tuck := 0.09 if mode in ["attack", "guard", "parry", "weave"] else 0.0
+	var chin_tuck := 0.09 if mode in ["attack", "guard", "parry", "weave"] else (0.095 if mode == "idle" else (0.04 if mode == "title" else 0.0))
 	var eye_lock := 0.82 if mode in ["attack", "guard", "parry", "weave"] else 0.72
 	var raw_neck_yaw := float(active_hit["head_yaw"]) if not active_hit.is_empty() else (-(spine_twist * eye_lock + body_yaw * 0.22) + neck_yaw_add + (sin(_elapsed_time * 0.7) * 0.055 if mode == "idle" else 0.0))
 	var raw_neck_pitch := float(active_hit["head_pitch"]) if not active_hit.is_empty() else (-spine_lean * 0.78 + chin_tuck + neck_pitch_add)
@@ -2755,8 +3136,8 @@ func _process(delta: float) -> void:
 		var sup_fp := clampf(float(kick_pose.get("l_ankle", -(float(kick_pose["l_hip"]) + float(c["l_knee_flex"])) * 0.8 - sup_heel)), CombatAnatomy.ANKLE_MIN_PITCH_RAD, CombatAnatomy.ANKLE_MAX_PITCH_RAD)
 		_add_root_space_delta(sk_xf, "l_foot", sup_fp, sup_yaw * 0.45, 0.0)
 		_add_root_space_delta(sk_xf, "l_toe", sup_heel * 0.9, 0.0, 0.0)
-	elif abs_lc > 0.02 or absf(side_step) > 0.02:
-		_add_root_space_delta(sk_xf, "hips", 0.06 * abs_lc + hip_drop_bias * 0.8, float(c["pelvis_yaw"]), side_step * 0.08)
+	elif abs_lc > 0.02 or absf(side_step) > 0.02 or stance_width > 0.02 or knee_coil > 0.02:
+		_add_root_space_delta(sk_xf, "hips", 0.06 * abs_lc + hip_drop_bias * 0.8 + hips_pitch_bias, float(c["pelvis_yaw"]), side_step * 0.08 + hips_roll_bias)
 		var is_l_lead := (lf_c >= 0.0)
 		var l_sign := 1.0 if is_l_lead else -1.0
 		var lu := "l_up_leg" if is_l_lead else "r_up_leg"
@@ -2772,20 +3153,22 @@ func _process(delta: float) -> void:
 		var stumb: float = float(active_hit.get("stumble_phase", 0.0)) * 0.28
 		var skid_d: float = float(active_hit.get("skid_intensity", 0.0)) * 0.24
 		var ko_b: float = float(active_hit.get("floor_drop", 0.0)) * 1.35
-		var l_hp := -0.44 * abs_lc - maxf(0.0, com_fwd) * 0.55 + stumb - ko_b * 0.55
-		var t_hp := 0.30 * abs_lc + maxf(0.0, com_fwd) * 0.45 - stumb - ko_b * 0.35
+		var l_hp := -0.44 * abs_lc - knee_coil * 0.56 - maxf(0.0, com_fwd) * 0.55 + stumb - ko_b * 0.55
+		var t_hp := 0.30 * abs_lc - knee_coil * 0.18 + maxf(0.0, com_fwd) * 0.45 - stumb - ko_b * 0.35
+		var lead_spread := (0.10 * abs_lc + stance_width + hip_splay) * l_sign
+		var trail_spread := -(0.10 * abs_lc + stance_width * 1.05 + hip_splay) * l_sign
 
-		_add_root_space_delta(sk_xf, lu, l_hp, 0.12 * l_sign * abs_lc + lead_foot_pivot * l_sign, 0.10 * l_sign * abs_lc + side_step * 0.36 + l_sign * hip_splay)
+		_add_root_space_delta(sk_xf, lu, l_hp, (0.12 * abs_lc + lead_turnout + lead_foot_pivot) * l_sign, lead_spread + side_step * 0.36)
 		_add_root_space_delta(sk_xf, lk, lead_kf + ko_b * 0.9 + maxf(0.0, stumb) * 0.4, 0.0, 0.0)
 		var l_ap := clampf(-(l_hp + lead_kf) * 0.92 + skid_d, CombatAnatomy.ANKLE_MIN_PITCH_RAD, CombatAnatomy.ANKLE_MAX_PITCH_RAD)
-		_add_root_space_delta(sk_xf, lf, l_ap, lead_foot_pivot * 0.5 * l_sign, -side_step * 0.18 - l_sign * hip_splay * 0.6)
+		_add_root_space_delta(sk_xf, lf, l_ap, lead_foot_pivot * 0.5 * l_sign, -lead_spread * 0.78 - side_step * 0.18)
 		_add_root_space_delta(sk_xf, lt, 0.04 * abs_lc + skid_d * 0.5, 0.0, 0.0)
 
-		var rear_piv := (-0.14 * abs_lc + rear_foot_pivot) * l_sign
-		_add_root_space_delta(sk_xf, tu, t_hp, rear_piv, -0.10 * l_sign * abs_lc - side_step * 0.22 - l_sign * hip_splay)
+		var rear_piv := (-0.14 * abs_lc - rear_turnout + rear_foot_pivot) * l_sign
+		_add_root_space_delta(sk_xf, tu, t_hp, rear_piv, trail_spread - side_step * 0.22)
 		_add_root_space_delta(sk_xf, tk, trail_kf + ko_b * 0.95 + maxf(0.0, -stumb) * 0.4, 0.0, 0.0)
 		var r_ap := clampf(-minf(0.45, (t_hp + trail_kf) * 0.56) - rear_heel_lift + skid_d * 0.6, CombatAnatomy.ANKLE_MIN_PITCH_RAD, CombatAnatomy.ANKLE_MAX_PITCH_RAD)
-		_add_root_space_delta(sk_xf, tf, r_ap, rear_foot_pivot * 0.55 * l_sign, side_step * 0.12 + l_sign * hip_splay * 0.6)
+		_add_root_space_delta(sk_xf, tf, r_ap, (rear_foot_pivot * 0.55 - rear_turnout * 0.25) * l_sign, -trail_spread * 0.78 + side_step * 0.12)
 		_add_root_space_delta(sk_xf, tt, -r_ap * 0.88, 0.0, 0.0)
 	elif mode == "air":
 		var vy: float = float(_pose_input.get("vertical_vel", 0.0))
@@ -2829,7 +3212,8 @@ func _process(delta: float) -> void:
 	# 3. CERVICAL NECK + HEAD VESTIBULO-OCULAR LOCK (keeps eyes locked onto opponent!)
 	var h_yaw: float = float(c["neck_yaw"])
 	var h_pit: float = float(c["neck_pitch"])
-	var h_rol: float = float(active_hit["head_roll"]) if not active_hit.is_empty() else (-cr * 0.62)
+	var idle_tilt := sin(_elapsed_time * 0.63 + 0.7) * 0.028 if mode in ["idle", "title"] else 0.0
+	var h_rol: float = float(active_hit["head_roll"]) if not active_hit.is_empty() else (-cr * 0.62 + head_tilt_bias + idle_tilt)
 	if _bones.has("neck"):
 		var np := float(active_hit["neck_pitch"]) * 0.65 if not active_hit.is_empty() else (h_pit * 0.42)
 		var hp := h_pit * 0.75 if not active_hit.is_empty() else (h_pit * 0.58)
@@ -2898,6 +3282,13 @@ func _process(delta: float) -> void:
 		if not ik2.is_empty():
 			l_upper = l_upper.lerp(ik2["upper"], l_brace).normalized()
 			l_fore = l_fore.lerp(ik2["fore"], l_brace).normalized()
+	elif not is_h2h and left_hand_saya > 0.05 and _bones.has("hips"):
+		var hs := clampf(_target_height / 1.85, 0.78, 1.18)
+		var saya_pt := _bone_pos_in_root(sk_xf, _bones["hips"]) + Vector3(0.155 * hs, 0.055 * hs, 0.145 * hs)
+		var ik_saya := _solve_two_bone_arm_ik_in_root(sk_xf, "l_upper_arm", "l_forearm", "l_hand", saya_pt, l_pole)
+		if not ik_saya.is_empty():
+			l_upper = l_upper.lerp(ik_saya["upper"], left_hand_saya).normalized()
+			l_fore = l_fore.lerp(ik_saya["fore"], left_hand_saya).normalized()
 
 	var auto_lc_lift := clampf(l_upper.y * 0.24 + 0.04, -0.06, 0.22)
 	var auto_lc_yaw := clampf(-l_upper.x * 0.16, -0.18, 0.20)

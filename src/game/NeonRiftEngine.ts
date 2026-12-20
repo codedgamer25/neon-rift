@@ -3267,77 +3267,95 @@ export class NeonRiftEngine {
 
     // Combat Gods 6-Hit Grounded Swordplay VFX: razor-sharp iai draw cuts, horiz-to-diag scissors, sakate reverse spins, piercing lunges & guard breakers
     if (spec.id === 'combo_1') {
-      // IAI DRAW: FIRST CUT — Swift hip-draw horizontal slash
-      this.locomotionFx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.15, this.pz + fz * 0.45, yaw, slashColor, {
-        scale: 0.94,
-        tiltZ: 0.08,
-        spinSpeed: 6.4,
-        life: 0.19,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnSlashArc(this.px + fx * 0.65, this.py + 1.15, this.pz + fz * 0.65, yaw, slashColor, {
-        scale: 1.24,
-        tiltZ: 0.08,
-        spinSpeed: 9.2,
-        life: 0.24,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnCutLine(this.px + fx * 1.9, this.py + 1.15, this.pz + fz * 1.9, yaw, 0.08, slashColor, {
-        length: 4.9,
-        width: 0.16,
-        life: 0.2,
-      });
-      this.lightningStartWorld.set(
-        this.px + fx * 1.15 - rightX * 1.65,
-        this.py + 1.22,
-        this.pz + fz * 1.15 - rightZ * 1.65,
-      );
-      this.lightningEndWorld.set(
-        this.px + fx * 2.1 + rightX * 1.6,
-        this.py + 1.08,
-        this.pz + fz * 2.1 + rightZ * 1.6,
-      );
-      this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xd47eff, {
-        life: 0.16,
-        width: 0.045,
-        jaggedness: 0.34,
-      });
-      this.vfx.emitBurst(this.px + fx * 1.75, this.py + 1.15, this.pz + fz * 1.75, 6, slashColor, {
-        speed: 6.5,
-        spreadY: 1.8,
-        scale: 0.68,
-        life: 0.24,
-        gravity: 4,
-      });
-      this.vfx.spawnZzzShards(this.px + fx * 1.5, this.py + 1.15, this.pz + fz * 1.5, 5, slashColor, {
-        speed: 6.0,
-        spreadY: 2.2,
-        scale: 0.76,
-        life: 0.44,
-      });
+      // Hit 1 — 2H Kesa-Giri Diagonal Cut (HIGH-RIGHT -> LOW-LEFT, tiltZ -0.56, reverse false)
       gameAudio.playSlash(1);
+      this.scheduleFlurryBeat(0.055, () => {
+        if (this.pendingDefeat) return;
+        const bx = Math.sin(this.pyaw);
+        const bz = Math.cos(this.pyaw);
+        const rx = Math.cos(this.pyaw);
+        const rz = -Math.sin(this.pyaw);
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.45, this.py + 1.18, this.pz + bz * 0.45, this.pyaw, slashColor, {
+          scale: 0.98,
+          tiltZ: -0.56,
+          spinSpeed: 8.8,
+          life: 0.19,
+          reverse: false,
+          auraHex: electroAura,
+        });
+        this.vfx.spawnSlashArc(this.px + bx * 0.62, this.py + 1.18, this.pz + bz * 0.62, this.pyaw, slashColor, {
+          scale: 1.32,
+          tiltZ: -0.56,
+          spinSpeed: 8.8,
+          life: 0.20,
+          reverse: false,
+          dualLayer: true,
+          auraHex: electroAura,
+        });
+        this.vfx.spawnCutLine(this.px + bx * 1.9, this.py + 1.18, this.pz + bz * 1.9, this.pyaw, -0.56, slashColor, {
+          length: 4.9,
+          width: 0.17,
+          life: 0.19,
+        });
+        this.lightningStartWorld.set(
+          this.px + bx * 1.15 - rx * 1.55,
+          this.py + 1.65,
+          this.pz + bz * 1.15 - rz * 1.55,
+        );
+        this.lightningEndWorld.set(
+          this.px + bx * 2.05 + rx * 1.55,
+          this.py + 0.68,
+          this.pz + bz * 2.05 + rz * 1.55,
+        );
+        this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xd47eff, {
+          life: 0.16,
+          width: 0.045,
+          jaggedness: 0.34,
+        });
+        this.vfx.emitBurst(this.px + bx * 1.75, this.py + 1.15, this.pz + bz * 1.75, 6, slashColor, {
+          speed: 6.5,
+          spreadY: 1.8,
+          scale: 0.68,
+          life: 0.24,
+          gravity: 4,
+        });
+        this.vfx.spawnZzzShards(this.px + bx * 1.5, this.py + 1.15, this.pz + bz * 1.5, 5, slashColor, {
+          speed: 6.0,
+          spreadY: 2.2,
+          scale: 0.76,
+          life: 0.44,
+        });
+      });
     } else if (spec.id === 'combo_2') {
-      // KESA-GYAKU SCISSOR — 2-beat rapid horizontal whip -> rising diagonal cut
-      this.locomotionFx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.18, this.pz + fz * 0.45, yaw, slashColor, {
-        scale: 0.92,
-        tiltZ: 0.06,
-        spinSpeed: 6.2,
-        life: 0.18,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnSlashArc(this.px + fx * 0.65, this.py + 1.18, this.pz + fz * 0.65, yaw, slashColor, {
-        scale: 1.24,
-        tiltZ: 0.06,
-        spinSpeed: 9.0,
-        life: 0.22,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnCutLine(this.px + fx * 1.9, this.py + 1.18, this.pz + fz * 1.9, yaw, 0.06, slashColor, {
-        length: 4.8,
-        width: 0.16,
-        life: 0.2,
-      });
+      // Hit 2 — 1H Gyaku-Kesa Rising Reverse Cut (LOW-LEFT -> HIGH-RIGHT, tiltZ -0.56, reverse true)
       gameAudio.playSlash(2);
+      this.scheduleFlurryBeat(0.050, () => {
+        if (this.pendingDefeat) return;
+        const bx = Math.sin(this.pyaw);
+        const bz = Math.cos(this.pyaw);
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.45, this.py + 1.20, this.pz + bz * 0.45, this.pyaw, slashColor, {
+          scale: 0.98,
+          tiltZ: -0.56,
+          spinSpeed: 9.0,
+          life: 0.19,
+          reverse: true,
+          auraHex: electroAura,
+        });
+        this.vfx.spawnSlashArc(this.px + bx * 0.64, this.py + 1.20, this.pz + bz * 0.64, this.pyaw, slashColor, {
+          scale: 1.34,
+          tiltZ: -0.56,
+          spinSpeed: 9.0,
+          life: 0.20,
+          reverse: true,
+          dualLayer: true,
+          auraHex: electroAura,
+        });
+        this.vfx.spawnCutLine(this.px + bx * 1.9, this.py + 1.20, this.pz + bz * 1.9, this.pyaw, -0.56, slashColor, {
+          length: 4.9,
+          width: 0.17,
+          life: 0.19,
+        });
+      });
 
       this.scheduleFlurryBeat(0.155, () => {
         if (this.pendingDefeat) return;
@@ -3347,43 +3365,27 @@ export class NeonRiftEngine {
         const rx = Math.cos(this.pyaw);
         const rz = -Math.sin(this.pyaw);
         const beat2Hex = 0xc974ff;
-        this.locomotionFx.spawnSlashArc(this.px + bx * 0.48, this.py + 1.24, this.pz + bz * 0.48, this.pyaw, beat2Hex, {
-          scale: 0.96,
-          tiltZ: 0.68,
-          spinSpeed: 6.6,
-          life: 0.19,
-          reverse: true,
-          auraHex: electroAura,
-        });
-        this.vfx.spawnSlashArc(this.px + bx * 0.68, this.py + 1.26, this.pz + bz * 0.68, this.pyaw, beat2Hex, {
-          scale: 1.32,
-          tiltZ: 0.68,
-          spinSpeed: 9.4,
-          life: 0.24,
-          reverse: true,
-          auraHex: electroAura,
-        });
-        this.vfx.spawnCutLine(this.px + bx * 2.0, this.py + 1.28, this.pz + bz * 2.0, this.pyaw, 0.68, beat2Hex, {
-          length: 5.0,
+        this.vfx.spawnCutLine(this.px + bx * 2.0, this.py + 1.24, this.pz + bz * 2.0, this.pyaw, -0.56, beat2Hex, {
+          length: 5.1,
           width: 0.19,
-          life: 0.22,
+          life: 0.20,
         });
         this.lightningStartWorld.set(
-          this.px + bx * 1.25 + rx * 1.3,
-          this.py + 0.55,
-          this.pz + bz * 1.25 + rz * 1.3,
+          this.px + bx * 1.25 + rx * 1.35,
+          this.py + 0.62,
+          this.pz + bz * 1.25 + rz * 1.35,
         );
         this.lightningEndWorld.set(
-          this.px + bx * 2.1 - rx * 1.3,
-          this.py + 2.15,
-          this.pz + bz * 2.1 - rz * 1.3,
+          this.px + bx * 2.1 - rx * 1.35,
+          this.py + 1.92,
+          this.pz + bz * 2.1 - rz * 1.35,
         );
         this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xe8a8ff, {
           life: 0.16,
           width: 0.052,
           jaggedness: 0.34,
         });
-        this.vfx.emitBurst(this.px + bx * 1.75, this.py + 1.3, this.pz + bz * 1.75, 7, beat2Hex, {
+        this.vfx.emitBurst(this.px + bx * 1.75, this.py + 1.26, this.pz + bz * 1.75, 7, beat2Hex, {
           speed: 7.0,
           spreadY: 2.8,
           scale: 0.72,
@@ -3394,34 +3396,42 @@ export class NeonRiftEngine {
         this.resolvePlayerMeleeHits(spec);
       });
     } else if (spec.id === 'combo_3') {
-      // TWIN FANG CROSS — 2-beat grounded two-handed X-cross cleave (zero spin!)
-      this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.20);
-      this.locomotionFx.spawnSlashArc(this.px + fx * 0.42, this.py + 1.18, this.pz + fz * 0.42, yaw, slashColor, {
-        scale: 0.96,
-        tiltZ: -0.44,
-        spinSpeed: 6.4,
-        life: 0.19,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnSlashArc(this.px + fx * 0.45, this.py + 1.18, this.pz + fz * 0.45, yaw, slashColor, {
-        scale: 1.38,
-        tiltZ: -0.44,
-        spinSpeed: 8.6,
-        life: 0.22,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnCutLine(this.px + fx * 1.95, this.py + 1.2, this.pz + fz * 1.95, yaw, -0.44, slashColor, {
-        length: 4.8,
-        width: 0.19,
-        life: 0.20,
-      });
-      this.vfx.spawnZzzShards(this.px + fx * 1.5, this.py + 1.2, this.pz + fz * 1.5, 6, slashColor, {
-        speed: 6.6,
-        spreadY: 2.4,
-        scale: 0.82,
-        life: 0.44,
-      });
+      // Hit 3 — Heavy 2H Horizontal Yokogiri Waist Cleave (FAR-RIGHT -> FAR-LEFT, tiltZ -0.07, reverse false)
       gameAudio.playSlash(3);
+      this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.20);
+      this.scheduleFlurryBeat(0.060, () => {
+        if (this.pendingDefeat) return;
+        const bx = Math.sin(this.pyaw);
+        const bz = Math.cos(this.pyaw);
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.45, this.py + 1.16, this.pz + bz * 0.45, this.pyaw, slashColor, {
+          scale: 1.04,
+          tiltZ: -0.07,
+          spinSpeed: 9.4,
+          life: 0.20,
+          reverse: false,
+          auraHex: electroAura,
+        });
+        this.vfx.spawnSlashArc(this.px + bx * 0.58, this.py + 1.16, this.pz + bz * 0.58, this.pyaw, slashColor, {
+          scale: 1.44,
+          tiltZ: -0.07,
+          spinSpeed: 9.4,
+          life: 0.21,
+          reverse: false,
+          dualLayer: true,
+          auraHex: electroAura,
+        });
+        this.vfx.spawnCutLine(this.px + bx * 1.98, this.py + 1.16, this.pz + bz * 1.98, this.pyaw, -0.07, slashColor, {
+          length: 5.2,
+          width: 0.20,
+          life: 0.20,
+        });
+        this.vfx.spawnZzzShards(this.px + bx * 1.5, this.py + 1.16, this.pz + bz * 1.5, 6, slashColor, {
+          speed: 6.6,
+          spreadY: 2.4,
+          scale: 0.82,
+          life: 0.44,
+        });
+      });
 
       this.scheduleFlurryBeat(0.165, () => {
         if (this.pendingDefeat) return;
@@ -3432,36 +3442,19 @@ export class NeonRiftEngine {
         const rz = -Math.sin(this.pyaw);
         const beat2Hex = 0xd462ff;
         this.vfx.spawnAfterimage(this.px, this.py, this.pz, this.pyaw, beat2Hex, 0.20);
-        this.locomotionFx.spawnSlashArc(this.px + bx * 0.42, this.py + 1.18, this.pz + bz * 0.42, this.pyaw, beat2Hex, {
-          scale: 1.0,
-          tiltZ: 0.28,
-          spinSpeed: 6.8,
-          life: 0.2,
-          reverse: true,
-          auraHex: electroAura,
-        });
-        this.vfx.spawnSlashArc(this.px + bx * 0.45, this.py + 1.18, this.pz + bz * 0.45, this.pyaw, beat2Hex, {
-          scale: 1.48,
-          tiltZ: 0.22,
-          spinSpeed: 9.2,
-          life: 0.23,
-          reverse: true,
-          dualLayer: true,
-          auraHex: electroAura,
-        });
-        this.vfx.spawnCutLine(this.px + bx * 1.95, this.py + 1.22, this.pz + bz * 1.95, this.pyaw, 0.42, beat2Hex, {
-          length: 4.8,
-          width: 0.19,
+        this.vfx.spawnCutLine(this.px + bx * 2.02, this.py + 1.16, this.pz + bz * 2.02, this.pyaw, -0.07, beat2Hex, {
+          length: 5.2,
+          width: 0.20,
           life: 0.20,
         });
-        this.lightningStartWorld.set(this.px + bx * 1.1 - rx * 1.4, this.py + 1.05, this.pz + bz * 1.1 - rz * 1.4);
-        this.lightningEndWorld.set(this.px + bx * 1.9 + rx * 1.4, this.py + 1.38, this.pz + bz * 1.9 + rz * 1.4);
+        this.lightningStartWorld.set(this.px + bx * 1.2 - rx * 1.55, this.py + 1.14, this.pz + bz * 1.2 - rz * 1.55);
+        this.lightningEndWorld.set(this.px + bx * 1.95 + rx * 1.55, this.py + 1.18, this.pz + bz * 1.95 + rz * 1.55);
         this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xecb8ff, {
           life: 0.15,
           width: 0.055,
           jaggedness: 0.34,
         });
-        this.vfx.emitBurst(this.px + bx * 1.8, this.py + 1.2, this.pz + bz * 1.8, 9, beat2Hex, {
+        this.vfx.emitBurst(this.px + bx * 1.8, this.py + 1.16, this.pz + bz * 1.8, 9, beat2Hex, {
           speed: 7.8,
           spreadY: 2.6,
           scale: 0.76,
@@ -3472,99 +3465,95 @@ export class NeonRiftEngine {
         this.resolvePlayerMeleeHits(spec);
       });
     } else if (spec.id === 'combo_4') {
-      // FLASH LUNGE THRUST — High-velocity forearm-braced piercing thrust
+      // Hit 4 — Chambered Advancing Tsuki Piercing Thrust
       this.fovPunch = Math.max(this.fovPunch, 3.6);
       this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, 0x38f8ff, 0.22);
-      this.vfx.spawnShockwave(this.px + fx * 0.5, 0.08, this.pz + fz * 0.5, 0.35, 2.4, 0x38f8ff, 0.22);
-      this.vfx.spawnCutLine(this.px + fx * 2.35, this.py + 1.18, this.pz + fz * 2.35, yaw, 0.02, 0x7df9ff, {
-        length: 6.4,
-        width: 0.22,
-        life: 0.24,
-      });
-      this.lightningStartWorld.set(this.px + fx * 0.55, this.py + 1.18, this.pz + fz * 0.55);
-      this.lightningEndWorld.set(this.px + fx * 4.4, this.py + 1.2, this.pz + fz * 4.4);
-      this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xa8faff, {
-        life: 0.18,
-        width: 0.068,
-        jaggedness: 0.26,
-      });
-      this.vfx.emitBurst(this.px + fx * 2.6, this.py + 1.18, this.pz + fz * 2.6, 10, 0x38f8ff, {
-        speed: 9.2,
-        spreadY: 2.0,
-        scale: 0.78,
-        life: 0.24,
-        gravity: 2,
-      });
-      this.vfx.spawnZzzShards(this.px + fx * 2.2, this.py + 1.18, this.pz + fz * 2.2, 8, 0x38f8ff, {
-        speed: 7.4,
-        spreadY: 2.2,
-        scale: 0.84,
-        life: 0.46,
-      });
       gameAudio.playSlash(4);
-    } else if (spec.id === 'combo_5') {
-      // GALE DRAW CROSS — 2-beat scissoring draw-slash flurry with brief hip-pass flash step
-      this.fovPunch = Math.max(this.fovPunch, 3.8);
-      this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.22);
-      this.locomotionFx.spawnSlashArc(this.px + fx * 0.48, this.py + 1.22, this.pz + fz * 0.48, yaw, slashColor, {
-        scale: 0.96,
-        tiltZ: -0.62,
-        spinSpeed: 6.8,
-        life: 0.19,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnSlashArc(this.px + fx * 0.65, this.py + 1.24, this.pz + fz * 0.65, yaw, slashColor, {
-        scale: 1.38,
-        tiltZ: -0.62,
-        spinSpeed: 11.4,
-        life: 0.24,
-        auraHex: electroAura,
-      });
-      this.vfx.spawnCutLine(this.px + fx * 2.05, this.py + 1.22, this.pz + fz * 2.05, yaw, -0.62, slashColor, {
-        length: 5.4,
-        width: 0.2,
-        life: 0.22,
-      });
-      gameAudio.playSlash(4);
-
-      this.scheduleFlurryBeat(0.155, () => {
+      this.scheduleFlurryBeat(0.065, () => {
         if (this.pendingDefeat) return;
-        this.swingCounter += 1;
-        this.performFlashStepBlink(0.65, 2, 0xe25cff);
         const bx = Math.sin(this.pyaw);
         const bz = Math.cos(this.pyaw);
-        const rx = Math.cos(this.pyaw);
-        const rz = -Math.sin(this.pyaw);
-        this.locomotionFx.spawnSlashArc(this.px + bx * 0.48, this.py + 1.2, this.pz + bz * 0.48, this.pyaw, 0xf078ff, {
-          scale: 1.0,
-          tiltZ: 0.56,
-          spinSpeed: 7.2,
-          life: 0.2,
+        this.vfx.spawnShockwave(this.px + bx * 0.6, 0.08, this.pz + bz * 0.6, 0.35, 2.5, 0x38f8ff, 0.22);
+        this.vfx.spawnCutLine(this.px + bx * 2.35, this.py + 1.18, this.pz + bz * 2.35, this.pyaw, 0.02, 0x7df9ff, {
+          length: 6.4,
+          width: 0.22,
+          life: 0.24,
+        });
+        this.lightningStartWorld.set(this.px + bx * 0.55, this.py + 1.18, this.pz + bz * 0.55);
+        this.lightningEndWorld.set(this.px + bx * 4.4, this.py + 1.2, this.pz + bz * 4.4);
+        this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xa8faff, {
+          life: 0.18,
+          width: 0.068,
+          jaggedness: 0.26,
+        });
+        this.vfx.emitBurst(this.px + bx * 2.6, this.py + 1.18, this.pz + bz * 2.6, 10, 0x38f8ff, {
+          speed: 9.2,
+          spreadY: 2.0,
+          scale: 0.78,
+          life: 0.24,
+          gravity: 2,
+        });
+        this.vfx.spawnZzzShards(this.px + bx * 2.2, this.py + 1.18, this.pz + bz * 2.2, 8, 0x38f8ff, {
+          speed: 7.4,
+          spreadY: 2.2,
+          scale: 0.84,
+          life: 0.46,
+        });
+      });
+    } else if (spec.id === 'combo_5') {
+      // Hit 5 — Kiri-Age Rising Diagonal Sweep (LOW-LEFT -> HIGH-OVERHEAD, tiltZ -0.98, reverse true)
+      this.fovPunch = Math.max(this.fovPunch, 3.8);
+      this.vfx.spawnAfterimage(this.px, this.py, this.pz, yaw, slashColor, 0.22);
+      gameAudio.playSlash(4);
+      this.scheduleFlurryBeat(0.055, () => {
+        if (this.pendingDefeat) return;
+        const bx = Math.sin(this.pyaw);
+        const bz = Math.cos(this.pyaw);
+        this.locomotionFx.spawnSlashArc(this.px + bx * 0.48, this.py + 1.28, this.pz + bz * 0.48, this.pyaw, slashColor, {
+          scale: 1.02,
+          tiltZ: -0.98,
+          spinSpeed: 10.4,
+          life: 0.20,
           reverse: true,
           auraHex: electroAura,
         });
-        this.vfx.spawnSlashArc(this.px + bx * 0.7, this.py + 1.2, this.pz + bz * 0.7, this.pyaw, 0xf078ff, {
-          scale: 1.5,
-          tiltZ: 0.56,
-          spinSpeed: 12.8,
-          life: 0.26,
+        this.vfx.spawnSlashArc(this.px + bx * 0.66, this.py + 1.30, this.pz + bz * 0.66, this.pyaw, slashColor, {
+          scale: 1.42,
+          tiltZ: -0.98,
+          spinSpeed: 10.4,
+          life: 0.21,
           reverse: true,
           dualLayer: true,
           auraHex: electroAura,
         });
-        this.vfx.spawnCutLine(this.px + bx * 2.2, this.py + 1.2, this.pz + bz * 2.2, this.pyaw, 0.56, 0xf2a4ff, {
+        this.vfx.spawnCutLine(this.px + bx * 2.05, this.py + 1.30, this.pz + bz * 2.05, this.pyaw, -0.98, slashColor, {
+          length: 5.4,
+          width: 0.20,
+          life: 0.21,
+        });
+      });
+
+      this.scheduleFlurryBeat(0.155, () => {
+        if (this.pendingDefeat) return;
+        this.swingCounter += 1;
+        this.performFlashStepBlink(0.55, 2, 0xe25cff);
+        const bx = Math.sin(this.pyaw);
+        const bz = Math.cos(this.pyaw);
+        const rx = Math.cos(this.pyaw);
+        const rz = -Math.sin(this.pyaw);
+        this.vfx.spawnCutLine(this.px + bx * 2.15, this.py + 1.32, this.pz + bz * 2.15, this.pyaw, -0.98, 0xf2a4ff, {
           length: 5.8,
           width: 0.24,
-          life: 0.24,
+          life: 0.22,
         });
-        this.lightningStartWorld.set(this.px + bx * 1.3 - rx * 1.6, this.py + 0.7, this.pz + bz * 1.3 - rz * 1.6);
-        this.lightningEndWorld.set(this.px + bx * 2.3 + rx * 1.6, this.py + 1.9, this.pz + bz * 2.3 + rz * 1.6);
+        this.lightningStartWorld.set(this.px + bx * 1.25 + rx * 1.15, this.py + 0.55, this.pz + bz * 1.25 + rz * 1.15);
+        this.lightningEndWorld.set(this.px + bx * 2.2 - rx * 1.15, this.py + 2.35, this.pz + bz * 2.2 - rz * 1.15);
         this.vfx.spawnLightningArc(this.lightningStartWorld, this.lightningEndWorld, 0xf4c8ff, {
           life: 0.18,
           width: 0.068,
           jaggedness: 0.38,
         });
-        this.vfx.spawnZzzShards(this.px + bx * 1.9, this.py + 1.2, this.pz + bz * 1.9, 9, 0xe25cff, {
+        this.vfx.spawnZzzShards(this.px + bx * 1.9, this.py + 1.28, this.pz + bz * 1.9, 9, 0xe25cff, {
           speed: 7.6,
           spreadY: 3.2,
           scale: 0.88,
@@ -3574,7 +3563,7 @@ export class NeonRiftEngine {
         this.resolvePlayerMeleeHits(spec);
       });
     } else if (spec.id === 'combo_6') {
-      // SUNDER GUARD BREAKER — Grounded two-handed Jodan coil -> crushing vertical guard-breaking cleave
+      // Hit 6 — Heavy 2H Kabuto-Wari Overhead Guillotine Slam (TOP -> BOTTOM, tiltZ -1.43, reverse false)
       this.fovPunch = -2.2;
       this.vfx.emitBurst(this.px, this.py + 1.15, this.pz, 8, 0xffbe2e, {
         speed: 4.5,
@@ -3603,20 +3592,22 @@ export class NeonRiftEngine {
         });
         this.locomotionFx.spawnSlashArc(this.px + bx * 0.52, this.py + 1.26, this.pz + bz * 0.52, this.pyaw, 0xffbe2e, {
           scale: 1.05,
-          tiltZ: 1.38,
-          spinSpeed: 5.8,
+          tiltZ: -1.38,
+          spinSpeed: 6.8,
           life: 0.23,
+          reverse: false,
           auraHex: 0x7c1eff,
         });
         this.vfx.spawnSlashArc(this.px + bx * 0.72, this.py + 1.28, this.pz + bz * 0.72, this.pyaw, 0xffbe2e, {
           scale: 1.72,
-          tiltZ: 1.48,
-          spinSpeed: 12.6,
-          life: 0.32,
+          tiltZ: -1.43,
+          spinSpeed: 11.4,
+          life: 0.30,
+          reverse: false,
           dualLayer: true,
           auraHex: 0x7c1eff,
         });
-        this.vfx.spawnCutLine(this.px + bx * 2.35, this.py + 1.2, this.pz + bz * 2.35, this.pyaw, 1.48, 0xffe484, {
+        this.vfx.spawnCutLine(this.px + bx * 2.35, this.py + 1.2, this.pz + bz * 2.35, this.pyaw, -1.43, 0xffe484, {
           length: 6.4,
           width: 0.28,
           life: 0.28,
@@ -4106,7 +4097,7 @@ export class NeonRiftEngine {
         time: this.titleOrbitAngle * 2.5,
         skinId: this.skinId,
         stanceProfile: skin.stanceProfile,
-        combatStyle: this.combatStyle,
+        combatStyle: this.sectorId === 'duel_1v1' ? 'weapon' : this.combatStyle,
       });
       this.playerModel.root.position.set(this.px, this.py, this.pz);
       this.playerShadow.position.set(this.px, 0.02, this.pz);
@@ -4125,7 +4116,7 @@ export class NeonRiftEngine {
           mode: 'idle',
           dt,
           time: this.titleOrbitAngle * 2.5 + 1.1,
-          combatStyle: 'hand_to_hand',
+          combatStyle: this.sectorId === 'duel_1v1' ? 'weapon' : 'hand_to_hand',
         });
         e.shadow.position.set(e.x, 0.02, e.z);
         continue;

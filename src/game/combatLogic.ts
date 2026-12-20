@@ -5621,10 +5621,10 @@ export function computePoseBlendRates(opts: {
     if (kineticPhase === 'drive') {
       // Responsive strike release easing smoothly out of crossfade
       return {
-        upperRate: 12.0 + 9.5 * smoothT,
-        legRate: 11.0 + 8.5 * smoothT,
-        rootRate: isSpinning ? 22 : 12.5 + 8.5 * smoothT,
-        comRate: 12.5 + 8.5 * smoothT,
+        upperRate: 13.0 + 13.5 * smoothT,
+        legRate: 11.5 + 10.5 * smoothT,
+        rootRate: isSpinning ? 24 : 13.0 + 11.5 * smoothT,
+        comRate: 12.5 + 10.5 * smoothT,
         isCrossfading: hasTransition,
       };
     }
