@@ -749,6 +749,19 @@ func emit_attack_slash(pos: Vector3, yaw: float, pose: String, color: Color, is_
 		"sword_guard_breaker":
 			emit_slash_arc(center + Vector3(0, 0.10, 0), yaw, color, sc * 1.12, 76.0, 8.0, false, false, 0.22, 5.4, aura)
 			emit_space_cut(center + fwd * 1.1, yaw, 1.25, color, 3.2, 0.20, 0.18, 0.0)
+		"sword_rising_uppercut":
+			emit_slash_arc(center + Vector3(0, 0.18, 0), yaw, color, sc * 1.04, -74.0, -8.0, true, false, 0.20, 6.2, aura)
+			emit_space_cut(center + fwd * 0.95 + Vector3(0, 0.26, 0), yaw, -1.18, color, 2.8, 0.16, 0.16, 0.0)
+		"sword_dodge_rip":
+			emit_slash_arc(center + Vector3(0, 0.04, 0), yaw, color, sc * 1.06, -14.0, 4.0, false, false, 0.17, 7.6, aura)
+			emit_space_cut(center + fwd * 1.05, yaw, 0.18, color, 3.1, 0.17, 0.16, 0.0)
+		"sword_helm_dive":
+			emit_slash_arc(center + Vector3(0, 0.04, 0), yaw, color, sc * 1.10, 82.0, 12.0, false, false, 0.21, 6.0, aura)
+			emit_punch_ring(center + fwd * 0.6 + Vector3(0, -0.35, 0), Vector3.UP, color, 0.85)
+		"sword_execution_sever":
+			emit_slash_arc(center + Vector3(0, 0.06, 0), yaw, color, sc * 1.18, 12.0, 2.0, true, false, 0.24, 5.8, aura)
+			emit_space_cut(center + fwd * 1.15, yaw, 0.08, color, 3.8, 0.22, 0.20, 0.0)
+			emit_punch_ring(center + fwd * 0.90, fwd, color, 0.95)
 		"cg_jab", "cg_flurry":
 			emit_punch_ring(center + fwd * 0.85, fwd, color, 0.48)
 		"cg_hook", "cg_counter_palm":

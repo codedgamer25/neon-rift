@@ -636,7 +636,17 @@ func _physics_process(delta: float) -> void:
 			var spd := BASE_MOVE_SPEED * speed_mul * aw_spd * style_spd * (0.45 if is_guarding else 1.0)
 			velocity.x = lerpf(velocity.x, move_vec.x * spd, 1.0 - exp(-16.5 * delta))
 			velocity.z = lerpf(velocity.z, move_vec.z * spd, 1.0 - exp(-16.5 * delta))
-			yaw = lerp_angle(yaw, atan2(move_vec.x, move_vec.z), 1.0 - exp(-13.5 * delta))
+			var lock_circling := false
+			if is_instance_valid(locked_target):
+				var to_lk := locked_target.global_position - global_position
+				var lk_dist := Vector2(to_lk.x, to_lk.z).length()
+				if lk_dist > 0.2 and (is_guarding or lk_dist <= 5.8):
+					var lk_dir := Vector3(to_lk.x, 0.0, to_lk.z).normalized()
+					if is_guarding or move_vec.normalized().dot(lk_dir) >= -0.2:
+						yaw = lerp_angle(yaw, atan2(to_lk.x, to_lk.z), 1.0 - exp(-14.5 * delta))
+						lock_circling = true
+			if not lock_circling:
+				yaw = lerp_angle(yaw, atan2(move_vec.x, move_vec.z), 1.0 - exp(-13.5 * delta))
 			if is_awakened and _awaken_ghost_cd <= 0.0:
 				_awaken_ghost_cd = 0.24
 				if vfx != null:
@@ -742,6 +752,16 @@ func _physics_process(delta: float) -> void:
 
 		var fwd_d := Vector3(sin(yaw), 0.0, cos(yaw))
 		var right_d := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var move_h := Vector3(velocity.x, 0.0, velocity.z)
+		var move_spd_norm := maxf(1.0, BASE_MOVE_SPEED * speed_mul)
+		var tgt_yaw := 0.0
+		var tgt_pitch := 0.0
+		if is_instance_valid(locked_target):
+			var rel_t := (locked_target.global_position + Vector3(0.0, 1.32, 0.0)) - (global_position + Vector3(0.0, 1.32, 0.0))
+			var rel_h := Vector2(rel_t.x, rel_t.z).length()
+			if rel_h > 0.15:
+				tgt_yaw = clampf(wrapf(atan2(rel_t.x, rel_t.z) - yaw, -PI, PI), -0.95, 0.95)
+				tgt_pitch = clampf(-atan2(rel_t.y, rel_h), -0.42, 0.42)
 		rig.update_combat_pose({
 			"delta": delta,
 			"mode": pose_mode,
@@ -759,7 +779,11 @@ func _physics_process(delta: float) -> void:
 			"dash_progress": 1.0 - clampf(dash_timer / DASH_DURATION, 0.0, 1.0) if dash_timer > 0.0 else 0.0,
 			"dash_local_x": dash_dir.dot(right_d),
 			"dash_local_z": dash_dir.dot(fwd_d),
-			"move_speed_ratio": clampf(h_spd / (BASE_MOVE_SPEED * speed_mul), 0.0, 1.45),
+			"move_local_x": clampf(move_h.dot(right_d) / move_spd_norm, -1.2, 1.2),
+			"move_local_z": clampf(move_h.dot(fwd_d) / move_spd_norm, -1.2, 1.2),
+			"target_local_yaw": tgt_yaw,
+			"target_local_pitch": tgt_pitch,
+			"move_speed_ratio": clampf(h_spd / move_spd_norm, 0.0, 1.45),
 			"turn_lean": turn_lean,
 			"vertical_vel": velocity.y,
 			"air_flip_progress": 1.0 - clampf(air_flip_timer / 0.36, 0.0, 1.0) if air_flip_timer > 0.0 else 0.0,
@@ -958,6 +982,13 @@ func _execute_attack(kind: String) -> void:
 						spec["pose"] = "cg_palm_cannon"
 						spec["blade_swing"] = false
 					add_style_points(140.0, "execution")
+				elif combo_step in [1, 2]:
+					spec = CombatData.specials["launcher"].duplicate()
+					velocity.y = CombatData.LAUNCHER_PLAYER_VY
+					add_style_points(75.0, "combo_launcher")
+				elif combo_step >= 3:
+					spec = CombatData.specials["combo_heavy_finisher"].duplicate()
+					add_style_points(105.0, "combo_heavy_finisher")
 				else:
 					spec = CombatData.specials["heavy"].duplicate()
 			_:
@@ -1007,6 +1038,8 @@ func _execute_attack(kind: String) -> void:
 	hits_fired_in_swing = 0
 	combo_window_timer = CombatData.COMBO_CHAIN_WINDOW_SEC
 	last_move_name = str(spec["name"])
+	if is_on_floor() and vfx != null and (float(spec.get("lunge", 0.0)) >= 13.0 or str(spec.get("pose", "")) in ["sword_lunge_thrust", "sword_guard_breaker", "sword_execution_sever", "sword_rising_uppercut"]):
+		vfx.emit_dust(global_position, 4)
 	attack_started.emit(spec)
 	FoleyAudio.play_bank("whoosh_heavy" if float(spec["damage"]) >= 34.0 else "whoosh_light", -2.8)
 

@@ -609,14 +609,28 @@ func _update_rig_and_trails(delta: float) -> void:
 		atk_prog = clampf(1.0 - air_juggle_timer / 0.24, 0.0, 1.0)
 	elif state == State.WINDUP:
 		pose_mode = "attack"
-		atk_prog = clampf((1.0 - state_timer / maxf(0.05, windup_duration)) * 0.24, 0.0, 0.24)
+		var wt := clampf(1.0 - state_timer / maxf(0.05, windup_duration), 0.0, 1.0)
+		atk_prog = pow(wt, 0.75) * 0.22
 	elif state == State.ATTACK:
 		pose_mode = "attack"
-		atk_prog = 0.24 + (1.0 - clampf(state_timer / maxf(0.05, attack_duration), 0.0, 1.0)) * 0.76
+		var at := clampf(1.0 - state_timer / maxf(0.05, attack_duration), 0.0, 1.0)
+		atk_prog = 0.22 + (1.0 - pow(1.0 - at, 2.2)) * 0.78
 	elif not is_on_floor() and not is_drone:
 		pose_mode = "air"
 	elif h_spd > 0.55:
 		pose_mode = "run"
+	elif state == State.RECOVER and h_spd < 1.2:
+		pose_mode = "zanshin"
+		sub_prog = clampf(1.0 - state_timer / 0.55, 0.0, 1.0)
+
+	var tgt_yaw := 0.0
+	var tgt_pitch := 0.0
+	if player_ref != null and is_instance_valid(player_ref):
+		var rel_p := (player_ref.global_position + Vector3(0, 1.32, 0)) - (global_position + Vector3(0, 1.32, 0))
+		var rel_h := Vector2(rel_p.x, rel_p.z).length()
+		if rel_h > 0.15:
+			tgt_yaw = clampf(wrapf(atan2(rel_p.x, rel_p.z) - yaw, -PI, PI), -0.95, 0.95)
+			tgt_pitch = clampf(-atan2(rel_p.y, rel_h), -0.42, 0.42)
 
 	var fwd_d := Vector3(sin(yaw), 0.0, cos(yaw))
 	var right_d := Vector3(cos(yaw), 0.0, -sin(yaw))
@@ -627,7 +641,7 @@ func _update_rig_and_trails(delta: float) -> void:
 		"stance": rival_stance,
 		"pose_style": current_attack_pose,
 		"attack_progress": atk_prog,
-		"active_start_frac": 0.24,
+		"active_start_frac": 0.22,
 		"active_end_frac": 0.72,
 		"sub_progress": sub_prog,
 		"guard_recoil": clampf(guard_recoil_timer / CombatData.GUARD_RECOIL_DURATION_SEC, 0.0, 1.0),
@@ -639,6 +653,8 @@ func _update_rig_and_trails(delta: float) -> void:
 		"move_speed_ratio": clampf(h_spd / 7.4, 0.0, 1.45),
 		"turn_lean": turn_lean,
 		"vertical_vel": velocity.y,
+		"target_local_yaw": tgt_yaw,
+		"target_local_pitch": tgt_pitch,
 		"hit_zone": hit_zone,
 		"hit_side_sign": hit_side_sign,
 		"hit_force": hit_force,

@@ -198,7 +198,7 @@ var counter_combo: Array[Dictionary] = [
 		"half_arc": PI * 0.60, "duration": 0.28, "active_start": 0.04, "active_end": 0.20,
 		"hitstop": 0.058, "tier": HitstopTier.PARRY, "lunge": 22.0, "knockback": 8.0,
 		"guard_damage": 55.0, "energy_gain": 16.0, "color": Color(1.0, 0.92, 0.28),
-		"pose": "sword_lunge_thrust", "wall_send": false, "is_launcher": false, "is_slam": false,
+		"pose": "sword_dodge_rip", "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 28.0, "blade_swing": true, "disarms": true,
 	},
 	{
@@ -241,7 +241,7 @@ var air_combo: Array[Dictionary] = [
 		"half_arc": PI * 0.75, "duration": 0.36, "active_start": 0.07, "active_end": 0.26,
 		"hitstop": 0.062, "tier": HitstopTier.FINISHER, "lunge": 11.0, "knockback": 18.0,
 		"guard_damage": 45.0, "energy_gain": 14.0, "color": Color(1.0, 0.48, 0.16),
-		"pose": "sword_guard_breaker", "wall_send": true, "is_launcher": false, "is_slam": false,
+		"pose": "sword_helm_dive", "wall_send": true, "is_launcher": false, "is_slam": false,
 		"launch_up": 2.5, "multi_hits": 1, "daze": 26.0, "blade_swing": true,
 	},
 ]
@@ -260,7 +260,7 @@ var specials: Dictionary = {
 		"half_arc": PI * 0.62, "duration": 0.44, "active_start": 0.07, "active_end": 0.24, "cancel_start": 0.26,
 		"hitstop": 0.048, "tier": HitstopTier.HEAVY, "lunge": 16.0, "knockback": 3.2,
 		"guard_damage": 32.0, "energy_gain": 16.0, "color": Color(0.24, 0.96, 1.0),
-		"pose": "sword_horiz_diag", "slash_side": -1, "wall_send": false, "is_launcher": false, "is_slam": false,
+		"pose": "sword_dodge_rip", "slash_side": -1, "wall_send": false, "is_launcher": false, "is_slam": false,
 		"multi_hits": 2, "daze": 26.0, "blade_swing": true,
 	},
 	"launcher": {
@@ -268,8 +268,16 @@ var specials: Dictionary = {
 		"half_arc": PI * 0.68, "duration": 0.40, "active_start": 0.07, "active_end": 0.26,
 		"hitstop": 0.056, "tier": HitstopTier.HEAVY, "lunge": 13.0, "knockback": 4.2,
 		"guard_damage": 32.0, "energy_gain": 14.0, "color": Color(0.22, 0.97, 0.70),
-		"pose": "sword_horiz_diag", "wall_send": false, "is_launcher": true, "is_slam": false,
+		"pose": "sword_rising_uppercut", "wall_send": false, "is_launcher": true, "is_slam": false,
 		"launch_up": 12.2, "multi_hits": 1, "daze": 26.0, "blade_swing": true,
+	},
+	"combo_heavy_finisher": {
+		"id": "combo_heavy_finisher", "name": "GALE REND FINISHER", "damage": 58.0, "reach": 4.6,
+		"half_arc": PI * 0.74, "duration": 0.46, "active_start": 0.08, "active_end": 0.30, "cancel_start": 0.34,
+		"hitstop": 0.062, "tier": HitstopTier.FINISHER, "lunge": 15.5, "knockback": 19.5,
+		"guard_damage": 75.0, "energy_gain": 18.0, "color": Color(0.86, 0.44, 1.0),
+		"pose": "sword_cross_cleave", "slash_side": 1, "wall_send": true, "is_launcher": false, "is_slam": false,
+		"multi_hits": 2, "daze": 34.0, "blade_swing": true,
 	},
 	"ground_slam": {
 		"id": "ground_slam", "name": "METEOR GROUND-SLAM", "damage": 78.0, "reach": 4.6,
@@ -336,7 +344,7 @@ var specials: Dictionary = {
 		"half_arc": PI * 0.78, "duration": 0.44, "active_start": 0.06, "active_end": 0.28, "cancel_start": 0.34,
 		"hitstop": 0.072, "tier": HitstopTier.FINISHER, "lunge": 20.0, "knockback": 23.5,
 		"guard_damage": 100.0, "energy_gain": 25.0, "color": Color(1.0, 0.86, 0.26),
-		"pose": "sword_guard_breaker", "slash_side": 0, "wall_send": true, "is_launcher": false, "is_slam": false,
+		"pose": "sword_execution_sever", "slash_side": 0, "wall_send": true, "is_launcher": false, "is_slam": false,
 		"multi_hits": 1, "daze": 55.0, "blade_swing": true, "disarms": true, "is_execution": true,
 	},
 }

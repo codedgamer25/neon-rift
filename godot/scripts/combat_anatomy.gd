@@ -178,9 +178,9 @@ static func enforce_anatomical_joint_constraints(raw: Dictionary) -> Dictionary:
 static func resolve_sword_slash_direction(attack_id: String, pose_style: String) -> String:
 	var key := pose_style if pose_style != "" else attack_id
 	match key:
-		"combo_1", "dash_strike", "sword_draw_cut", "cg_sword_draw_cut":
+		"combo_1", "dash_strike", "sword_draw_cut", "cg_sword_draw_cut", "sword_dodge_rip":
 			return "horizontal_suihei_whip"
-		"combo_2", "rising_slash", "sword_horiz_diag", "cg_sword_horiz_diag":
+		"combo_2", "rising_slash", "sword_horiz_diag", "cg_sword_horiz_diag", "sword_rising_uppercut":
 			return "rising_gyaku_up_right"
 		"combo_3", "spin_slash", "sword_cross_cleave", "cg_sword_cross_cleave", "sword_sakate_spin", "cg_sword_sakate_spin":
 			return "cross_scissoring_cleave"
@@ -188,7 +188,7 @@ static func resolve_sword_slash_direction(attack_id: String, pose_style: String)
 			return "iaido_draw_thrust"
 		"combo_5", "overdrive", "sword_iaido_flurry", "cg_sword_iaido_flurry":
 			return "cross_scissoring_cleave"
-		"combo_6", "helm_breaker", "ground_slam", "counter_3", "sword_guard_breaker", "cg_sword_guard_breaker":
+		"combo_6", "helm_breaker", "ground_slam", "counter_3", "sword_guard_breaker", "cg_sword_guard_breaker", "sword_helm_dive", "sword_execution_sever":
 			return "vertical_shomen_split"
 	return "horizontal_suihei_whip"
 

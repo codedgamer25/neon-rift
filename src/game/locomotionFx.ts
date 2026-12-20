@@ -113,7 +113,7 @@ const MAX_TELEGRAPH_HALOS = 8;
 const MAX_SLASHES = 10;
 const TRAIL_RIBBON_COUNT = 3;
 const TRAIL_SAMPLES = 14;
-const BLADE_TRAIL_SAMPLES = 14;
+const BLADE_TRAIL_SAMPLES = 36;
 
 const DUST_VERT = /* glsl */ `
   attribute float aPhase;
@@ -1241,7 +1241,7 @@ export class LocomotionFx {
     ch.color.setHex(colorHex);
     ch.mat.uniforms.uColorEdge.value.copy(ch.color);
 
-    const maxLife = 0.145;
+    const maxLife = 0.175;
     for (let i = ch.samples.length - 1; i >= 0; i--) {
       ch.samples[i].age += dt;
       if (ch.samples[i].age >= maxLife) {
@@ -1253,12 +1253,74 @@ export class LocomotionFx {
       ch.sampleTimer += dt;
       const shouldPush = ch.samples.length === 0 || ch.sampleTimer >= 0.008;
       if (shouldPush) {
+        const effDt = ch.sampleTimer;
         ch.sampleTimer = 0;
         const hx = hilt.x + (tip.x - hilt.x) * 0.18;
         const hy = hilt.y + (tip.y - hilt.y) * 0.18;
         const hz = hilt.z + (tip.z - hilt.z) * 0.18;
+        if (ch.samples.length > 0) {
+          const prev = ch.samples[0];
+          const tipDist = Math.hypot(tip.x - prev.tx, tip.y - prev.ty, tip.z - prev.tz);
+          if (tipDist > 0.14) {
+            const subSteps = Math.min(4, Math.ceil(tipDist / 0.14));
+            const pbx = prev.tx - prev.hx;
+            const pby = prev.ty - prev.hy;
+            const pbz = prev.tz - prev.hz;
+            const pLen = Math.max(1e-4, Math.hypot(pbx, pby, pbz));
+            const nbx = tip.x - hx;
+            const nby = tip.y - hy;
+            const nbz = tip.z - hz;
+            const nLen = Math.max(1e-4, Math.hypot(nbx, nby, nbz));
+            const ux0 = pbx / pLen;
+            const uy0 = pby / pLen;
+            const uz0 = pbz / pLen;
+            const ux1 = nbx / nLen;
+            const uy1 = nby / nLen;
+            const uz1 = nbz / nLen;
+            const dot = THREE.MathUtils.clamp(ux0 * ux1 + uy0 * uy1 + uz0 * uz1, -1, 1);
+            const omega = Math.acos(dot);
+            const sinO = Math.sin(omega);
+            for (let k = 1; k < subSteps; k++) {
+              const frac = k / subSteps;
+              const ihx = THREE.MathUtils.lerp(prev.hx, hx, frac);
+              const ihy = THREE.MathUtils.lerp(prev.hy, hy, frac);
+              const ihz = THREE.MathUtils.lerp(prev.hz, hz, frac);
+              const iLen = THREE.MathUtils.lerp(pLen, nLen, frac);
+              let dx: number;
+              let dy: number;
+              let dz: number;
+              if (sinO > 1e-4) {
+                const w0 = Math.sin((1 - frac) * omega) / sinO;
+                const w1 = Math.sin(frac * omega) / sinO;
+                dx = ux0 * w0 + ux1 * w1;
+                dy = uy0 * w0 + uy1 * w1;
+                dz = uz0 * w0 + uz1 * w1;
+              } else {
+                dx = THREE.MathUtils.lerp(ux0, ux1, frac);
+                dy = THREE.MathUtils.lerp(uy0, uy1, frac);
+                dz = THREE.MathUtils.lerp(uz0, uz1, frac);
+                const dl = Math.max(1e-4, Math.hypot(dx, dy, dz));
+                dx /= dl;
+                dy /= dl;
+                dz /= dl;
+              }
+              ch.samples.unshift({
+                hx: ihx,
+                hy: ihy,
+                hz: ihz,
+                tx: ihx + dx * iLen,
+                ty: ihy + dy * iLen,
+                tz: ihz + dz * iLen,
+                age: effDt * (1 - frac),
+              });
+              if (ch.samples.length > BLADE_TRAIL_SAMPLES) {
+                ch.samples.pop();
+              }
+            }
+          }
+        }
         ch.samples.unshift({ hx, hy, hz, tx: tip.x, ty: tip.y, tz: tip.z, age: 0 });
-        if (ch.samples.length > BLADE_TRAIL_SAMPLES) {
+        while (ch.samples.length > BLADE_TRAIL_SAMPLES) {
           ch.samples.pop();
         }
         this.totalBladeTrailsSampled += 1;

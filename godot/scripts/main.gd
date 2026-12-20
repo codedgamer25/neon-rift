@@ -404,11 +404,23 @@ func _update_camera(delta: float) -> void:
 	_cam_pos = _cam_pos.lerp(desired_pos, 1.0 - exp(-8.5 * real_dt))
 	_cam_look = _cam_look.lerp(focus, 1.0 - exp(-12.5 * real_dt))
 
+	var dyn_fov := 0.0
+	if is_instance_valid(player):
+		if player.dash_timer > 0.0:
+			dyn_fov += 2.0
+		elif not player.active_attack.is_empty():
+			var atk_id := str(player.active_attack.get("id", ""))
+			var atk_tier := int(player.active_attack.get("tier", 0))
+			if atk_tier == CombatData.HitstopTier.FINISHER or atk_id in ["combo_heavy_finisher", "execution", "spin_slash"]:
+				dyn_fov -= 2.4
+		if is_instance_valid(player.locked_target) and player.locked_target.wall_bounce_count > 0:
+			dyn_fov += 2.0
+
 	var shake := HitstopManager.camera_trauma * HitstopManager.camera_trauma * 0.30
 	var offset := Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0)
 	camera.global_position = _cam_pos + offset
 	camera.look_at(_cam_look, Vector3.UP)
-	camera.fov = lerpf(camera.fov, 54.0 + HitstopManager.fov_offset, 1.0 - exp(-12.0 * real_dt))
+	camera.fov = lerpf(camera.fov, 54.0 + dyn_fov + HitstopManager.fov_offset, 1.0 - exp(-12.0 * real_dt))
 
 
 func _on_player_attack_started(spec: Dictionary) -> void:
@@ -446,6 +458,15 @@ func _on_player_attack_impact(spec: Dictionary, origin: Vector3, yaw: float) -> 
 				var dmg_int := int(round(float(res.get("damage", 20.0))))
 				var is_crit := bool(res.get("crit", false))
 				player.register_hit_success(false, int(res.get("points", 120)))
+				var contact_pt := e.global_position + Vector3(0.0, 1.18, 0.0)
+				if player.rig != null and player.combat_style == CombatData.CombatStyle.WEAPON and player.armed:
+					var pb: Dictionary = player.rig.get_blade_points()
+					var blade_mid := (pb["hilt"] as Vector3).lerp(pb["tip"] as Vector3, 0.55)
+					contact_pt = blade_mid.lerp(e.global_position + Vector3(0.0, 1.18, 0.0), 0.55)
+				var impact_dir := (origin - e.global_position)
+				impact_dir.y = 0.0
+				impact_dir = impact_dir.normalized() if impact_dir.length_squared() > 0.001 else Vector3.BACK
+				vfx_node.emit_impact(contact_pt, impact_dir, target_spec.get("color", Color(1.0, 0.90, 0.36)), 0.72 if is_crit else 0.54, 7 if is_crit else 5)
 				var txt := ("%d!" % dmg_int) if is_crit else str(dmg_int)
 				var col := Color(1.0, 0.88, 0.34) if is_crit else Color(0.96, 0.98, 1.0)
 				ui.spawn_world_popup(e.global_position + Vector3(randf_range(-0.35, 0.35), 1.48, randf_range(-0.25, 0.25)), txt, col, is_crit)

@@ -3249,6 +3249,22 @@ export class NeonRiftEngine {
       return;
     }
 
+    // Grounded kendo push-off footwork dust on heavy/lunge katana startups
+    if (
+      this.grounded &&
+      (isHeavyOrFinisher || spec.id === 'rising_slash' || spec.id === 'spin_slash')
+    ) {
+      this.locomotionFx.emitDustPuffs(
+        this.px - fx * 0.25,
+        this.py,
+        this.pz - fz * 0.25,
+        -fx,
+        -fz,
+        spec.id === 'combo_6' || spec.id === 'counter_strike' ? 6 : 4,
+        { spread: 0.32, speed: 3.4, lift: 1.15, scale: 0.96, life: 0.32 },
+      );
+    }
+
     // Combat Gods 6-Hit Grounded Swordplay VFX: razor-sharp iai draw cuts, horiz-to-diag scissors, sakate reverse spins, piercing lunges & guard breakers
     if (spec.id === 'combo_1') {
       // IAI DRAW: FIRST CUT — Swift hip-draw horizontal slash
@@ -4635,7 +4651,23 @@ export class NeonRiftEngine {
 
       this.pvx = loc.vx;
       this.pvz = loc.vz;
-      this.pyaw = loc.yaw;
+      let nextYaw = loc.yaw;
+      const lockCand = this.lockedTargetId
+        ? this.enemies.find((e) => e.id === this.lockedTargetId && e.state !== 'ko')
+        : null;
+      if (lockCand && move.len > 0.1) {
+        const ldx = lockCand.x - this.px;
+        const ldz = lockCand.z - this.pz;
+        const lDist = Math.hypot(ldx, ldz);
+        if (lDist > 0.2 && (effectiveGuarding || lDist <= 5.8)) {
+          const dotToward = (move.x * ldx + move.z * ldz) / (Math.max(1e-4, move.len) * lDist);
+          if (effectiveGuarding || dotToward >= -0.2) {
+            const targetYaw = Math.atan2(ldx, ldz);
+            nextYaw = this.pyaw + normalizeAngle(targetYaw - this.pyaw) * (1 - Math.exp(-14.5 * dt));
+          }
+        }
+      }
+      this.pyaw = nextYaw;
       this.turnTilt = loc.bankAngle;
       this.burstOffRatio = loc.burstOffRatio;
       this.sprintTrailIntensity = loc.trailIntensity;
@@ -5046,6 +5078,40 @@ export class NeonRiftEngine {
       const airFlipProgress =
         this.airFlipTimer > 0 ? 1 - this.airFlipTimer / this.airFlipDuration : 0;
 
+      const pFwdX = Math.sin(this.pyaw);
+      const pFwdZ = Math.cos(this.pyaw);
+      const pRightX = Math.cos(this.pyaw);
+      const pRightZ = -Math.sin(this.pyaw);
+      const moveNorm = Math.max(1, baseSpeed);
+      const moveLocalX = THREE.MathUtils.clamp((this.pvx * pRightX + this.pvz * pRightZ) / moveNorm, -1.2, 1.2);
+      const moveLocalZ = THREE.MathUtils.clamp((this.pvx * pFwdX + this.pvz * pFwdZ) / moveNorm, -1.2, 1.2);
+      let targetLocalYaw = 0;
+      let targetLocalPitch = 0;
+      let lookTarget = this.lockedTargetId
+        ? this.enemies.find((e) => e.id === this.lockedTargetId && e.state !== 'ko') ?? null
+        : null;
+      if (!lookTarget) {
+        let bestD = 9.0;
+        for (const cand of this.enemies) {
+          if (cand.state === 'ko') continue;
+          const cd = Math.hypot(cand.x - this.px, cand.z - this.pz);
+          if (cd < bestD) {
+            bestD = cd;
+            lookTarget = cand;
+          }
+        }
+      }
+      if (lookTarget) {
+        const rdx = lookTarget.x - this.px;
+        const rdz = lookTarget.z - this.pz;
+        const rdy = (lookTarget.y + 1.32) - (this.py + 1.32);
+        const rh = Math.hypot(rdx, rdz);
+        if (rh > 0.15) {
+          targetLocalYaw = THREE.MathUtils.clamp(normalizeAngle(Math.atan2(rdx, rdz) - this.pyaw), -0.95, 0.95);
+          targetLocalPitch = THREE.MathUtils.clamp(-Math.atan2(rdy, rh), -0.42, 0.42);
+        }
+      }
+
       applyKatanaCombatPose(this.playerModel, {
         mode: poseMode,
         dt,
@@ -5064,6 +5130,10 @@ export class NeonRiftEngine {
         dashProgress,
         dashLocalX: this.dashLocalX,
         dashLocalZ: this.dashLocalZ,
+        moveLocalX,
+        moveLocalZ,
+        targetLocalYaw,
+        targetLocalPitch,
         moveSpeedRatio,
         burstOffRatio: poseMode === 'run' ? this.burstOffRatio : 0,
         turnTilt: this.turnTilt,
@@ -5083,13 +5153,21 @@ export class NeonRiftEngine {
       this.playerModel.root.updateMatrixWorld(true);
     }
 
-    // Live 3D Bone-Swept Katana Slash Ribbon Trail (strictly active during sword strike frames!)
+    // Live 3D Bone-Swept Katana Slash Ribbon Trail (active during strike frames, brief follow-through & parry deflection!)
+    const activeAtk = this.comboState.activeAttack;
+    const playerInTrailFollow = Boolean(
+      activeAtk &&
+        !activeAtk.isHandToHand &&
+        this.comboState.attackTimer >= Math.max(0, activeAtk.activeStart - 0.025) &&
+        this.comboState.attackTimer <= Math.min(activeAtk.duration, activeAtk.activeEnd + 0.055),
+    );
+    const playerInParryTrail =
+      this.parryFlashTimer > 0 &&
+      1 - this.parryFlashTimer / Math.max(0.01, this.parryPoseDuration) <= 0.55;
     const playerBladeTrailActive = Boolean(
       this.playerArmed &&
         this.combatStyle === 'weapon' &&
-        comboTick.isInActiveWindow &&
-        this.comboState.activeAttack &&
-        !this.comboState.activeAttack.isHandToHand,
+        (playerInTrailFollow || playerInParryTrail),
     );
     if (this.playerModel?.katanaHiltMarker && this.playerModel?.katanaTipMarker) {
       this.playerModel.katanaHiltMarker.getWorldPosition(this.bladeHiltWorld);
@@ -7385,6 +7463,19 @@ export class NeonRiftEngine {
                   : 1 - Math.min(1, rs.hitReactionTimer / 0.24)
                 : 0;
 
+        const rFwdX = Math.sin(e.yaw);
+        const rFwdZ = Math.cos(e.yaw);
+        const rRightX = Math.cos(e.yaw);
+        const rRightZ = -Math.sin(e.yaw);
+        const rMoveLocalX = THREE.MathUtils.clamp((e.vx * rRightX + e.vz * rRightZ) / 9.2, -1.2, 1.2);
+        const rMoveLocalZ = THREE.MathUtils.clamp((e.vx * rFwdX + e.vz * rFwdZ) / 9.2, -1.2, 1.2);
+        const pRelX = this.px - e.x;
+        const pRelZ = this.pz - e.z;
+        const pRelY = (this.py + 1.32) - (e.y + 1.32);
+        const pRelH = Math.hypot(pRelX, pRelZ);
+        const rTargetYaw = pRelH > 0.15 ? THREE.MathUtils.clamp(normalizeAngle(Math.atan2(pRelX, pRelZ) - e.yaw), -0.95, 0.95) : 0;
+        const rTargetPitch = pRelH > 0.15 ? THREE.MathUtils.clamp(-Math.atan2(pRelY, pRelH), -0.42, 0.42) : 0;
+
         applyKatanaCombatPose(e.model, {
           mode: rivalPoseMode,
           dt,
@@ -7400,6 +7491,10 @@ export class NeonRiftEngine {
             : 0.58,
           subProgress,
           dashProgress,
+          moveLocalX: rMoveLocalX,
+          moveLocalZ: rMoveLocalZ,
+          targetLocalYaw: rTargetYaw,
+          targetLocalPitch: rTargetPitch,
           moveSpeedRatio: THREE.MathUtils.clamp(spd / 9.2, 0, 1.35),
           turnTilt: e.turnBank ?? 0,
           guardRecoilRatio: THREE.MathUtils.clamp(
@@ -7430,9 +7525,10 @@ export class NeonRiftEngine {
         e.model.root.updateMatrixWorld(true);
         const rivalTrailActive = Boolean(
           rs.isArmed &&
-            rs.activeSpec &&
-            rs.attackTimer >= rs.activeSpec.activeStart &&
-            rs.attackTimer <= rs.activeSpec.activeEnd,
+            ((rs.activeSpec &&
+              rs.attackTimer >= Math.max(0, rs.activeSpec.activeStart - 0.02) &&
+              rs.attackTimer <= Math.min(rs.activeSpec.duration, rs.activeSpec.activeEnd + 0.05)) ||
+              (rs.parryFlashTimer > 0 && 1 - rs.parryFlashTimer / 0.28 <= 0.55)),
         );
         if (e.model.katanaHiltMarker && e.model.katanaTipMarker) {
           e.model.katanaHiltMarker.getWorldPosition(this.rivalBladeHiltWorld);

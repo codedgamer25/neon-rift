@@ -103,20 +103,22 @@ def _add_cyl(bm, r_bot, r_top, depth, segs=12, loc=(0, 0, 0), rot=(0, 0, 0), mat
 
 
 def _add_curved_plate(bm, center, radius, arc_span, height, thickness, yaw_center=0.0,
-                      tilt_x=0.0, segs=8, mat_idx=0, vg_weights=None, vg_layer=None, rot_euler=None):
-    """Curved cylindrical armor segment (great for sode pauldrons, bracers, greaves, obi, menpo)."""
+                      tilt_x=0.0, segs=8, mat_idx=0, vg_weights=None, vg_layer=None, rot_euler=None,
+                      radius_top=None, aspect_x=1.0, aspect_y=1.0):
+    """Curved cylindrical/tapered/elliptical armor segment (sode pauldrons, bracers, greaves, obi, menpo)."""
     rot_m = Euler(rot_euler, "XYZ").to_matrix() if rot_euler is not None else Euler((tilt_x, 0.0, yaw_center), "XYZ").to_matrix()
+    r_top_val = radius if radius_top is None else radius_top
     rings = []
-    for zi, z_off in enumerate((-height * 0.5, height * 0.5)):
-        inner_r = radius
-        outer_r = radius + thickness
+    for zi, (z_off, r_val) in enumerate(((-height * 0.5, radius), (height * 0.5, r_top_val))):
+        inner_r = r_val
+        outer_r = r_val + thickness
         row_in, row_out = [], []
         for s in range(segs + 1):
             t = s / segs - 0.5
             a = t * arc_span
             ca, sa = math.cos(a), math.sin(a)
-            pi = Vector((sa * inner_r, ca * inner_r, z_off))
-            po = Vector((sa * outer_r, ca * outer_r, z_off))
+            pi = Vector((sa * inner_r * aspect_x, ca * inner_r * aspect_y, z_off))
+            po = Vector((sa * outer_r * aspect_x, ca * outer_r * aspect_y, z_off))
             vi = bm.verts.new(Vector(center) + rot_m @ pi)
             vo = bm.verts.new(Vector(center) + rot_m @ po)
             row_in.append(vi)
@@ -345,19 +347,27 @@ def build_anime_character(cfg):
                 elif any(k in mlow for k in ("tops", "bottoms", "shoes", "accessory")) and cfg.get("cloth_tint"):
                     tgt, bl, vm = cfg["cloth_tint"]
                     grade_fn = lambda rgb, t=tgt, b=bl, v=vm: _grade_tint_blend(rgb, t, b, v)
+            primary_tex = None
             for node in mat.node_tree.nodes:
                 if node.type == "TEX_IMAGE" and node.image is not None:
                     orig_im = node.image
-                    key = (orig_im.name, grade_fn is not None, mlow)
-                    # Reuse cached processed image by (orig image name, whether graded)
-                    base_key = (orig_im.name, id(grade_fn) if grade_fn else 0)
                     if orig_im.name in img_remap:
                         node.image = img_remap[orig_im.name]
                     else:
-                        # Handle duplicate .001 copies pointing to same texture stem
                         processed = _process_material_image(orig_im, tmp_dir, max_dim=512, grade_fn=grade_fn)
                         img_remap[orig_im.name] = processed
                         node.image = processed
+                    if primary_tex is None:
+                        primary_tex = node
+            if primary_tex is not None:
+                bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                if bsdf is not None:
+                    bc_in = bsdf.inputs.get("Base Color")
+                    if bc_in is not None:
+                        for lk in list(bc_in.links):
+                            mat.node_tree.links.remove(lk)
+                        bc_in.default_value = (1.0, 1.0, 1.0, 1.0)
+                        mat.node_tree.links.new(primary_tex.outputs["Color"], bc_in)
 
     # Build Blender-sculpted, bone-skinned armor relative to actual bone rest positions
     # Determine forward axis in Blender space from Foot -> ToeBase
@@ -403,39 +413,46 @@ def build_anime_character(cfg):
     ]
     vg_names = {bn: i for i, bn in enumerate(armor_bones)}
 
+    is_female = cfg["vrm"] != "Sakurada_Fumiriya.vrm"
+
     def add_sode_pauldron(side_s, sh_pos, el_pos, layers=2, wide=1.0):
         sh_bn = "J_Bip_L_Shoulder" if side_s < 0 else "J_Bip_R_Shoulder"
         ua_bn = "J_Bip_L_UpperArm" if side_s < 0 else "J_Bip_R_UpperArm"
-        w = [(vg_names[sh_bn], 0.35), (vg_names[ua_bn], 0.65)]
+        w = [(vg_names[sh_bn], 0.88), (vg_names[ua_bn], 0.12)]
         out_dir = Vector((side_s, 0.0, 0.0))
         yaw_out = -math.pi * 0.5 if side_s < 0 else math.pi * 0.5
+        base = sh_pos.lerp(el_pos, 0.24) + Vector((0, 0, 0.036 * h_scale))
         for li in range(layers):
-            drop = li * 0.046 * h_scale
-            off = sh_pos + out_dir * (0.012 + li * 0.016) * h_scale * wide + Vector((0, 0, (0.022 - drop)))
+            drop = li * 0.042 * h_scale
+            off = base + out_dir * (li * 0.014) * h_scale * wide + Vector((0, 0, -drop))
             _add_curved_plate(
-                bm, off, radius=0.064 * h_scale * wide, arc_span=1.75,
-                height=0.044 * h_scale, thickness=0.011 * h_scale,
-                rot_euler=(0.0, -side_s * 0.22, yaw_out), segs=8, mat_idx=0, vg_weights=w, vg_layer=dl
+                bm, off, radius=0.072 * h_scale * wide, arc_span=1.95,
+                height=0.040 * h_scale, thickness=0.010 * h_scale,
+                rot_euler=(0.0, -side_s * 0.28, yaw_out), segs=9, mat_idx=0, vg_weights=w, vg_layer=dl
             )
             _add_curved_plate(
-                bm, off + Vector((0, 0, -0.020 * h_scale)), radius=0.066 * h_scale * wide, arc_span=1.80,
-                height=0.011 * h_scale, thickness=0.013 * h_scale,
-                rot_euler=(0.0, -side_s * 0.22, yaw_out), segs=8, mat_idx=1, vg_weights=w, vg_layer=dl
+                bm, off + Vector((0, 0, -0.018 * h_scale)), radius=0.074 * h_scale * wide, arc_span=2.00,
+                height=0.010 * h_scale, thickness=0.012 * h_scale,
+                rot_euler=(0.0, -side_s * 0.28, yaw_out), segs=9, mat_idx=1, vg_weights=w, vg_layer=dl
             )
 
     def add_bracer(side_s, el_pos, ha_pos):
         bn = "J_Bip_L_LowerArm" if side_s < 0 else "J_Bip_R_LowerArm"
         w = [(vg_names[bn], 1.0)]
-        mid = el_pos.lerp(ha_pos, 0.58)
-        # Rotate cylinder axis from +Z to +X so bracer wraps snugly around T-pose forearm
+        mid = el_pos.lerp(ha_pos, 0.50)
+        r_elbow = (0.028 if is_female else 0.034) * h_scale
+        r_wrist = (0.023 if is_female else 0.029) * h_scale
+        # With rot_euler=(0, +pi/2, 0): local +Z maps to +X and -Z maps to -X; Left arm is -X, Right arm is +X
+        r_bot, r_top = (r_wrist, r_elbow) if side_s < 0 else (r_elbow, r_wrist)
         _add_curved_plate(
-            bm, mid, radius=0.036 * h_scale, arc_span=math.pi * 1.55,
-            height=0.13 * h_scale, thickness=0.010 * h_scale,
+            bm, mid, radius=r_bot, radius_top=r_top, arc_span=math.pi * 1.32,
+            height=0.125 * h_scale, thickness=0.008 * h_scale,
             rot_euler=(0.0, math.pi * 0.5, 0.0), segs=10, mat_idx=0, vg_weights=w, vg_layer=dl
         )
+        cuff_pos = el_pos.lerp(ha_pos, 0.72)
         _add_curved_plate(
-            bm, mid + Vector((side_s * 0.05 * h_scale, 0.0, 0.0)), radius=0.039 * h_scale, arc_span=math.pi * 1.65,
-            height=0.016 * h_scale, thickness=0.012 * h_scale,
+            bm, cuff_pos, radius=r_wrist + 0.001 * h_scale, radius_top=r_wrist + 0.001 * h_scale, arc_span=math.pi * 1.38,
+            height=0.015 * h_scale, thickness=0.010 * h_scale,
             rot_euler=(0.0, math.pi * 0.5, 0.0), segs=10, mat_idx=1, vg_weights=w, vg_layer=dl
         )
 
@@ -457,17 +474,28 @@ def build_anime_character(cfg):
     def add_obi_and_saya(with_saya=True):
         w = [(vg_names["J_Bip_C_Hips"], 1.0)]
         obi_c = hips + Vector((0, 0, 0.072 * h_scale))
-        _add_curved_plate(bm, obi_c, radius=0.118 * h_scale, arc_span=math.tau * 0.99,
-                          height=0.062 * h_scale, thickness=0.011 * h_scale,
-                          yaw_center=0.0, segs=18, mat_idx=2, vg_weights=w, vg_layer=dl)
-        _add_curved_plate(bm, obi_c + Vector((0, 0, 0.028 * h_scale)), radius=0.121 * h_scale, arc_span=math.tau * 0.99,
-                          height=0.013 * h_scale, thickness=0.014 * h_scale,
-                          yaw_center=0.0, segs=18, mat_idx=1, vg_weights=w, vg_layer=dl)
+        ax = 1.14 if is_female else 1.22
+        ay = 0.88 if is_female else 0.90
+        _add_curved_plate(bm, obi_c, radius=0.116 * h_scale, arc_span=math.tau * 0.99,
+                          height=0.060 * h_scale, thickness=0.010 * h_scale,
+                          yaw_center=0.0, segs=20, mat_idx=2, vg_weights=w, vg_layer=dl,
+                          aspect_x=ax, aspect_y=ay)
+        _add_curved_plate(bm, obi_c + Vector((0, 0, 0.026 * h_scale)), radius=0.119 * h_scale, arc_span=math.tau * 0.99,
+                          height=0.012 * h_scale, thickness=0.012 * h_scale,
+                          yaw_center=0.0, segs=20, mat_idx=1, vg_weights=w, vg_layer=dl,
+                          aspect_x=ax, aspect_y=ay)
+        # Small stylized right-hip tasset plate
+        tasset_c = obi_c + Vector((0.128 * h_scale * ax * 0.92, 0.0, -0.048 * h_scale))
+        _add_box(bm, (0.014 * h_scale, 0.078 * h_scale, 0.095 * h_scale),
+                 tasset_c, rot=(0.0, math.radians(-14), 0.0), bevel=0.003, mat_idx=0, vg_idx=w[0][0], vg_layer=dl)
+        _add_box(bm, (0.018 * h_scale, 0.082 * h_scale, 0.014 * h_scale),
+                 tasset_c + Vector((0.008 * h_scale, 0.0, -0.044 * h_scale)),
+                 rot=(0.0, math.radians(-14), 0.0), bevel=0.002, mat_idx=1, vg_idx=w[0][0], vg_layer=dl)
         if with_saya:
             # Lacquered katana scabbard angled cleanly off left hip (-X side)
-            p0 = hips + Vector((-0.145 * h_scale, fwd_y * 0.14 * h_scale, 0.06 * h_scale))
-            p1 = hips + Vector((-0.195 * h_scale, -fwd_y * 0.34 * h_scale, -0.14 * h_scale))
-            p2 = hips + Vector((-0.22 * h_scale, -fwd_y * 0.68 * h_scale, -0.28 * h_scale))
+            p0 = hips + Vector((-0.148 * h_scale, fwd_y * 0.14 * h_scale, 0.06 * h_scale))
+            p1 = hips + Vector((-0.200 * h_scale, -fwd_y * 0.34 * h_scale, -0.14 * h_scale))
+            p2 = hips + Vector((-0.228 * h_scale, -fwd_y * 0.68 * h_scale, -0.28 * h_scale))
             _add_tube(bm, [p0, p1, p2], [0.018 * h_scale, 0.016 * h_scale, 0.013 * h_scale],
                       segs=8, mat_idx=0, vg_weights=w, vg_layer=dl)
             _add_tube(bm, [p0, p0.lerp(p1, 0.12)], [0.022 * h_scale, 0.021 * h_scale],
@@ -835,7 +863,7 @@ CONFIGS = [
         "armor_name": "Armor_Shibu",
         "keep_shapes": VRM_F_KEEP,
         "cloth_tint": ((0.16, 0.15, 0.22), 0.45, 0.98),
-        "hair_tint": ((0.22, 0.18, 0.26), 0.28, 1.02),
+        "hair_tint": ((0.64, 0.08, 0.14), 0.86, 1.02),
         "iris_tint": (0.98, 0.26, 0.46),
         "armor_primary": (0.18, 0.18, 0.24),
         "armor_trim": (0.96, 0.24, 0.44),

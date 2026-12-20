@@ -475,6 +475,54 @@ func _run_tests() -> void:
 			max_leg_delta = maxf(max_leg_delta, init_l_hip.angle_to(sk_run.get_bone_pose_rotation(l_hip_i)))
 		_assert(legs_finite and max_leg_delta > 0.15, "10-frame procedural sprint stride moves thighs/knees smoothly & stably (max_angle=%.2f)" % max_leg_delta)
 
+		# v3.1.0 Anatomical Rigging, Palm Socket, Humeral Pole, Foot Grounding & Heavy Branching Tests
+		var r_rig: Node3D = main_inst.player.rig
+		_assert(r_rig.weapon_pivot != null and r_rig.weapon_pivot.position.length() > 0.03, "Raikiri-01 weapon pivot seated inside palm hollow (offset=%.3fm)" % r_rig.weapon_pivot.position.length())
+
+		var sk_p: Skeleton3D = r_rig.skeleton
+		sk_p.reset_bone_poses()
+		var sk_xf_t: Transform3D = r_rig._sk_to_root()
+		var r_up_i: int = int(r_rig._bones["r_upper_arm"])
+		var test_up := Vector3(-0.36, -0.68, 0.64).normalized()
+		var test_fore := Vector3(0.45, 0.35, 0.82).normalized()
+		r_rig._orient_segment_in_root(sk_xf_t, "r_upper_arm", "r_upper_arm", "r_forearm", test_up, 1.0)
+		var q_before_pole: Quaternion = sk_p.get_bone_pose_rotation(r_up_i)
+		r_rig._align_humeral_pole_in_root(sk_xf_t, "r_upper_arm", "r_forearm", "r_hand", test_up, test_fore, Vector3(-0.65, -0.7, -0.25).normalized(), 0.85)
+		var pole_twist: float = q_before_pole.angle_to(sk_p.get_bone_pose_rotation(r_up_i))
+		_assert(pole_twist > 0.02, "Straight T-pose humerus receives axial elbow-pole alignment twist (%.3f rad)" % pole_twist)
+
+		for combo_idx in [3, 5]:
+			var mv: Dictionary = combat_data.sword_combo[combo_idx]
+			for _f in range(12):
+				r_rig.update_combat_pose({
+					"delta": 0.04, "mode": "attack", "is_hand_to_hand": false, "stance": "iaido",
+					"attack_id": str(mv["id"]), "pose_style": str(mv["pose"]),
+					"attack_progress": 0.55, "active_start_frac": 0.2, "active_end_frac": 0.6,
+				})
+				r_rig._process(0.04)
+			var sk_post_t: Transform3D = r_rig._sk_to_root()
+			var min_fy := INF
+			for fk in ["l_foot", "r_foot", "l_toe", "r_toe"]:
+				if r_rig._bones.has(fk):
+					min_fy = minf(min_fy, r_rig._bone_pos_in_root(sk_post_t, int(r_rig._bones[fk])).y)
+			var foot_err: float = absf(min_fy - float(r_rig._rest_foot_min_y))
+			_assert(foot_err <= 0.08, "Foot grounding keeps %s lowest foot within +/-0.08m of ground (err=%.3fm)" % [str(mv["id"]), foot_err])
+
+		# Context-sensitive Heavy branching: step 1 -> launcher, step 3 -> combo_heavy_finisher, staggered -> execution
+		main_inst.player.locked_target = null
+		main_inst.player.position = Vector3.ZERO
+		main_inst.player.velocity = Vector3.DOWN * 2.0
+		await physics_frame
+		await physics_frame
+		main_inst.player.armed = true
+		main_inst.player.combat_style = combat_data.CombatStyle.WEAPON
+		main_inst.player.combo_step = 1
+		main_inst.player._execute_attack("heavy")
+		_assert(main_inst.player.last_move_name == "TENGU RISING LAUNCH", "Heavy after combo step 1 branches to TENGU RISING LAUNCH")
+		main_inst.player.combo_step = 3
+		main_inst.player._execute_attack("heavy")
+		_assert(main_inst.player.last_move_name == "GALE REND FINISHER", "Heavy after combo step 3 branches to GALE REND FINISHER")
+
 		main_inst.queue_free()
 
 	print("=== Tests complete. Failures: %d ===" % _failures)

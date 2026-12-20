@@ -36,10 +36,10 @@ var _base_model_pos: Vector3 = Vector3.ZERO
 var _sk_in_model_xf: Transform3D = Transform3D.IDENTITY
 
 var _bones: Dictionary = {}
-var _r_fingers: Array[int] = []
-var _r_thumbs: Array[int] = []
-var _l_fingers: Array[int] = []
-var _l_thumbs: Array[int] = []
+var _r_fingers: Array[Dictionary] = []
+var _r_thumbs: Array[Dictionary] = []
+var _l_fingers: Array[Dictionary] = []
+var _l_thumbs: Array[Dictionary] = []
 var _meshes: Array[MeshInstance3D] = []
 var _anime_mats: Array[ShaderMaterial] = []
 var _flash_mat: StandardMaterial3D
@@ -100,6 +100,11 @@ var _smoothed_body_yaw: float = 0.0
 var _body_yaw_vel: float = 0.0
 var _smoothed_grip_flip: float = 0.0
 var _grip_flip_vel: float = 0.0
+var _rest_foot_min_y: float = 0.0
+var _has_rest_foot_min: bool = false
+var _smoothed_foot_fix: float = 0.0
+var _smoothed_r_curl: float = 0.94
+var _smoothed_l_curl: float = 0.36
 var _was_spinning: bool = false
 var _prev_bone_quats: Dictionary = {}
 var _elapsed_time: float = 0.0
@@ -120,6 +125,10 @@ var _pose_input: Dictionary = {
 	"dash_progress": 0.0,
 	"dash_local_x": 0.0,
 	"dash_local_z": 1.0,
+	"move_local_x": 0.0,
+	"move_local_z": 0.0,
+	"target_local_yaw": 0.0,
+	"target_local_pitch": 0.0,
 	"move_speed_ratio": 0.0,
 	"turn_lean": 0.0,
 	"vertical_vel": 0.0,
@@ -218,6 +227,11 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	_blink_phase = -1.0
 	_outline_mat = null
 	_ps_init = false
+	_has_rest_foot_min = false
+	_rest_foot_min_y = 0.0
+	_smoothed_foot_fix = 0.0
+	_smoothed_r_curl = 0.94
+	_smoothed_l_curl = 0.36
 	_world_track_init = false
 	_prev_mode = ""
 	local_hitlag_timer = 0.0
@@ -253,11 +267,11 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	_configure_animations()
 
 	# Soldier.glb and VRoid-derived char_*.glb face -Z in glTF space; flip 180 deg so every actor faces +Z.
+	if skeleton != null:
+		_sk_in_model_xf = _transform_to_root(skeleton)
 	var flip_y: float = PI if (actor_glb_path.contains("Soldier") or rig_kind == "vrm_anime") else 0.0
 	_normalize_height(target_height, flip_y)
 	_base_model_pos = model_root.position
-	if skeleton != null:
-		_sk_in_model_xf = _transform_to_root(skeleton)
 
 	# Upgrade raw GLB PBR materials into clean Genshin / Wuthering Waves cel-shaded anime palettes!
 	var palette := _resolve_outfit_palette(outfit_id, tint)
@@ -466,7 +480,7 @@ func _apply_anime_cel_materials(palette: Dictionary) -> void:
 				var is_armor := mat_name.contains("Armor")
 
 				if is_ds_cloth:
-					var ds_tint: Color = base_col if (tex == null or (outfit_id == "shibu" and base_col.r >= 0.0)) else Color.WHITE
+					var ds_tint: Color = base_col if tex == null else Color.WHITE
 					var dm := _make_anime_mat(palette, tex, ds_tint, -1.0, false, "res://shaders/anime_character_ds.gdshader")
 					dm.set_shader_parameter("u_use_direct_albedo", tex != null)
 					dm.set_shader_parameter("u_alpha_cutout", true)
@@ -859,6 +873,39 @@ func _normalize_height(target_height: float, flip_y: float = 0.0) -> void:
 	var center := bounds.get_center()
 	model_root.position = Vector3(-center.x * s, -bounds.position.y * s, -center.z * s)
 
+	_has_rest_foot_min = false
+	if skeleton != null:
+		var foot_keys := ["l_foot", "r_foot", "l_toe", "r_toe"]
+		var sk_rest_to_root := model_root.transform * _sk_in_model_xf
+		var min_fy := INF
+		var found_f := false
+		for fk in foot_keys:
+			if _bones.has(fk):
+				var fp: Vector3 = sk_rest_to_root * skeleton.get_bone_global_rest(_bones[fk]).origin
+				min_fy = minf(min_fy, fp.y)
+				found_f = true
+		if found_f:
+			_rest_foot_min_y = min_fy
+			_has_rest_foot_min = true
+
+
+func _parse_phalanx_num(bn: String) -> int:
+	if bn.ends_with("3") or bn.ends_with("_3"):
+		return 3
+	if bn.ends_with("2") or bn.ends_with("_2"):
+		return 2
+	return 1
+
+
+func _parse_finger_idx(bn: String) -> int:
+	if bn.contains("Index"):
+		return 3
+	if bn.contains("Middle"):
+		return 2
+	if bn.contains("Ring"):
+		return 1
+	return 0
+
 
 func _collect_nodes(root: Node) -> void:
 	var stack: Array[Node] = [root]
@@ -890,23 +937,23 @@ func _collect_nodes(root: Node) -> void:
 				if idx != -1:
 					_bones[key] = idx
 					break
-		# Collect finger, thumb, and VRoid J_Sec_* secondary spring bones
+		# Collect structured finger/thumb descriptors and VRoid J_Sec_* secondary spring bones
 		for i in range(skeleton.get_bone_count()):
 			var bn := skeleton.get_bone_name(i)
 			if bn.ends_with("4") or bn.ends_with("_end"):
 				continue
 			if bn.contains("RightHandThumb") or bn.begins_with("J_Bip_R_Thumb"):
-				_r_thumbs.append(i)
+				_r_thumbs.append({"idx": i, "phalanx": _parse_phalanx_num(bn)})
 			elif bn.contains("LeftHandThumb") or bn.begins_with("J_Bip_L_Thumb"):
-				_l_thumbs.append(i)
+				_l_thumbs.append({"idx": i, "phalanx": _parse_phalanx_num(bn)})
 			elif bn.contains("RightHand") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Pinky")):
-				_r_fingers.append(i)
+				_r_fingers.append({"idx": i, "phalanx": _parse_phalanx_num(bn), "finger": _parse_finger_idx(bn)})
 			elif bn.contains("LeftHand") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Pinky")):
-				_l_fingers.append(i)
+				_l_fingers.append({"idx": i, "phalanx": _parse_phalanx_num(bn), "finger": _parse_finger_idx(bn)})
 			elif bn.begins_with("J_Bip_R_") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Little")):
-				_r_fingers.append(i)
+				_r_fingers.append({"idx": i, "phalanx": _parse_phalanx_num(bn), "finger": _parse_finger_idx(bn)})
 			elif bn.begins_with("J_Bip_L_") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Little")):
-				_l_fingers.append(i)
+				_l_fingers.append({"idx": i, "phalanx": _parse_phalanx_num(bn), "finger": _parse_finger_idx(bn)})
 			elif bn.begins_with("J_Sec_") and not bn.contains("Bust"):
 				var d := 0
 				var p_idx := skeleton.get_bone_parent(i)
@@ -961,27 +1008,45 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 	weapon_node = scene.instantiate()
 
 	var blade_len := 1.35
-	var shift_along_blade := 0.36
+	var shift_along_blade := 0.37
+	var lower_grip_y := -0.17
+	var mid_grip_y := 0.38
 	if path.contains("mistsplitter"):
 		weapon_node.rotation_degrees = Vector3(0.0, 0.0, -90.0)
 		blade_len = 1.38
-		shift_along_blade = 0.36
+		shift_along_blade = 0.38
+		lower_grip_y = -0.17
+		mid_grip_y = blade_len * 0.28
 	elif path.contains("katana_sasuke") or path.contains("katana_boruto"):
 		weapon_node.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 		blade_len = 1.34
-		shift_along_blade = 0.36
+		shift_along_blade = 0.37
+		lower_grip_y = -0.17
+		mid_grip_y = blade_len * 0.28
 	elif path.contains("greatsword"):
 		weapon_node.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		blade_len = 1.62
-		shift_along_blade = 0.38
+		shift_along_blade = 0.42
+		lower_grip_y = -0.22
+		mid_grip_y = blade_len * 0.28
 	elif path.contains("halberd"):
 		weapon_node.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		blade_len = 1.88
-		shift_along_blade = 0.30
+		shift_along_blade = 0.34
+		lower_grip_y = -0.36
+		mid_grip_y = 0.38
+	elif path.contains("kanabo_mace"):
+		weapon_node.rotation_degrees = Vector3.ZERO
+		blade_len = 1.32
+		shift_along_blade = 0.14
+		lower_grip_y = -0.18
+		mid_grip_y = blade_len * 0.28
 	else:
 		weapon_node.rotation_degrees = Vector3.ZERO
 		blade_len = 1.32
-		shift_along_blade = 0.04
+		shift_along_blade = 0.14
+		lower_grip_y = -0.18
+		mid_grip_y = blade_len * 0.28
 
 	var w_len := _measure_longest_extent(weapon_node)
 	if w_len > 0.0001:
@@ -995,10 +1060,10 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 	weapon_flip_pivot.add_child(blade_mid_grip_marker)
 	blade_hilt_marker.position = Vector3(0.0, 0.06, 0.0)
 	blade_tip_marker.position = Vector3(0.0, blade_len, 0.0)
-	blade_lower_grip_marker.position = Vector3(0.0, -0.15, 0.0)
-	blade_mid_grip_marker.position = Vector3(0.0, blade_len * 0.28, 0.0)
+	blade_lower_grip_marker.position = Vector3(0.0, lower_grip_y, 0.0)
+	blade_mid_grip_marker.position = Vector3(0.0, mid_grip_y, 0.0)
 
-	# Align weapon_pivot in right hand so blade +Y points cleanly perpendicular out of closed palm
+	# Align weapon_pivot in right hand so blade +Y points cleanly perpendicular out of closed palm hollow
 	var desired_char_basis := Basis.from_euler(Vector3(deg_to_rad(72.0), deg_to_rad(8.0), deg_to_rad(10.0)))
 	if skeleton != null and _bones.has("r_hand"):
 		var attach := BoneAttachment3D.new()
@@ -1007,12 +1072,23 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 		weapon_attach = attach
 		attach.add_child(weapon_pivot)
 
-		var bone_xf: Transform3D = model_root.transform * _sk_in_model_xf * skeleton.get_bone_global_rest(_bones["r_hand"])
+		var r_hand_idx: int = _bones["r_hand"]
+		var bone_xf: Transform3D = model_root.transform * _sk_in_model_xf * skeleton.get_bone_global_rest(r_hand_idx)
 		var hand_char_basis := bone_xf.basis.orthonormalized()
 		var chain_scale: float = bone_xf.basis.get_scale().x
+		var inv_sc: float = 1.0 / maxf(0.0001, chain_scale)
 		weapon_pivot.basis = (hand_char_basis.inverse() * desired_char_basis)
 		if chain_scale > 0.00001:
 			weapon_pivot.basis = weapon_pivot.basis.scaled(Vector3.ONE / chain_scale)
+
+		var mid_idx := skeleton.find_bone("J_Bip_R_Middle1")
+		if mid_idx >= 0:
+			var palm_local: Vector3 = skeleton.get_bone_global_rest(r_hand_idx).affine_inverse() * skeleton.get_bone_global_rest(mid_idx).origin
+			weapon_pivot.position = palm_local * 0.82 + Vector3(0.0, -0.022, 0.004)
+		elif rig_kind == "kensei_mech":
+			weapon_pivot.position = (hand_char_basis.inverse() * Vector3(-0.068, -0.012, 0.022)) * inv_sc
+		else:
+			weapon_pivot.position = (hand_char_basis.inverse() * Vector3(-0.042, -0.018, 0.024)) * inv_sc
 		_fix_weapon_world_scale.call_deferred()
 	else:
 		weapon_attach = Node3D.new()
@@ -1384,7 +1460,11 @@ func _align_humeral_pole_in_root(sk_xf: Transform3D, upper_key: String, elbow_ke
 	var u := upper_dir.normalized()
 	var cur_perp := cur_fore - u * cur_fore.dot(u)
 	if cur_perp.length_squared() < 0.015:
-		return
+		var ub := (sk_xf * skeleton.get_bone_global_pose(_bones[upper_key])).basis.orthonormalized()
+		var flex_axis := (-ub.z) if rig_kind == "vrm_anime" else ub.z
+		cur_perp = flex_axis - u * flex_axis.dot(u)
+		if cur_perp.length_squared() < 1e-4:
+			return
 	cur_perp = cur_perp.normalized()
 
 	var tgt_perp := fore_dir.normalized() - u * fore_dir.normalized().dot(u)
@@ -1470,7 +1550,7 @@ func _process(delta: float) -> void:
 			anim_player.speed_scale = 0.0
 		if visual_pivot != null:
 			var sh_off := _shudder_dir * (sin(_elapsed_time * 115.0) * _shudder_amp) if _shudder_timer > 0.0 else Vector3.ZERO
-			visual_pivot.position = Vector3(_smoothed_com_x, _smoothed_visual_y, _smoothed_com_z) + sh_off
+			visual_pivot.position = Vector3(_smoothed_com_x, _smoothed_visual_y + _smoothed_foot_fix, _smoothed_com_z) + sh_off
 		return
 	elif anim_player != null and not is_equal_approx(anim_player.speed_scale, 1.0):
 		anim_player.speed_scale = 1.0
@@ -1642,45 +1722,46 @@ func _process(delta: float) -> void:
 			left_curl = 0.96
 		elif stance == "phantom":
 			grip_flip_target = PI
-			body_yaw = 0.26 + ws * 0.4
-			spine_twist = 0.26 + ws * 0.35
-			spine_lean = 0.22 + breathe * 0.4
-			spine_roll = ws * 0.3
-			lunge_factor = 0.58 + ws * 0.3
-			stance_drop = 0.092 + maxf(0.0, breathe * 0.2)
-			r_upper = Vector3(-0.54, -0.66 + breathe, 0.52).normalized()
-			r_fore = Vector3(-0.36, -0.18 + breathe, 0.91).normalized()
-			blade_tgt = Vector3(-0.50, -0.24, -0.83).normalized()
-			l_upper = Vector3(0.42, -0.50 + breathe, 0.76).normalized()
-			l_fore = Vector3(-0.38, 0.28 + breathe, 0.88).normalized()
-			left_curl = 0.44
+			body_yaw = 0.30 + ws * 0.4
+			spine_twist = 0.28 + ws * 0.35
+			spine_lean = 0.26 + breathe * 0.4
+			spine_roll = ws * 0.3 - 0.04
+			lunge_factor = 0.64 + ws * 0.3
+			stance_drop = 0.115 + maxf(0.0, breathe * 0.2)
+			rear_heel_lift = 0.14 + maxf(0.0, breathe * 0.8)
+			r_upper = Vector3(-0.58, -0.58 + breathe, 0.56).normalized()
+			r_fore = Vector3(-0.42, -0.22 + breathe, 0.88).normalized()
+			blade_tgt = Vector3(-0.56, -0.28, -0.78).normalized()
+			l_upper = Vector3(0.46, -0.44 + breathe, 0.77).normalized()
+			l_fore = Vector3(-0.44, 0.34 + breathe, 0.83).normalized()
+			left_curl = 0.16
 		elif stance == "valkyrie":
-			body_yaw = -0.14 + ws * 0.35
-			spine_twist = -0.12 + ws * 0.3
-			spine_lean = 0.02 + breathe * 0.35
-			lunge_factor = 0.28 + ws * 0.25
-			stance_drop = 0.024
-			r_upper = Vector3(-0.42, -0.64 + breathe, 0.64).normalized()
-			r_fore = Vector3(-0.08, 0.24 + breathe, 0.97).normalized()
-			blade_tgt = Vector3(-0.30, 0.74 + breathe * 0.4, 0.60).normalized()
-			l_upper = Vector3(0.38, -0.62, 0.68).normalized()
-			l_fore = Vector3(-0.32, 0.22, 0.92).normalized()
-			two_hand_lower = 0.88
-			two_hand_mid = 0.62
-			left_curl = 0.68
+			body_yaw = -0.16 + ws * 0.35
+			spine_twist = -0.14 + ws * 0.3
+			spine_lean = 0.04 + breathe * 0.35
+			lunge_factor = 0.32 + ws * 0.25
+			stance_drop = 0.036
+			r_upper = Vector3(-0.44, -0.60 + breathe, 0.66).normalized()
+			r_fore = Vector3(-0.08, 0.26 + breathe, 0.96).normalized()
+			blade_tgt = Vector3(-0.30, 0.76 + breathe * 0.4, 0.58).normalized()
+			l_upper = Vector3(0.38, -0.60, 0.70).normalized()
+			l_fore = Vector3(-0.32, 0.24, 0.92).normalized()
+			two_hand_lower = 0.96
+			two_hand_mid = 0.66
+			left_curl = 0.88
 		elif stance == "greatsword":
-			body_yaw = -0.24 + ws * 0.4
-			spine_twist = -0.20 + ws * 0.35
-			spine_lean = 0.10 + breathe * 0.4
-			lunge_factor = 0.46 + ws * 0.3
-			stance_drop = 0.058 + maxf(0.0, breathe * 0.2)
-			r_upper = Vector3(-0.40, -0.58 + breathe, 0.71).normalized()
-			r_fore = Vector3(0.06, 0.14 + breathe, 0.99).normalized()
+			body_yaw = -0.26 + ws * 0.4
+			spine_twist = -0.22 + ws * 0.35
+			spine_lean = 0.12 + breathe * 0.4
+			lunge_factor = 0.50 + ws * 0.3
+			stance_drop = 0.072 + maxf(0.0, breathe * 0.2)
+			r_upper = Vector3(-0.42, -0.54 + breathe, 0.73).normalized()
+			r_fore = Vector3(0.08, 0.16 + breathe, 0.98).normalized()
 			blade_tgt = Vector3(-0.34, 0.72 + breathe * 0.5, 0.60).normalized()
-			l_upper = Vector3(0.36, -0.60, 0.71).normalized()
-			l_fore = Vector3(-0.34, 0.22, 0.91).normalized()
-			two_hand_lower = 0.90
-			left_curl = 0.74
+			l_upper = Vector3(0.36, -0.56, 0.74).normalized()
+			l_fore = Vector3(-0.34, 0.24, 0.91).normalized()
+			two_hand_lower = 0.96
+			left_curl = 0.90
 		elif stance == "colossus":
 			body_yaw = -0.26 + ws * 0.35
 			spine_twist = -0.20 + ws * 0.3
@@ -1695,19 +1776,19 @@ func _process(delta: float) -> void:
 			left_curl = 0.94
 		else:
 			# Combat Gods Chudan / Iaido readiness
-			body_yaw = -0.26 + ws * 0.4
-			spine_twist = -0.20 + ws * 0.35
-			spine_lean = 0.10 + breathe * 0.45
+			body_yaw = -0.28 + ws * 0.4
+			spine_twist = -0.22 + ws * 0.35
+			spine_lean = 0.11 + breathe * 0.45
 			spine_roll = ws * 0.25
 			clav_lift = maxf(0.0, breathe * 0.9)
-			lunge_factor = 0.42 + ws * 0.32
-			stance_drop = 0.048 + maxf(0.0, breathe * 0.18)
-			rear_heel_lift = 0.08 + maxf(0.0, breathe * 0.9)
-			r_upper = Vector3(-0.36, -0.72 + breathe, 0.58).normalized()
-			r_fore = Vector3(0.12, 0.08 + breathe, 0.98).normalized()
-			blade_tgt = Vector3(-0.22, 0.56 + breathe * 0.6, 0.80).normalized()
-			l_upper = Vector3(0.36, -0.74 + breathe * 0.5, 0.48).normalized()
-			l_fore = Vector3(-0.24, 0.16, 0.96).normalized()
+			lunge_factor = 0.46 + ws * 0.32
+			stance_drop = 0.062 + maxf(0.0, breathe * 0.18)
+			rear_heel_lift = 0.10 + maxf(0.0, breathe * 0.9)
+			r_upper = Vector3(-0.38, -0.68 + breathe, 0.62).normalized()
+			r_fore = Vector3(0.14, 0.12 + breathe, 0.98).normalized()
+			blade_tgt = Vector3(-0.24, 0.56 + breathe * 0.6, 0.79).normalized()
+			l_upper = Vector3(0.38, -0.70 + breathe * 0.5, 0.54).normalized()
+			l_fore = Vector3(-0.28, 0.18, 0.94).normalized()
 			left_curl = 0.62
 
 	elif mode == "zanshin":
@@ -1916,11 +1997,17 @@ func _process(delta: float) -> void:
 		var swing := sin(_stride_phase)
 		var bc := cos(_stride_phase)
 		var bounce := sqrt(bc * bc + 0.10) - sqrt(0.10)
+		var mlx := clampf(float(_pose_input.get("move_local_x", 0.0)), -1.0, 1.0)
+		var mlz := clampf(float(_pose_input.get("move_local_z", 1.0)), -1.0, 1.0)
+		var strafe_amt := clampf(absf(mlx) * (1.0 - maxf(0.0, mlz) * 0.45), 0.0, 1.0)
 		var base_lean := 0.34 if stance == "phantom" else (0.22 if stance == "valkyrie" else (0.26 if stance == "colossus" else 0.28))
-		body_yaw = lerpf(-0.14, -0.03, sb)
-		spine_twist = -0.08 + swing * (0.09 + 0.14 * sb) * (1.0 - pb * 0.35)
+		body_yaw = lerpf(-0.14, -0.03, sb) - mlx * 0.18 * strafe_amt
+		spine_twist = -0.08 + swing * (0.09 + 0.14 * sb) * (1.0 - pb * 0.35) + mlx * 0.14 * strafe_amt
 		spine_lean = lerpf(0.18 if stance == "phantom" else 0.11, base_lean, sb) + pb * 0.06
-		spine_roll = -swing * 0.055 * sb + turn_lean * 0.55
+		if mlz < -0.25:
+			spine_lean *= lerpf(1.0, 0.45, clampf((-mlz - 0.25) / 0.75, 0.0, 1.0))
+		spine_roll = -swing * 0.055 * sb + turn_lean * 0.55 - mlx * 0.16 * strafe_amt
+		side_step = mlx * 0.26 * strafe_amt
 		neck_yaw_add = -turn_lean * 0.85
 		stance_drop = (0.056 if stance == "phantom" else 0.042) + 0.048 * sb + 0.028 * pb + bounce * 0.020
 		pelvis_twist_lead = swing * (0.14 + 0.06 * pb) * sb
@@ -2070,73 +2157,81 @@ func _process(delta: float) -> void:
 				var coil := CombatAnatomy.smoother_step_01(p / 0.20) if p < 0.20 else 1.0
 				var snap := 0.0 if p < 0.20 else (1.0 - pow(1.0 - minf(1.0, (p - 0.20) / 0.40), 3.4))
 				grip_flip_target = 0.0
-				lunge_factor = lerpf(0.32, -0.16, coil) if p < 0.20 else lerpf(-0.16, 0.92, snap)
-				stance_drop = lerpf(0.052, 0.115, snap)
-				body_yaw = lerpf(-0.18, 0.28, coil) if p < 0.20 else lerpf(0.28, -0.38, snap)
-				spine_twist = lerpf(-0.14, 0.34, coil) if p < 0.20 else lerpf(0.34, -0.44, snap)
-				spine_lean = lerpf(0.14, 0.22, snap)
-				spine_roll = lerpf(-0.06, 0.09, snap)
-				clav_yaw = lerpf(0.18, -0.26, snap)
+				lunge_factor = lerpf(0.32, -0.18, coil) if p < 0.20 else lerpf(-0.18, 0.94, snap)
+				stance_drop = lerpf(0.056, 0.125, snap)
+				body_yaw = lerpf(-0.18, 0.30, coil) if p < 0.20 else lerpf(0.30, -0.40, snap)
+				spine_twist = lerpf(-0.14, 0.36, coil) if p < 0.20 else lerpf(0.36, -0.46, snap)
+				spine_lean = lerpf(0.14, 0.24, snap)
+				spine_roll = lerpf(-0.06, 0.10, snap)
+				clav_yaw = lerpf(0.18, -0.28, snap)
 				if p < 0.20:
-					r_upper = _arc_dir(-0.38, -0.68, 0.62, -0.06, -0.66, 0.72, 0.24, -0.62, 0.75, coil)
-					r_fore = _arc_dir(-0.16, -0.08, 0.98, 0.28, -0.14, 0.95, 0.66, -0.18, 0.73, coil)
-					blade_tgt = _arc_dir(-0.38, 0.24, 0.89, 0.14, 0.04, 0.32, 0.50, -0.18, -0.85, coil)
+					r_upper = _arc_dir(-0.38, -0.68, 0.62, -0.06, -0.66, 0.72, 0.26, -0.60, 0.76, coil)
+					r_fore = _arc_dir(-0.16, -0.08, 0.98, 0.28, -0.14, 0.95, 0.68, -0.16, 0.71, coil)
+					blade_tgt = _arc_dir(-0.38, 0.24, 0.89, 0.14, 0.04, 0.32, 0.52, -0.16, -0.84, coil)
+					l_upper = _arc_dir(0.42, -0.62, 0.66, 0.48, -0.58, 0.66, 0.50, -0.54, 0.68, coil)
+					l_fore = _arc_dir(-0.22, 0.10, 0.97, 0.0, -0.06, 0.99, 0.22, -0.18, 0.96, coil)
 				else:
-					r_upper = _arc_dir(0.24, -0.62, 0.75, -0.14, -0.12, 0.98, -0.72, -0.10, 0.69, snap)
-					r_fore = _arc_dir(0.66, -0.18, 0.73, -0.06, -0.02, 0.998, -0.82, 0.06, 0.57, snap)
-					blade_tgt = _arc_dir(0.50, -0.18, -0.85, -0.08, 0.06, 0.995, -0.88, 0.14, 0.45, snap)
-				l_upper = Vector3(0.48, -0.56, 0.67).normalized() if p < 0.24 else Vector3(0.56, -0.52, -0.64).normalized()
-				l_fore = Vector3(0.18, -0.16, 0.97).normalized() if p < 0.24 else Vector3(0.46, -0.24, -0.85).normalized()
+					r_upper = _arc_dir(0.26, -0.60, 0.76, -0.14, -0.10, 0.98, -0.72, -0.06, 0.69, snap)
+					r_fore = _arc_dir(0.68, -0.16, 0.71, -0.06, 0.0, 0.998, -0.80, 0.08, 0.59, snap)
+					blade_tgt = _arc_dir(0.52, -0.16, -0.84, -0.08, 0.08, 0.994, -0.86, 0.18, 0.47, snap)
+					l_upper = _arc_dir(0.50, -0.54, 0.68, 0.64, -0.50, 0.08, 0.56, -0.48, -0.67, snap)
+					l_fore = _arc_dir(0.22, -0.18, 0.96, 0.52, -0.16, 0.12, 0.48, -0.22, -0.85, snap)
+				left_curl = lerpf(0.76, 0.42, snap)
 
 			"sword_horiz_diag", "cg_sword_horiz_diag":
 				grip_flip_target = 0.0
 				if p < 0.48:
 					var b1 := CombatAnatomy.smoother_step_01(minf(1.0, p / 0.42))
-					lunge_factor = lerpf(0.76, 0.22, b1)
-					stance_drop = lerpf(0.105, 0.082, b1)
-					body_yaw = lerpf(-0.38, 0.38, b1)
-					spine_twist = lerpf(-0.40, 0.44, b1)
-					spine_lean = lerpf(0.16, 0.22, b1)
+					lunge_factor = lerpf(0.78, 0.24, b1)
+					stance_drop = lerpf(0.112, 0.086, b1)
+					body_yaw = lerpf(-0.40, 0.40, b1)
+					spine_twist = lerpf(-0.42, 0.46, b1)
+					spine_lean = lerpf(0.16, 0.23, b1)
 					spine_roll = lerpf(0.08, -0.10, b1)
-					clav_yaw = lerpf(-0.22, 0.24, b1)
-					r_upper = _arc_dir(-0.66, 0.44, 0.61, -0.10, 0.08, 0.99, 0.42, -0.36, 0.83, b1)
-					r_fore = _arc_dir(-0.54, 0.54, 0.65, 0.06, 0.02, 0.998, 0.68, -0.26, 0.69, b1)
-					blade_tgt = _arc_dir(-0.62, 0.62, 0.48, 0.04, 0.06, 0.997, 0.80, -0.34, 0.49, b1)
+					clav_yaw = lerpf(-0.24, 0.26, b1)
+					r_upper = _arc_dir(-0.70, 0.36, 0.61, -0.10, 0.08, 0.99, 0.44, -0.36, 0.82, b1)
+					r_fore = _arc_dir(-0.56, 0.50, 0.66, 0.06, 0.02, 0.998, 0.70, -0.26, 0.66, b1)
+					blade_tgt = _arc_dir(-0.64, 0.60, 0.48, 0.04, 0.06, 0.997, 0.82, -0.34, 0.46, b1)
+					l_upper = _arc_dir(0.56, -0.48, -0.67, 0.66, -0.48, 0.14, 0.50, -0.56, 0.66, b1)
+					l_fore = _arc_dir(0.48, -0.22, -0.85, 0.54, -0.18, 0.18, 0.22, -0.12, 0.97, b1)
 				else:
 					var b2 := CombatAnatomy.smoother_step_01(minf(1.0, (p - 0.48) / 0.46))
-					lunge_factor = lerpf(0.22, 0.82, b2)
-					stance_drop = lerpf(0.082, 0.062, b2)
-					body_yaw = lerpf(0.38, -0.36, b2)
-					spine_twist = lerpf(0.44, -0.40, b2)
-					spine_lean = lerpf(0.22, 0.08, b2)
-					spine_roll = lerpf(-0.10, 0.09, b2)
+					lunge_factor = lerpf(0.24, 0.84, b2)
+					stance_drop = lerpf(0.086, 0.064, b2)
+					body_yaw = lerpf(0.40, -0.38, b2)
+					spine_twist = lerpf(0.46, -0.42, b2)
+					spine_lean = lerpf(0.23, 0.08, b2)
+					spine_roll = lerpf(-0.10, 0.10, b2)
 					clav_lift = lerpf(0.02, 0.18, b2)
-					r_upper = _arc_dir(0.42, -0.36, 0.83, -0.12, 0.12, 0.985, -0.62, 0.48, 0.62, b2)
-					r_fore = _arc_dir(0.68, -0.26, 0.69, -0.16, 0.26, 0.95, -0.66, 0.56, 0.50, b2)
-					blade_tgt = _arc_dir(0.80, -0.34, 0.49, -0.18, 0.42, 0.89, -0.74, 0.58, 0.34, b2)
-				l_upper = Vector3(0.58, -0.52, -0.63).normalized()
-				l_fore = Vector3(0.46, -0.24, -0.85).normalized()
+					r_upper = _arc_dir(0.44, -0.36, 0.82, -0.12, 0.12, 0.985, -0.64, 0.50, 0.58, b2)
+					r_fore = _arc_dir(0.70, -0.26, 0.66, -0.16, 0.26, 0.95, -0.66, 0.58, 0.48, b2)
+					blade_tgt = _arc_dir(0.82, -0.34, 0.46, -0.18, 0.42, 0.89, -0.74, 0.60, 0.30, b2)
+					l_upper = _arc_dir(0.50, -0.56, 0.66, 0.64, -0.46, 0.06, 0.58, -0.52, -0.63, b2)
+					l_fore = _arc_dir(0.22, -0.12, 0.97, 0.50, -0.18, 0.14, 0.46, -0.24, -0.85, b2)
+				left_curl = 0.48
 
 			"sword_cross_cleave", "cg_sword_cross_cleave", "sword_sakate_spin", "cg_sword_sakate_spin":
 				grip_flip_target = 0.0
-				two_hand_lower = 0.88
-				left_curl = 0.76
+				two_hand_lower = 0.94
+				left_curl = 0.88
 				if p < 0.46:
 					var b1 := 1.0 - pow(1.0 - minf(1.0, p / 0.42), 2.8)
-					lunge_factor = lerpf(0.30, 0.90, b1)
-					stance_drop = lerpf(0.075, 0.125, b1)
-					body_yaw = lerpf(-0.40, 0.44, b1)
-					spine_twist = lerpf(-0.44, 0.48, b1)
+					lunge_factor = lerpf(0.32, 0.92, b1)
+					stance_drop = lerpf(0.080, 0.130, b1)
+					body_yaw = lerpf(-0.42, 0.44, b1)
+					spine_twist = lerpf(-0.46, 0.48, b1)
 					spine_lean = lerpf(0.14, 0.26, b1)
 					spine_roll = lerpf(0.10, -0.12, b1)
 					clav_yaw = lerpf(-0.20, 0.28, b1)
 					r_upper = _arc_dir(-0.54, 0.46, 0.70, -0.08, 0.10, 0.99, 0.36, -0.30, 0.88, b1)
 					r_fore = _arc_dir(-0.34, 0.56, 0.75, 0.06, 0.08, 0.995, 0.56, -0.18, 0.81, b1)
 					blade_tgt = _arc_dir(-0.48, 0.64, 0.60, 0.04, 0.10, 0.994, 0.76, -0.28, 0.58, b1)
+					l_upper = _arc_dir(0.46, -0.38, 0.80, 0.34, -0.44, 0.83, 0.40, -0.52, 0.76, b1)
+					l_fore = _arc_dir(-0.28, 0.26, 0.92, -0.16, 0.08, 0.98, 0.08, -0.06, 0.99, b1)
 				else:
 					var b2 := 1.0 - pow(1.0 - minf(1.0, (p - 0.46) / 0.46), 2.8)
-					lunge_factor = lerpf(0.90, 0.74, b2)
-					stance_drop = lerpf(0.125, 0.105, b2)
+					lunge_factor = lerpf(0.92, 0.76, b2)
+					stance_drop = lerpf(0.130, 0.108, b2)
 					body_yaw = lerpf(0.44, -0.42, b2)
 					spine_twist = lerpf(0.48, -0.46, b2)
 					spine_lean = lerpf(0.26, 0.20, b2)
@@ -2145,37 +2240,39 @@ func _process(delta: float) -> void:
 					r_upper = _arc_dir(0.36, -0.30, 0.88, -0.12, -0.06, 0.99, -0.64, -0.06, 0.77, b2)
 					r_fore = _arc_dir(0.56, -0.18, 0.81, -0.04, 0.04, 0.998, -0.72, 0.08, 0.69, b2)
 					blade_tgt = _arc_dir(0.76, -0.28, 0.58, -0.08, 0.08, 0.993, -0.84, 0.12, 0.53, b2)
-				l_upper = Vector3(0.38, -0.46, 0.80).normalized()
-				l_fore = Vector3(-0.24, 0.22, 0.94).normalized()
+					l_upper = _arc_dir(0.40, -0.52, 0.76, 0.34, -0.46, 0.82, 0.38, -0.46, 0.80, b2)
+					l_fore = _arc_dir(0.08, -0.06, 0.99, -0.16, 0.12, 0.98, -0.30, 0.24, 0.92, b2)
 
 			"sword_lunge_thrust", "cg_sword_lunge_thrust":
 				grip_flip_target = 0.0
 				var coil := CombatAnatomy.smoother_step_01(p / 0.20) if p < 0.20 else 1.0
 				var snap := 0.0 if p < 0.20 else (1.0 - pow(1.0 - minf(1.0, (p - 0.20) / 0.34), 3.4))
 				lunge_factor = lerpf(0.48, -0.46, coil) if p < 0.20 else lerpf(-0.46, 0.99, snap)
-				stance_drop = lerpf(0.088, 0.078, coil) if p < 0.20 else lerpf(0.078, 0.145, snap)
-				body_yaw = lerpf(-0.36, -0.44, coil) if p < 0.20 else lerpf(-0.44, 0.22, snap)
-				spine_twist = lerpf(-0.36, -0.46, coil) if p < 0.20 else lerpf(-0.46, 0.30, snap)
-				spine_lean = lerpf(0.18, 0.14, coil) if p < 0.20 else lerpf(0.14, 0.30, snap)
+				stance_drop = lerpf(0.092, 0.082, coil) if p < 0.20 else lerpf(0.082, 0.150, snap)
+				body_yaw = lerpf(-0.36, -0.44, coil) if p < 0.20 else lerpf(-0.44, 0.24, snap)
+				spine_twist = lerpf(-0.36, -0.46, coil) if p < 0.20 else lerpf(-0.46, 0.32, snap)
+				spine_lean = lerpf(0.18, 0.14, coil) if p < 0.20 else lerpf(0.14, 0.34, snap)
 				if p < 0.20:
 					r_upper = _arc_dir(-0.52, -0.62, 0.58, -0.50, -0.56, -0.10, -0.48, -0.50, -0.72, coil)
 					r_fore = _arc_dir(-0.30, -0.14, 0.94, -0.06, -0.10, 0.99, 0.18, -0.08, 0.98, coil)
 					blade_tgt = _arc_dir(-0.46, -0.18, -0.87, -0.24, 0.0, 0.22, -0.06, 0.04, 0.99, coil)
+					l_upper = _arc_dir(0.38, -0.52, 0.76, 0.34, -0.48, 0.81, 0.32, -0.44, 0.84, coil)
+					l_fore = _arc_dir(-0.28, 0.18, 0.94, -0.46, 0.14, 0.88, -0.62, 0.12, 0.78, coil)
 				else:
-					l_brace = 0.88 * snap
+					l_brace = 0.90 * snap
 					r_upper = _arc_dir(-0.48, -0.50, -0.72, -0.20, -0.12, 0.97, -0.04, -0.02, 0.999, snap)
 					r_fore = _arc_dir(0.18, -0.08, 0.98, 0.04, 0.02, 0.999, 0.0, 0.03, 0.999, snap)
 					blade_tgt = _arc_dir(-0.06, 0.04, 0.99, 0.0, 0.03, 0.999, 0.0, 0.04, 0.999, snap)
-				l_upper = Vector3(0.32, -0.44, 0.84).normalized()
-				l_fore = Vector3(-0.62, 0.12, 0.78).normalized()
-				left_curl = 0.66
+					l_upper = Vector3(0.32, -0.44, 0.84).normalized()
+					l_fore = Vector3(-0.62, 0.12, 0.78).normalized()
+				left_curl = 0.72
 
 			"sword_iaido_flurry", "cg_sword_iaido_flurry":
 				grip_flip_target = 0.0
 				if p < 0.45:
 					var b1 := CombatAnatomy.smoother_step_01(minf(1.0, p / 0.40))
 					lunge_factor = lerpf(0.92, -0.28, b1)
-					stance_drop = lerpf(0.115, 0.072, b1)
+					stance_drop = lerpf(0.118, 0.074, b1)
 					body_yaw = lerpf(-0.36, 0.44, b1)
 					spine_twist = lerpf(-0.40, 0.48, b1)
 					spine_lean = lerpf(0.14, 0.22, b1)
@@ -2183,31 +2280,33 @@ func _process(delta: float) -> void:
 					r_upper = _arc_dir(-0.62, 0.58, 0.52, -0.10, 0.06, 0.99, 0.54, -0.48, 0.69, b1)
 					r_fore = _arc_dir(-0.54, 0.62, 0.57, 0.08, -0.04, 0.99, 0.78, -0.36, 0.51, b1)
 					blade_tgt = _arc_dir(-0.62, 0.64, 0.45, 0.04, 0.04, 0.99, 0.82, -0.40, 0.41, b1)
-					l_upper = Vector3(0.56, -0.52, -0.64).normalized()
-					l_fore = Vector3(0.46, -0.24, -0.85).normalized()
+					l_upper = _arc_dir(0.40, -0.48, 0.78, 0.62, -0.50, 0.10, 0.56, -0.52, -0.64, b1)
+					l_fore = _arc_dir(-0.24, 0.20, 0.95, 0.40, -0.12, 0.14, 0.46, -0.24, -0.85, b1)
+					left_curl = 0.46
 				else:
 					var b2 := CombatAnatomy.smoother_step_01(minf(1.0, (p - 0.45) / 0.48))
-					lunge_factor = lerpf(-0.28, 0.82, b2)
-					stance_drop = lerpf(0.072, 0.095, b2)
-					body_yaw = lerpf(0.44, -0.32, b2)
-					spine_twist = lerpf(0.48, -0.34, b2)
+					lunge_factor = lerpf(-0.28, 0.84, b2)
+					stance_drop = lerpf(0.074, 0.098, b2)
+					body_yaw = lerpf(0.44, -0.34, b2)
+					spine_twist = lerpf(0.48, -0.36, b2)
 					spine_lean = lerpf(0.22, 0.08, b2)
 					spine_roll = lerpf(-0.10, 0.08, b2)
 					r_upper = _arc_dir(0.54, -0.48, 0.69, -0.12, 0.08, 0.99, -0.48, 0.52, 0.71, b2)
 					r_fore = _arc_dir(0.78, -0.36, 0.51, -0.12, 0.24, 0.96, -0.44, 0.58, 0.68, b2)
 					blade_tgt = _arc_dir(0.82, -0.40, 0.41, -0.14, 0.40, 0.90, -0.34, 0.68, 0.65, b2)
-					l_upper = Vector3(0.40, -0.58, 0.71).normalized()
-					l_fore = Vector3(-0.28, 0.28, 0.92).normalized()
-					two_hand_lower = float(last_sword_bio.get("two_handed_grip_blend", 0.0))
+					l_upper = _arc_dir(0.56, -0.52, -0.64, 0.62, -0.50, 0.16, 0.40, -0.58, 0.71, b2)
+					l_fore = _arc_dir(0.46, -0.24, -0.85, 0.16, 0.06, 0.28, -0.28, 0.28, 0.92, b2)
+					two_hand_lower = maxf(b2 * 0.88, float(last_sword_bio.get("two_handed_grip_blend", 0.0)))
+					left_curl = lerpf(0.46, 0.86, b2)
 
 			"sword_guard_breaker", "cg_sword_guard_breaker":
 				grip_flip_target = 0.0
-				two_hand_lower = maxf(0.88, float(last_sword_bio.get("two_handed_grip_blend", 0.96)))
-				left_curl = 0.78
+				two_hand_lower = maxf(0.96, float(last_sword_bio.get("two_handed_grip_blend", 0.96)))
+				left_curl = 0.90
 				if p < 0.28:
 					var coil := CombatAnatomy.smoother_step_01(p / 0.28)
 					lunge_factor = lerpf(0.42, -0.34, coil)
-					stance_drop = lerpf(0.06, 0.048, coil)
+					stance_drop = lerpf(0.062, 0.050, coil)
 					body_yaw = lerpf(-0.18, -0.22, coil)
 					spine_twist = lerpf(-0.14, -0.24, coil)
 					spine_lean = lerpf(0.10, -0.14, coil)
@@ -2220,7 +2319,7 @@ func _process(delta: float) -> void:
 				elif p < 0.68:
 					var cleave := 1.0 - pow(1.0 - minf(1.0, (p - 0.28) / 0.34), 3.2)
 					lunge_factor = lerpf(-0.34, 0.98, cleave)
-					stance_drop = lerpf(0.048, 0.155, cleave)
+					stance_drop = lerpf(0.050, 0.155, cleave)
 					body_yaw = lerpf(-0.22, 0.18, cleave)
 					spine_twist = lerpf(-0.24, 0.22, cleave)
 					spine_lean = lerpf(-0.14, 0.34, cleave)
@@ -2243,6 +2342,109 @@ func _process(delta: float) -> void:
 					blade_tgt = Vector3(0.0, -0.58 + recoil * 0.16, 0.81).normalized()
 					l_upper = Vector3(0.24, -0.54 + recoil * 0.10, 0.81).normalized()
 					l_fore = Vector3(-0.10, -0.60 + recoil * 0.12, 0.79).normalized()
+
+			"sword_rising_uppercut":
+				grip_flip_target = 0.0
+				two_hand_lower = 0.84
+				left_curl = 0.86
+				var crouch := CombatAnatomy.smoother_step_01(p / 0.24) if p < 0.24 else 1.0
+				var launch := 0.0 if p < 0.24 else (1.0 - pow(1.0 - minf(1.0, (p - 0.24) / 0.42), 3.1))
+				hover_lift = 0.32 * sin(clampf((p - 0.24) / 0.72, 0.0, 1.0) * PI) if p >= 0.24 else 0.0
+				lunge_factor = lerpf(0.46, 0.78, launch)
+				stance_drop = lerpf(0.068, 0.152, crouch) if p < 0.24 else lerpf(0.152, 0.025, launch)
+				body_yaw = lerpf(-0.22, 0.34, crouch) if p < 0.24 else lerpf(0.34, -0.36, launch)
+				spine_twist = lerpf(-0.18, 0.38, crouch) if p < 0.24 else lerpf(0.38, -0.38, launch)
+				spine_lean = lerpf(0.28, -0.18, launch)
+				clav_lift = lerpf(-0.04, 0.28, launch)
+				if p < 0.24:
+					r_upper = _arc_dir(-0.36, -0.68, 0.62, 0.08, -0.78, 0.62, 0.38, -0.74, 0.55, crouch)
+					r_fore = _arc_dir(-0.12, -0.22, 0.96, 0.28, -0.44, 0.85, 0.54, -0.58, 0.61, crouch)
+					blade_tgt = _arc_dir(-0.28, -0.18, 0.94, 0.22, -0.48, 0.85, 0.56, -0.56, 0.61, crouch)
+					l_upper = _arc_dir(0.38, -0.62, 0.68, 0.42, -0.72, 0.56, 0.44, -0.74, 0.50, crouch)
+					l_fore = _arc_dir(-0.22, 0.06, 0.97, -0.14, -0.36, 0.92, -0.06, -0.56, 0.82, crouch)
+				else:
+					r_upper = _arc_dir(0.38, -0.74, 0.55, -0.16, 0.14, 0.98, -0.26, 0.86, 0.44, launch)
+					r_fore = _arc_dir(0.54, -0.58, 0.61, -0.06, 0.26, 0.96, -0.10, 0.92, 0.38, launch)
+					blade_tgt = _arc_dir(0.56, -0.56, 0.61, -0.08, 0.52, 0.85, -0.16, 0.94, 0.30, launch)
+					l_upper = _arc_dir(0.44, -0.74, 0.50, 0.36, 0.18, 0.92, 0.28, 0.78, 0.56, launch)
+					l_fore = _arc_dir(-0.06, -0.56, 0.82, -0.12, 0.28, 0.95, -0.18, 0.86, 0.48, launch)
+
+			"sword_dodge_rip":
+				grip_flip_target = 0.0
+				var slip := CombatAnatomy.smoother_step_01(p / 0.22) if p < 0.22 else 1.0
+				var rip := 0.0 if p < 0.22 else (1.0 - pow(1.0 - minf(1.0, (p - 0.22) / 0.34), 3.6))
+				side_step = lerpf(-0.36, 0.12, rip)
+				lunge_factor = lerpf(0.28, 0.96, rip)
+				stance_drop = lerpf(0.118, 0.095, rip)
+				body_yaw = lerpf(-0.18, -0.46, slip) if p < 0.22 else lerpf(-0.46, 0.42, rip)
+				spine_twist = lerpf(-0.22, -0.48, slip) if p < 0.22 else lerpf(-0.48, 0.48, rip)
+				spine_lean = lerpf(0.26, 0.16, rip)
+				spine_roll = lerpf(0.18, -0.14, rip)
+				if p < 0.22:
+					r_upper = _arc_dir(-0.46, -0.60, 0.65, -0.64, -0.34, 0.69, -0.74, -0.12, 0.66, slip)
+					r_fore = _arc_dir(-0.24, -0.12, 0.96, -0.54, 0.0, 0.84, -0.76, 0.08, 0.64, slip)
+					blade_tgt = _arc_dir(-0.42, 0.16, 0.89, -0.70, 0.10, 0.70, -0.84, 0.06, 0.54, slip)
+					l_upper = _arc_dir(0.42, -0.56, 0.71, 0.56, -0.46, 0.69, 0.64, -0.38, 0.66, slip)
+					l_fore = _arc_dir(-0.26, 0.18, 0.95, 0.08, 0.16, 0.98, 0.26, 0.10, 0.96, slip)
+				else:
+					r_upper = _arc_dir(-0.74, -0.12, 0.66, -0.06, 0.02, 0.998, 0.56, -0.18, 0.81, rip)
+					r_fore = _arc_dir(-0.76, 0.08, 0.64, 0.08, 0.04, 0.996, 0.78, -0.08, 0.62, rip)
+					blade_tgt = _arc_dir(-0.84, 0.06, 0.54, 0.06, 0.06, 0.996, 0.88, -0.14, 0.45, rip)
+					l_upper = _arc_dir(0.64, -0.38, 0.66, 0.66, -0.48, 0.0, 0.52, -0.52, -0.68, rip)
+					l_fore = _arc_dir(0.26, 0.10, 0.96, 0.48, -0.16, 0.04, 0.42, -0.24, -0.88, rip)
+				left_curl = lerpf(0.32, 0.58, rip)
+
+			"sword_helm_dive":
+				grip_flip_target = 0.0
+				two_hand_lower = 0.92
+				left_curl = 0.88
+				var dive := 0.0 if p < 0.26 else (1.0 - pow(1.0 - minf(1.0, (p - 0.26) / 0.36), 3.0))
+				hover_lift = lerpf(0.26, 0.02, dive)
+				lunge_factor = lerpf(-0.18, 0.86, dive)
+				stance_drop = lerpf(0.03, 0.14, dive)
+				body_yaw = lerpf(-0.20, 0.16, dive)
+				spine_twist = lerpf(-0.22, 0.20, dive)
+				spine_lean = lerpf(-0.22, 0.44, dive)
+				clav_lift = lerpf(0.28, -0.10, dive)
+				r_upper = _arc_dir(-0.22, 0.88, 0.42, -0.14, 0.24, 0.96, -0.12, -0.66, 0.74, dive)
+				r_fore = _arc_dir(0.04, 0.94, 0.34, 0.02, 0.12, 0.99, 0.08, -0.74, 0.67, dive)
+				blade_tgt = _arc_dir(0.0, 0.76, -0.65, 0.0, 0.18, 0.98, 0.0, -0.72, 0.69, dive)
+				l_upper = _arc_dir(0.24, 0.84, 0.48, 0.20, 0.20, 0.96, 0.22, -0.62, 0.75, dive)
+				l_fore = _arc_dir(-0.14, 0.90, 0.41, -0.10, 0.08, 0.99, -0.10, -0.68, 0.73, dive)
+
+			"sword_execution_sever":
+				grip_flip_target = 0.0
+				two_hand_lower = 0.95
+				left_curl = 0.90
+				if p < 0.28:
+					var wind := CombatAnatomy.smoother_step_01(p / 0.28)
+					lunge_factor = lerpf(0.40, -0.44, wind)
+					stance_drop = lerpf(0.072, 0.145, wind)
+					body_yaw = lerpf(-0.22, 0.46, wind)
+					spine_twist = lerpf(-0.24, 0.50, wind)
+					spine_lean = lerpf(0.14, 0.22, wind)
+					spine_roll = lerpf(0.0, -0.14, wind)
+					clav_yaw = lerpf(0.0, 0.30, wind)
+					r_upper = _arc_dir(-0.36, -0.58, 0.73, 0.08, -0.44, 0.89, 0.42, -0.26, 0.87, wind)
+					r_fore = _arc_dir(-0.08, 0.04, 0.99, 0.32, -0.12, 0.94, 0.66, -0.14, 0.74, wind)
+					blade_tgt = _arc_dir(-0.28, 0.40, 0.87, 0.28, 0.14, 0.95, 0.82, -0.18, 0.54, wind)
+					l_upper = _arc_dir(0.36, -0.56, 0.74, 0.36, -0.46, 0.81, 0.44, -0.42, 0.79, wind)
+					l_fore = _arc_dir(-0.26, 0.18, 0.95, -0.10, 0.06, 0.99, 0.14, -0.06, 0.99, wind)
+				else:
+					var cut := 1.0 - pow(1.0 - minf(1.0, (p - 0.28) / 0.36), 3.4)
+					var hold_ft := CombatAnatomy.smoother_step_01(maxf(0.0, (p - 0.64) / 0.36))
+					lunge_factor = lerpf(-0.44, 0.99, cut) - hold_ft * 0.08
+					stance_drop = lerpf(0.145, 0.175, cut)
+					body_yaw = lerpf(0.46, -0.44, cut)
+					spine_twist = lerpf(0.50, -0.48, cut)
+					spine_lean = lerpf(0.22, 0.34, cut) - hold_ft * 0.08
+					spine_roll = lerpf(-0.14, 0.12, cut)
+					clav_yaw = lerpf(0.30, -0.28, cut)
+					r_upper = _arc_dir(0.42, -0.26, 0.87, -0.12, -0.02, 0.99, -0.76, 0.02, 0.65, cut)
+					r_fore = _arc_dir(0.66, -0.14, 0.74, -0.06, 0.06, 0.99, -0.82, 0.14, 0.55, cut)
+					blade_tgt = _arc_dir(0.82, -0.18, 0.54, -0.08, 0.12, 0.99, -0.88, 0.20, 0.43, cut)
+					l_upper = _arc_dir(0.44, -0.42, 0.79, 0.36, -0.46, 0.81, 0.38, -0.48, 0.79, cut)
+					l_fore = _arc_dir(0.14, -0.06, 0.99, -0.16, 0.14, 0.98, -0.34, 0.22, 0.91, cut)
 
 			"cg_jab":
 				var beat2 := CombatAnatomy.smoothstep_range(0.36, 0.72, p)
@@ -2431,7 +2633,7 @@ func _process(delta: float) -> void:
 	# C1/C2 DAMPED SPRINGS FOR VISUAL ROOT, CoM WEIGHT SHIFT & GRIP FLIP
 	# ==========================================================================
 	var abs_lunge := minf(1.0, absf(lunge_factor))
-	var geo_drop := (0.072 * abs_lunge * abs_lunge + absf(side_step) * 0.045) if (abs_lunge > 0.02 or absf(side_step) > 0.02) else 0.0
+	var geo_drop := 0.0 if _has_rest_foot_min else ((0.072 * abs_lunge * abs_lunge + absf(side_step) * 0.045) if (abs_lunge > 0.02 or absf(side_step) > 0.02) else 0.0)
 	var total_drop := (stance_drop * 0.25) if hover_lift > 0.04 else (maxf(stance_drop, geo_drop) + hip_drop_bias)
 	var target_vis_y := hover_lift - total_drop
 
@@ -2503,6 +2705,12 @@ func _process(delta: float) -> void:
 	var abs_lc := absf(lf_c)
 	var raw_lead_k := float(kick_pose["l_knee"]) if not kick_pose.is_empty() else (0.62 * abs_lc + absf(side_step) * 0.24 + maxf(0.0, com_fwd) * 0.85)
 	var raw_trail_k := float(kick_pose["r_knee"]) if not kick_pose.is_empty() else (0.32 * abs_lc + absf(side_step) * 0.16 + maxf(0.0, -com_fwd) * 1.1)
+
+	if mode in ["idle", "run", "zanshin", "guard", "stop", "title"]:
+		var tgt_ly := clampf(float(_pose_input.get("target_local_yaw", 0.0)), -0.92, 0.92)
+		var tgt_lp := clampf(float(_pose_input.get("target_local_pitch", 0.0)), -0.40, 0.40)
+		neck_yaw_add += tgt_ly * (0.78 if mode != "run" else 0.62)
+		neck_pitch_add += tgt_lp * 0.72
 
 	var chin_tuck := 0.09 if mode in ["attack", "guard", "parry", "weave"] else 0.0
 	var eye_lock := 0.82 if mode in ["attack", "guard", "parry", "weave"] else 0.72
@@ -2705,25 +2913,58 @@ func _process(delta: float) -> void:
 		if _bones.has("l_hand") and absf(float(hand_d["l_wrist"])) > 0.01:
 			_add_bone_local_delta(_bones["l_hand"], float(hand_d["l_wrist"]), 0.0, 0.0)
 
-	# 6. EXPRESSIVE FINGERS & THUMBS (skipped on Mobile LOW to save 30+ bone writes/frame)
+	# 6. EXPRESSIVE GRADUATED PHALANX TENOUCHI FIST & TRUE THUMB OPPOSITION (skipped on Mobile LOW)
 	var do_fingers := not (GraphicsSettings.is_mobile and GraphicsSettings.preset == GraphicsSettings.Preset.LOW)
 	if do_fingers:
-		var r_curl: float = float(hand_d["r_curl"]) if is_h2h else (0.76 if is_sakate else 0.70)
-		var l_curl_eff: float = float(hand_d["l_curl"]) if is_h2h else left_curl
+		var r_curl_tgt: float = float(hand_d["r_curl"]) if is_h2h else (0.98 if is_sakate else 0.94)
+		var l_curl_tgt: float = float(hand_d["l_curl"]) if is_h2h else left_curl
+		if not _ps_init:
+			_smoothed_r_curl = r_curl_tgt
+			_smoothed_l_curl = l_curl_tgt
+		else:
+			var curl_a := 1.0 - exp(-18.0 * dt)
+			_smoothed_r_curl = lerpf(_smoothed_r_curl, r_curl_tgt, curl_a)
+			_smoothed_l_curl = lerpf(_smoothed_l_curl, l_curl_tgt, curl_a)
+		var r_curl: float = _smoothed_r_curl
+		var l_curl_eff: float = _smoothed_l_curl
 		var r_sign := -1.0 if rig_kind == "vrm_anime" else 1.0
 		var l_sign := -1.0 if rig_kind == "xbot" else 1.0
-		for fi in _r_fingers:
-			_add_bone_local_delta(fi, 0.0, 0.0, r_curl * r_sign)
-		for ti in _r_thumbs:
+		var phalanx_w: Array[float] = [0.0, 1.12, 1.40, 0.96]
+		var finger_w: Array[float] = [1.14, 1.07, 1.00, 0.90]
+		for fd in _r_fingers:
+			var fi: int = int(fd["idx"])
+			var pi: int = int(fd["phalanx"])
+			var fj: int = int(fd["finger"])
+			var cm: float = (r_curl * phalanx_w[pi] * finger_w[fj]) if rig_kind == "vrm_anime" else r_curl
+			_add_bone_local_delta(fi, 0.0, 0.0, cm * r_sign)
+		for td in _r_thumbs:
+			var ti: int = int(td["idx"])
+			var tp: int = int(td["phalanx"])
 			if rig_kind == "vrm_anime":
-				_add_bone_local_delta(ti, 0.0, -0.32 * r_curl, -0.40 * r_curl)
+				if tp == 1:
+					_add_bone_local_delta(ti, -0.78 * r_curl, -0.68 * r_curl, -0.18 * r_curl)
+				elif tp == 2:
+					_add_bone_local_delta(ti, -0.46 * r_curl, -0.22 * r_curl, -0.24 * r_curl)
+				else:
+					_add_bone_local_delta(ti, -0.38 * r_curl, -0.10 * r_curl, -0.18 * r_curl)
 			else:
 				_add_bone_local_delta(ti, 0.0, (-0.35 if rig_kind == "xbot" else 0.30) * r_curl, 0.42 * r_curl)
-		for fi in _l_fingers:
-			_add_bone_local_delta(fi, 0.0, 0.0, l_curl_eff * l_sign)
-		for ti in _l_thumbs:
+		for fd in _l_fingers:
+			var fi: int = int(fd["idx"])
+			var pi: int = int(fd["phalanx"])
+			var fj: int = int(fd["finger"])
+			var cm: float = (l_curl_eff * phalanx_w[pi] * finger_w[fj]) if rig_kind == "vrm_anime" else l_curl_eff
+			_add_bone_local_delta(fi, 0.0, 0.0, cm * l_sign)
+		for td in _l_thumbs:
+			var ti: int = int(td["idx"])
+			var tp: int = int(td["phalanx"])
 			if rig_kind == "vrm_anime":
-				_add_bone_local_delta(ti, 0.0, 0.34 * l_curl_eff, 0.50 * l_curl_eff)
+				if tp == 1:
+					_add_bone_local_delta(ti, -0.78 * l_curl_eff, 0.68 * l_curl_eff, 0.18 * l_curl_eff)
+				elif tp == 2:
+					_add_bone_local_delta(ti, -0.46 * l_curl_eff, 0.22 * l_curl_eff, 0.24 * l_curl_eff)
+				else:
+					_add_bone_local_delta(ti, -0.38 * l_curl_eff, 0.10 * l_curl_eff, 0.18 * l_curl_eff)
 			else:
 				_add_bone_local_delta(ti, 0.0, (0.38 if rig_kind == "xbot" else -0.28) * l_curl_eff, (-0.50 if rig_kind == "xbot" else 0.50) * l_curl_eff)
 
@@ -2749,6 +2990,21 @@ func _process(delta: float) -> void:
 			var smoothed := prev_q.slerp(target_q, a).normalized()
 			_prev_bone_quats[idx] = smoothed
 			skeleton.set_bone_pose_rotation(idx, smoothed)
+
+	# 8. EXACT GROUND-CONTACT FOOT PLANTING SOLVER (eliminates floating & sinking during stances/lunges!)
+	var is_ko := bool(_pose_input.get("hit_is_ko", false))
+	if _has_rest_foot_min and hover_lift < 0.02 and mode != "air" and not is_ko:
+		var sk_post := _sk_to_root()
+		var cur_min_y := INF
+		for fk in ["l_foot", "r_foot", "l_toe", "r_toe"]:
+			if _bones.has(fk):
+				cur_min_y = minf(cur_min_y, _bone_pos_in_root(sk_post, _bones[fk]).y)
+		if cur_min_y < INF:
+			var foot_fix := clampf(_rest_foot_min_y - cur_min_y, -0.24, 0.24)
+			_smoothed_foot_fix = lerpf(_smoothed_foot_fix, foot_fix, 1.0 - exp(-18.0 * dt)) if _ps_init else foot_fix
+	else:
+		_smoothed_foot_fix = lerpf(_smoothed_foot_fix, 0.0, 1.0 - exp(-12.0 * dt)) if _ps_init else 0.0
+	visual_pivot.position.y += _smoothed_foot_fix
 
 	_step_spring_bones(dt)
 	_step_facial_expressions(dt, mode)
