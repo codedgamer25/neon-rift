@@ -64,9 +64,21 @@ var _scarf_pivots: Array[Node3D] = []
 var _scarf_angles: PackedFloat32Array = PackedFloat32Array()
 var _scarf_vels: PackedFloat32Array = PackedFloat32Array()
 var _scaled_attachments: Array[Node3D] = []
+var _spring_bones: Array[Dictionary] = []
+var _face_mesh: MeshInstance3D = null
+var _face_bs_blink: int = -1
+var _face_bs_angry: int = -1
+var _face_bs_shout: int = -1
+var _blink_timer: float = 2.4
+var _blink_phase: float = -1.0
+var _outline_mat: ShaderMaterial = null
 var _prev_world_pos: Vector3 = Vector3.ZERO
 var _prev_world_yaw: float = 0.0
 var _world_track_init: bool = false
+var _frame_fwd_spd: float = 0.0
+var _frame_lat_spd: float = 0.0
+var _frame_vert_spd: float = 0.0
+var _frame_yaw_rate: float = 0.0
 
 # Pose state & C1/C2 damped springs (matching modelCatalog.ts poseState)
 var _ps_init: bool = false
@@ -121,28 +133,28 @@ var _pose_input: Dictionary = {
 }
 
 const BONE_ALIASES := {
-	"hips": ["mixamorig_Hips", "Hips", "hips", "Bone"],
-	"spine": ["mixamorig_Spine", "Spine", "spine", "Torso"],
-	"spine1": ["mixamorig_Spine1", "Spine1", "Abdomen"],
-	"spine2": ["mixamorig_Spine2", "Spine2", "UpperChest", "Torso_2", "Chest"],
-	"neck": ["mixamorig_Neck", "Neck", "neck"],
-	"head": ["mixamorig_Head", "Head", "head"],
-	"l_shoulder": ["mixamorig_LeftShoulder", "LeftShoulder", "Shoulder.L"],
-	"l_upper_arm": ["mixamorig_LeftArm", "LeftUpperArm", "UpperArm.L"],
-	"l_forearm": ["mixamorig_LeftForeArm", "LeftLowerArm", "LowerArm.L"],
-	"l_hand": ["mixamorig_LeftHand", "LeftHand", "Hand.L", "Palm2.L"],
-	"r_shoulder": ["mixamorig_RightShoulder", "RightShoulder", "Shoulder.R"],
-	"r_upper_arm": ["mixamorig_RightArm", "RightUpperArm", "UpperArm.R"],
-	"r_forearm": ["mixamorig_RightForeArm", "RightLowerArm", "LowerArm.R"],
-	"r_hand": ["mixamorig_RightHand", "RightHand", "Hand.R", "Palm2.R"],
-	"l_up_leg": ["mixamorig_LeftUpLeg", "LeftUpperLeg", "UpperLeg.L"],
-	"l_leg": ["mixamorig_LeftLeg", "LeftLowerLeg", "LowerLeg.L"],
-	"l_foot": ["mixamorig_LeftFoot", "LeftFoot", "Foot.L"],
-	"l_toe": ["mixamorig_LeftToeBase", "LeftToes", "Foot.L_2"],
-	"r_up_leg": ["mixamorig_RightUpLeg", "RightUpperLeg", "UpperLeg.R"],
-	"r_leg": ["mixamorig_RightLeg", "RightLowerLeg", "LowerLeg.R"],
-	"r_foot": ["mixamorig_RightFoot", "RightFoot", "Foot.R"],
-	"r_toe": ["mixamorig_RightToeBase", "RightToes", "Foot.R_2"],
+	"hips": ["J_Bip_C_Hips", "mixamorig_Hips", "Hips", "hips", "Bone"],
+	"spine": ["J_Bip_C_Spine", "mixamorig_Spine", "Spine", "spine", "Torso"],
+	"spine1": ["J_Bip_C_Chest", "mixamorig_Spine1", "Spine1", "Abdomen"],
+	"spine2": ["J_Bip_C_UpperChest", "mixamorig_Spine2", "Spine2", "UpperChest", "Torso_2", "Chest"],
+	"neck": ["J_Bip_C_Neck", "mixamorig_Neck", "Neck", "neck"],
+	"head": ["J_Bip_C_Head", "mixamorig_Head", "Head", "head"],
+	"l_shoulder": ["J_Bip_L_Shoulder", "mixamorig_LeftShoulder", "LeftShoulder", "Shoulder.L"],
+	"l_upper_arm": ["J_Bip_L_UpperArm", "mixamorig_LeftArm", "LeftUpperArm", "UpperArm.L"],
+	"l_forearm": ["J_Bip_L_LowerArm", "mixamorig_LeftForeArm", "LeftLowerArm", "LowerArm.L"],
+	"l_hand": ["J_Bip_L_Hand", "mixamorig_LeftHand", "LeftHand", "Hand.L", "Palm2.L"],
+	"r_shoulder": ["J_Bip_R_Shoulder", "mixamorig_RightShoulder", "RightShoulder", "Shoulder.R"],
+	"r_upper_arm": ["J_Bip_R_UpperArm", "mixamorig_RightArm", "RightUpperArm", "UpperArm.R"],
+	"r_forearm": ["J_Bip_R_LowerArm", "mixamorig_RightForeArm", "RightLowerArm", "LowerArm.R"],
+	"r_hand": ["J_Bip_R_Hand", "mixamorig_RightHand", "RightHand", "Hand.R", "Palm2.R"],
+	"l_up_leg": ["J_Bip_L_UpperLeg", "mixamorig_LeftUpLeg", "LeftUpperLeg", "UpperLeg.L"],
+	"l_leg": ["J_Bip_L_LowerLeg", "mixamorig_LeftLeg", "LeftLowerLeg", "LowerLeg.L"],
+	"l_foot": ["J_Bip_L_Foot", "mixamorig_LeftFoot", "LeftFoot", "Foot.L"],
+	"l_toe": ["J_Bip_L_ToeBase", "mixamorig_LeftToeBase", "LeftToes", "Foot.L_2"],
+	"r_up_leg": ["J_Bip_R_UpperLeg", "mixamorig_RightUpLeg", "RightUpperLeg", "UpperLeg.R"],
+	"r_leg": ["J_Bip_R_LowerLeg", "mixamorig_RightLeg", "RightLowerLeg", "LowerLeg.R"],
+	"r_foot": ["J_Bip_R_Foot", "mixamorig_RightFoot", "RightFoot", "Foot.R"],
+	"r_toe": ["J_Bip_R_ToeBase", "mixamorig_RightToeBase", "RightToes", "Foot.R_2"],
 }
 
 
@@ -156,7 +168,20 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	_accent_color = tint
 	stance_profile = op_stance
 	outfit_id = p_outfit_id if p_outfit_id != "" else op_stance
-	rig_kind = "xbot" if actor_glb_path.contains("Xbot") else ("robot" if actor_glb_path.contains("Robot") else ("soldier" if actor_glb_path.contains("Soldier") else "prop"))
+	if actor_glb_path.contains("char_kensei_mech"):
+		rig_kind = "kensei_mech"
+	elif actor_glb_path.contains("char_spirit_drone"):
+		rig_kind = "drone"
+	elif actor_glb_path.contains("char_"):
+		rig_kind = "vrm_anime"
+	elif actor_glb_path.contains("Xbot"):
+		rig_kind = "xbot"
+	elif actor_glb_path.contains("Robot"):
+		rig_kind = "robot"
+	elif actor_glb_path.contains("Soldier"):
+		rig_kind = "soldier"
+	else:
+		rig_kind = "prop"
 
 	for c in get_children():
 		c.queue_free()
@@ -184,6 +209,14 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	_scarf_angles.clear()
 	_scarf_vels.clear()
 	_scaled_attachments.clear()
+	_spring_bones.clear()
+	_face_mesh = null
+	_face_bs_blink = -1
+	_face_bs_angry = -1
+	_face_bs_shout = -1
+	_blink_timer = randf_range(1.6, 3.8)
+	_blink_phase = -1.0
+	_outline_mat = null
 	_ps_init = false
 	_world_track_init = false
 	_prev_mode = ""
@@ -219,18 +252,18 @@ func setup(actor_glb_path: String, weapon_glb_path: String = "", target_height: 
 	_collect_nodes(model_root)
 	_configure_animations()
 
-	# Soldier.glb faces -Z in glTF space; flip 180 deg so every actor faces +Z.
-	var flip_y: float = PI if actor_glb_path.contains("Soldier") else 0.0
+	# Soldier.glb and VRoid-derived char_*.glb face -Z in glTF space; flip 180 deg so every actor faces +Z.
+	var flip_y: float = PI if (actor_glb_path.contains("Soldier") or rig_kind == "vrm_anime") else 0.0
 	_normalize_height(target_height, flip_y)
 	_base_model_pos = model_root.position
 	if skeleton != null:
 		_sk_in_model_xf = _transform_to_root(skeleton)
 
-	# Upgrade raw GLB PBR materials into clean Genshin-style cel-shaded anime character palettes!
+	# Upgrade raw GLB PBR materials into clean Genshin / Wuthering Waves cel-shaded anime palettes!
 	var palette := _resolve_outfit_palette(outfit_id, tint)
 	_apply_anime_cel_materials(palette)
 
-	# Attach distinct sculpted anime silhouette armor, headcrest, scabbard & spring-physics scarf!
+	# Attach legacy procedural silhouette gear ONLY for older placeholder rigs
 	if rig_kind in ["soldier", "xbot"] and skeleton != null:
 		_build_stylized_silhouette_gear(outfit_id, weapon_glb_path != "", palette)
 
@@ -362,8 +395,17 @@ func _resolve_outfit_palette(oid: String, fallback_accent: Color) -> Dictionary:
 			}
 
 
-func _make_anime_mat(palette: Dictionary, albedo_tex: Texture2D = null, primary_override: Color = Color(-1, 0, 0), outfit_blend_override: float = -1.0, body_zoning: bool = false) -> ShaderMaterial:
-	var sh: Shader = load("res://shaders/anime_character.gdshader")
+func _get_outline_mat(width: float = 0.0042) -> ShaderMaterial:
+	if _outline_mat == null:
+		_outline_mat = ShaderMaterial.new()
+		_outline_mat.shader = load("res://shaders/anime_outline.gdshader")
+		_outline_mat.set_shader_parameter("u_outline_width", width)
+		_outline_mat.set_shader_parameter("u_outline_color", Color(0.075, 0.065, 0.115))
+	return _outline_mat
+
+
+func _make_anime_mat(palette: Dictionary, albedo_tex: Texture2D = null, primary_override: Color = Color(-1, 0, 0), outfit_blend_override: float = -1.0, body_zoning: bool = false, shader_path: String = "res://shaders/anime_character.gdshader") -> ShaderMaterial:
+	var sh: Shader = load(shader_path)
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	if albedo_tex != null:
@@ -371,17 +413,19 @@ func _make_anime_mat(palette: Dictionary, albedo_tex: Texture2D = null, primary_
 		sm.set_shader_parameter("u_has_tex", true)
 	else:
 		sm.set_shader_parameter("u_has_tex", false)
-	sm.set_shader_parameter("u_body_zoning", body_zoning)
 	var p_col: Color = palette["primary"] if primary_override.r < 0.0 else primary_override
 	sm.set_shader_parameter("u_primary_col", p_col)
-	sm.set_shader_parameter("u_secondary_col", palette["secondary"])
-	sm.set_shader_parameter("u_trim_col", palette["trim"])
-	sm.set_shader_parameter("u_shadow_tint", palette["shadow"])
-	sm.set_shader_parameter("u_outfit_blend", float(palette["blend"]) if outfit_blend_override < 0.0 else outfit_blend_override)
-	sm.set_shader_parameter("u_metallic_sheen", float(palette["metal"]))
-	sm.set_shader_parameter("u_rim_strength", 0.46)
 	sm.set_shader_parameter("u_hit_flash", 0.0)
 	sm.set_shader_parameter("u_poise_shimmer", 0.0)
+	if not shader_path.contains("_alpha"):
+		sm.set_shader_parameter("u_secondary_col", palette["secondary"])
+		sm.set_shader_parameter("u_trim_col", palette["trim"])
+		sm.set_shader_parameter("u_shadow_tint", palette["shadow"])
+		sm.set_shader_parameter("u_metallic_sheen", float(palette["metal"]))
+		sm.set_shader_parameter("u_rim_strength", 0.44)
+		if not shader_path.contains("_ds"):
+			sm.set_shader_parameter("u_body_zoning", body_zoning)
+			sm.set_shader_parameter("u_outfit_blend", float(palette["blend"]) if outfit_blend_override < 0.0 else outfit_blend_override)
 	_anime_mats.append(sm)
 	return sm
 
@@ -393,11 +437,94 @@ func _apply_anime_cel_materials(palette: Dictionary) -> void:
 		var surf_cnt := m.mesh.get_surface_count()
 		for si in range(surf_cnt):
 			var orig_mat: Material = m.get_active_material(si)
+			var mat_name: String = orig_mat.resource_name if (orig_mat != null and orig_mat.resource_name != "") else m.mesh.surface_get_name(si)
 			var tex: Texture2D = null
+			var base_col := Color(-1, 0, 0)
 			if orig_mat is BaseMaterial3D:
-				tex = (orig_mat as BaseMaterial3D).albedo_texture
-			var cel_mat := _make_anime_mat(palette, tex, Color(-1, 0, 0), -1.0, true)
-			m.set_surface_override_material(si, cel_mat)
+				var bm := orig_mat as BaseMaterial3D
+				tex = bm.albedo_texture
+				base_col = bm.albedo_color
+
+			if rig_kind == "vrm_anime":
+				var is_alpha_overlay := (
+					mat_name.contains("FaceEyeline") or mat_name.contains("FaceEyelash") or
+					mat_name.contains("FaceBrow") or mat_name.contains("EyeHighlight") or
+					mat_name.contains("EyeExtra")
+				)
+				if is_alpha_overlay:
+					var am := _make_anime_mat(palette, tex, base_col if tex == null else Color(-1, 0, 0), -1.0, false, "res://shaders/anime_character_alpha.gdshader")
+					m.set_surface_override_material(si, am)
+					continue
+
+				var is_hair_strand := mat_name.contains("Hair_0") or mat_name.contains("HAIR_0") or mat_name.contains("HairBack")
+				var is_ds_cloth := (
+					is_hair_strand or mat_name.contains("Tops") or mat_name.contains("Bottoms") or
+					mat_name.contains("Shoes") or mat_name.contains("Accessory")
+				)
+				var is_skin := mat_name.contains("Face_00_SKIN") or mat_name.contains("Body_00_SKIN")
+				var is_face_or_eye := mat_name.contains("Face") or mat_name.contains("Eye")
+				var is_armor := mat_name.contains("Armor")
+
+				if is_ds_cloth:
+					var ds_tint: Color = base_col if (tex == null or (outfit_id == "shibu" and base_col.r >= 0.0)) else Color.WHITE
+					var dm := _make_anime_mat(palette, tex, ds_tint, -1.0, false, "res://shaders/anime_character_ds.gdshader")
+					dm.set_shader_parameter("u_use_direct_albedo", tex != null)
+					dm.set_shader_parameter("u_alpha_cutout", true)
+					dm.set_shader_parameter("u_alpha_scissor", 0.45)
+					dm.set_shader_parameter("u_is_hair", is_hair_strand)
+					dm.set_shader_parameter("u_metallic_sheen", 0.16 if is_hair_strand else 0.24)
+					m.set_surface_override_material(si, dm)
+				else:
+					var om := _make_anime_mat(palette, tex, base_col if (tex == null and is_armor) else Color(-1, 0, 0), -1.0, false)
+					om.set_shader_parameter("u_use_direct_albedo", true)
+					om.set_shader_parameter("u_alpha_cutout", mat_name.contains("Body_00_SKIN") or mat_name.contains("EyeIris"))
+					om.set_shader_parameter("u_alpha_scissor", 0.45)
+					om.set_shader_parameter("u_is_skin", is_skin)
+					om.set_shader_parameter("u_is_hair", false)
+					om.set_shader_parameter("u_metallic_sheen", 0.56 if mat_name.contains("ArmorTrim") else (0.34 if is_armor else 0.08))
+					om.set_shader_parameter("u_rim_strength", 0.18 if is_skin else (0.50 if is_armor else 0.36))
+					# Clean inverted-hull ink outline ONLY on solid opaque armor/body (skip Face/Eye/alpha-cutout!)
+					if (is_armor or mat_name.contains("Body_00_SKIN")) and not is_face_or_eye:
+						om.next_pass = _get_outline_mat(0.0036 if is_armor else 0.0028)
+					m.set_surface_override_material(si, om)
+
+			elif rig_kind == "kensei_mech":
+				if mat_name.contains("CoreGlow"):
+					var gm := StandardMaterial3D.new()
+					gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					gm.albedo_color = (palette["trim"] as Color).lightened(0.28)
+					m.set_surface_override_material(si, gm)
+				else:
+					var col: Color = palette["primary"]
+					var sheen := 0.52
+					if mat_name.contains("ArmorDark"):
+						col = palette["secondary"]
+						sheen = 0.38
+					elif mat_name.contains("TrimGold"):
+						col = palette["trim"]
+						sheen = 0.68
+					var mm := _make_anime_mat(palette, null, col, 1.0, false)
+					mm.set_shader_parameter("u_use_direct_albedo", true)
+					mm.set_shader_parameter("u_metallic_sheen", sheen)
+					mm.next_pass = _get_outline_mat(0.0046)
+					m.set_surface_override_material(si, mm)
+
+			elif rig_kind == "drone":
+				if mat_name.contains("Core"):
+					var dm_c := StandardMaterial3D.new()
+					dm_c.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					dm_c.albedo_color = (palette["trim"] as Color).lightened(0.32)
+					m.set_surface_override_material(si, dm_c)
+				else:
+					var d_col: Color = palette["trim"] if mat_name.contains("Trim") else Color(0.16, 0.19, 0.28)
+					var dr_m := _make_anime_mat(palette, null, d_col, 1.0, false)
+					dr_m.set_shader_parameter("u_use_direct_albedo", true)
+					dr_m.set_shader_parameter("u_metallic_sheen", 0.62)
+					dr_m.next_pass = _get_outline_mat(0.0040)
+					m.set_surface_override_material(si, dr_m)
+			else:
+				var cel_mat := _make_anime_mat(palette, tex, Color(-1, 0, 0), -1.0, true)
+				m.set_surface_override_material(si, cel_mat)
 
 
 func _attach_gear_to_bone(bone_key: String, node: Node3D, char_offset: Vector3, char_euler_deg: Vector3 = Vector3.ZERO) -> Node3D:
@@ -742,7 +869,17 @@ func _collect_nodes(root: Node) -> void:
 		elif n is AnimationPlayer and anim_player == null:
 			anim_player = n
 		elif n is MeshInstance3D:
-			_meshes.append(n)
+			var mi := n as MeshInstance3D
+			_meshes.append(mi)
+			if _face_mesh == null and mi.get_blend_shape_count() > 0:
+				var b_blink := mi.find_blend_shape_by_name("Blink")
+				var b_angry := mi.find_blend_shape_by_name("Angry")
+				var b_shout := mi.find_blend_shape_by_name("BattleShout")
+				if b_blink >= 0 or b_angry >= 0 or b_shout >= 0:
+					_face_mesh = mi
+					_face_bs_blink = b_blink
+					_face_bs_angry = b_angry
+					_face_bs_shout = b_shout
 		for c in n.get_children():
 			stack.append(c)
 
@@ -753,19 +890,39 @@ func _collect_nodes(root: Node) -> void:
 				if idx != -1:
 					_bones[key] = idx
 					break
-		# Collect finger & thumb bones for expressive martial fists / open palms / tsuka grips
+		# Collect finger, thumb, and VRoid J_Sec_* secondary spring bones
 		for i in range(skeleton.get_bone_count()):
 			var bn := skeleton.get_bone_name(i)
 			if bn.ends_with("4") or bn.ends_with("_end"):
 				continue
-			if bn.contains("RightHandThumb"):
+			if bn.contains("RightHandThumb") or bn.begins_with("J_Bip_R_Thumb"):
 				_r_thumbs.append(i)
-			elif bn.contains("LeftHandThumb"):
+			elif bn.contains("LeftHandThumb") or bn.begins_with("J_Bip_L_Thumb"):
 				_l_thumbs.append(i)
 			elif bn.contains("RightHand") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Pinky")):
 				_r_fingers.append(i)
 			elif bn.contains("LeftHand") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Pinky")):
 				_l_fingers.append(i)
+			elif bn.begins_with("J_Bip_R_") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Little")):
+				_r_fingers.append(i)
+			elif bn.begins_with("J_Bip_L_") and (bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Little")):
+				_l_fingers.append(i)
+			elif bn.begins_with("J_Sec_") and not bn.contains("Bust"):
+				var d := 0
+				var p_idx := skeleton.get_bone_parent(i)
+				while p_idx >= 0 and skeleton.get_bone_name(p_idx).begins_with("J_Sec_"):
+					d += 1
+					p_idx = skeleton.get_bone_parent(p_idx)
+				_spring_bones.append({
+					"idx": i,
+					"rest_q": skeleton.get_bone_rest(i).basis.orthonormalized().get_rotation_quaternion(),
+					"angle_x": 0.0,
+					"vel_x": 0.0,
+					"angle_z": 0.0,
+					"vel_z": 0.0,
+					"is_hair": bn.contains("Hair"),
+					"depth": float(d),
+				})
 
 
 func _configure_animations() -> void:
@@ -873,7 +1030,7 @@ func _attach_weapon(scene: PackedScene, path: String, tint: Color) -> void:
 				var dup := mat.duplicate() as StandardMaterial3D
 				dup.emission_enabled = true
 				dup.emission = tint
-				dup.emission_energy_multiplier = 0.36
+				dup.emission_energy_multiplier = 0.18
 				n.set_surface_override_material(0, dup)
 		for c in n.get_children():
 			stack.append(c)
@@ -1042,8 +1199,8 @@ func _step_contact_shadow() -> void:
 		_contact_shadow_mat.albedo_color = Color(1.0, 1.0, 1.0, clampf(1.0 - alt * 0.16, 0.22, 1.0))
 
 
-func _step_cloth_physics(dt: float) -> void:
-	if _scarf_pivots.is_empty() or not is_inside_tree():
+func _update_world_velocity(dt: float) -> void:
+	if not is_inside_tree():
 		return
 	var cur_pos := global_position
 	var cur_yaw := global_rotation.y
@@ -1058,22 +1215,97 @@ func _step_cloth_physics(dt: float) -> void:
 
 	var fwd := Vector3(sin(cur_yaw), 0.0, cos(cur_yaw))
 	var right := Vector3(cos(cur_yaw), 0.0, -sin(cur_yaw))
-	var fwd_spd := world_vel.dot(fwd)
-	var lat_spd := world_vel.dot(right)
-	var vert_spd := world_vel.y
+	_frame_fwd_spd = world_vel.dot(fwd)
+	_frame_lat_spd = world_vel.dot(right)
+	_frame_vert_spd = world_vel.y
+	_frame_yaw_rate = yaw_rate
 
+
+func _step_cloth_physics(dt: float) -> void:
+	if _scarf_pivots.is_empty() or not is_inside_tree():
+		return
 	for i in range(_scarf_pivots.size()):
 		var piv := _scarf_pivots[i]
 		if not is_instance_valid(piv):
 			continue
 		var phase := _elapsed_time * 4.2 - float(i) * 0.9
 		var breeze := 0.14 + sin(phase) * (0.06 + float(i) * 0.03)
-		var target_pitch := clampf(breeze + maxf(0.0, fwd_spd) * 0.085 - vert_spd * 0.035 + absf(yaw_rate) * 0.04, -0.35, 1.25)
+		var target_pitch := clampf(breeze + maxf(0.0, _frame_fwd_spd) * 0.085 - _frame_vert_spd * 0.035 + absf(_frame_yaw_rate) * 0.04, -0.35, 1.25)
 		var s := CombatAnatomy.step_damped_spring_scalar(_scarf_angles[i], _scarf_vels[i], target_pitch, 4.5 - float(i) * 0.45, 0.62, dt)
 		_scarf_angles[i] = s.x
 		_scarf_vels[i] = s.y
-		var sway_z := clampf(-lat_spd * 0.055 + yaw_rate * 0.065 + cos(phase * 0.85) * 0.05, -0.68, 0.68)
+		var sway_z := clampf(-_frame_lat_spd * 0.055 + _frame_yaw_rate * 0.065 + cos(phase * 0.85) * 0.05, -0.68, 0.68)
 		piv.rotation = Vector3(_scarf_angles[i], 0.0, sway_z)
+
+
+func _step_spring_bones(dt: float) -> void:
+	if _spring_bones.is_empty() or skeleton == null:
+		return
+	if GraphicsSettings.is_mobile and GraphicsSettings.preset == GraphicsSettings.Preset.LOW:
+		return
+	for i in range(_spring_bones.size()):
+		var entry: Dictionary = _spring_bones[i]
+		var bi: int = int(entry["idx"])
+		var is_hair: bool = bool(entry["is_hair"])
+		var depth: float = float(entry["depth"])
+		var phase := _elapsed_time * (3.6 if is_hair else 3.0) - depth * 0.85 + float(i) * 0.37
+		var breeze := (0.035 + sin(phase) * 0.032) * (1.0 + depth * 0.18)
+		var gain := 1.0 if is_hair else 0.78
+		var target_x := clampf(
+			(breeze + maxf(0.0, _frame_fwd_spd) * 0.045 - _frame_vert_spd * 0.025 + absf(_frame_yaw_rate) * 0.03) * gain,
+			-0.35,
+			0.55
+		)
+		var target_z := clampf(
+			(-_frame_lat_spd * 0.04 + _frame_yaw_rate * 0.045 + cos(phase * 0.85) * 0.04) * gain,
+			-0.38,
+			0.38
+		)
+		var freq := (5.2 if is_hair else 4.4) - minf(1.2, depth * 0.25)
+		var sx := CombatAnatomy.step_damped_spring_scalar(float(entry["angle_x"]), float(entry["vel_x"]), target_x, freq, 0.68, dt)
+		var sz := CombatAnatomy.step_damped_spring_scalar(float(entry["angle_z"]), float(entry["vel_z"]), target_z, freq, 0.68, dt)
+		entry["angle_x"] = sx.x
+		entry["vel_x"] = sx.y
+		entry["angle_z"] = sz.x
+		entry["vel_z"] = sz.y
+		_spring_bones[i] = entry
+		var rest_q: Quaternion = entry["rest_q"]
+		var swing_q := Basis.from_euler(Vector3(sx.x, 0.0, sz.x)).get_rotation_quaternion()
+		skeleton.set_bone_pose_rotation(bi, (rest_q * swing_q).normalized())
+
+
+func _step_facial_expressions(dt: float, mode: String) -> void:
+	if _face_mesh == null or not is_instance_valid(_face_mesh):
+		return
+	if _face_bs_blink >= 0:
+		var blink_val := 0.0
+		if _blink_phase >= 0.0:
+			_blink_phase += dt
+			var blink_dur := 0.15
+			if _blink_phase >= blink_dur:
+				_blink_phase = -1.0
+				_blink_timer = randf_range(3.4, 4.8)
+			else:
+				blink_val = sin((_blink_phase / blink_dur) * PI)
+		else:
+			_blink_timer -= dt
+			if _blink_timer <= 0.0:
+				_blink_phase = 0.0
+		_face_mesh.set_blend_shape_value(_face_bs_blink, blink_val)
+
+	if _face_bs_angry >= 0:
+		var tgt_angry := 0.85 if (mode in ["attack", "parry", "guard", "dash"] or _is_awakened) else 0.12
+		var cur_a := _face_mesh.get_blend_shape_value(_face_bs_angry)
+		_face_mesh.set_blend_shape_value(_face_bs_angry, lerpf(cur_a, tgt_angry, 1.0 - exp(-10.0 * dt)))
+
+	if _face_bs_shout >= 0:
+		var atk_p := float(_pose_input.get("attack_progress", 0.0))
+		var a_start := float(_pose_input.get("active_start_frac", 0.2))
+		var a_end := float(_pose_input.get("active_end_frac", 0.58))
+		var is_active_atk := (mode == "attack" and atk_p >= a_start and atk_p <= a_end)
+		var tgt_shout := 0.65 if (is_active_atk or mode in ["hit", "guard_break"]) else 0.0
+		var cur_s := _face_mesh.get_blend_shape_value(_face_bs_shout)
+		_face_mesh.set_blend_shape_value(_face_bs_shout, lerpf(cur_s, tgt_shout, 1.0 - exp(-14.0 * dt)))
 
 
 # ==============================================================================
@@ -1243,10 +1475,14 @@ func _process(delta: float) -> void:
 	elif anim_player != null and not is_equal_approx(anim_player.speed_scale, 1.0):
 		anim_player.speed_scale = 1.0
 
+	_update_world_velocity(dt)
 	_step_cloth_physics(dt)
 
 	if skeleton == null or not (_bones.has("r_upper_arm") or _bones.has("spine")):
 		return
+
+	if anim_player == null or _anim_cache.is_empty():
+		skeleton.reset_bone_poses()
 
 	var mode: String = str(_pose_input.get("mode", "idle"))
 	var stance: String = str(_pose_input.get("stance", stance_profile))
@@ -2352,6 +2588,27 @@ func _process(delta: float) -> void:
 		_add_root_space_delta(sk_xf, "r_up_leg", -tuck * 0.55, -0.06, -0.08)
 		_add_root_space_delta(sk_xf, "r_leg", tuck * 1.15, 0.0, 0.0)
 		_add_root_space_delta(sk_xf, "r_foot", -0.22, 0.0, 0.0)
+	elif mode == "run" and (anim_player == null or _anim_cache.is_empty()):
+		var sb_r := CombatAnatomy.smoothstep_range(0.22, 0.82, speed_ratio)
+		var pb_r := CombatAnatomy.smoothstep_range(0.86, 1.18, speed_ratio)
+		var l_sin := sin(_stride_phase)
+		var r_sin := sin(_stride_phase + PI)
+		var hip_amp := lerpf(0.52, 1.04, minf(1.0, sb_r + pb_r * 0.2))
+		var knee_base := lerpf(0.20, 0.38, sb_r)
+		var knee_swing := lerpf(0.62, 1.18, minf(1.0, sb_r + pb_r * 0.2))
+		var l_hip_p := -l_sin * hip_amp - 0.14 * sb_r
+		var l_knee_f := knee_base + maxf(0.0, -l_sin) * knee_swing + maxf(0.0, l_sin) * 0.24
+		var r_hip_p := -r_sin * hip_amp - 0.14 * sb_r
+		var r_knee_f := knee_base + maxf(0.0, -r_sin) * knee_swing + maxf(0.0, r_sin) * 0.24
+		_add_root_space_delta(sk_xf, "hips", 0.12 * sb_r, l_sin * 0.16 * sb_r, -turn_lean * 0.18)
+		_add_root_space_delta(sk_xf, "l_up_leg", l_hip_p, 0.0, 0.03 + hip_splay * 0.35)
+		_add_root_space_delta(sk_xf, "l_leg", l_knee_f, 0.0, 0.0)
+		_add_root_space_delta(sk_xf, "l_foot", -(l_hip_p + l_knee_f) * 0.45 + maxf(0.0, -l_sin) * 0.28, 0.0, 0.0)
+		_add_root_space_delta(sk_xf, "l_toe", maxf(0.0, l_sin) * 0.36, 0.0, 0.0)
+		_add_root_space_delta(sk_xf, "r_up_leg", r_hip_p, 0.0, -0.03 - hip_splay * 0.35)
+		_add_root_space_delta(sk_xf, "r_leg", r_knee_f, 0.0, 0.0)
+		_add_root_space_delta(sk_xf, "r_foot", -(r_hip_p + r_knee_f) * 0.45 + maxf(0.0, -r_sin) * 0.28, 0.0, 0.0)
+		_add_root_space_delta(sk_xf, "r_toe", maxf(0.0, r_sin) * 0.36, 0.0, 0.0)
 
 	# 2. PROGRESSIVE 3-VERTEBRA SPINE CHAIN (LUMBAR -> THORACIC)
 	var cl: float = float(c["spine_lean"])
@@ -2453,15 +2710,22 @@ func _process(delta: float) -> void:
 	if do_fingers:
 		var r_curl: float = float(hand_d["r_curl"]) if is_h2h else (0.76 if is_sakate else 0.70)
 		var l_curl_eff: float = float(hand_d["l_curl"]) if is_h2h else left_curl
+		var r_sign := -1.0 if rig_kind == "vrm_anime" else 1.0
 		var l_sign := -1.0 if rig_kind == "xbot" else 1.0
 		for fi in _r_fingers:
-			_add_bone_local_delta(fi, 0.0, 0.0, r_curl)
+			_add_bone_local_delta(fi, 0.0, 0.0, r_curl * r_sign)
 		for ti in _r_thumbs:
-			_add_bone_local_delta(ti, 0.0, (-0.35 if rig_kind == "xbot" else 0.30) * r_curl, 0.42 * r_curl)
+			if rig_kind == "vrm_anime":
+				_add_bone_local_delta(ti, 0.0, -0.32 * r_curl, -0.40 * r_curl)
+			else:
+				_add_bone_local_delta(ti, 0.0, (-0.35 if rig_kind == "xbot" else 0.30) * r_curl, 0.42 * r_curl)
 		for fi in _l_fingers:
 			_add_bone_local_delta(fi, 0.0, 0.0, l_curl_eff * l_sign)
 		for ti in _l_thumbs:
-			_add_bone_local_delta(ti, 0.0, (0.38 if rig_kind == "xbot" else -0.28) * l_curl_eff, (-0.50 if rig_kind == "xbot" else 0.50) * l_curl_eff)
+			if rig_kind == "vrm_anime":
+				_add_bone_local_delta(ti, 0.0, 0.34 * l_curl_eff, 0.50 * l_curl_eff)
+			else:
+				_add_bone_local_delta(ti, 0.0, (0.38 if rig_kind == "xbot" else -0.28) * l_curl_eff, (-0.50 if rig_kind == "xbot" else 0.50) * l_curl_eff)
 
 	# 7. ZERO-POP EXPONENTIAL QUATERNION SLERP WITH DISTAL FOLLOW-THROUGH LAG
 	var upper_alpha := 1.0 - exp(-float(rates["upper"]) * dt)
@@ -2485,5 +2749,8 @@ func _process(delta: float) -> void:
 			var smoothed := prev_q.slerp(target_q, a).normalized()
 			_prev_bone_quats[idx] = smoothed
 			skeleton.set_bone_pose_rotation(idx, smoothed)
+
+	_step_spring_bones(dt)
+	_step_facial_expressions(dt, mode)
 
 	_ps_init = true

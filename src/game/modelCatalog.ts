@@ -154,6 +154,13 @@ export type ModelKey =
   | 'robot'
   | 'helmet'
   | 'brainstem'
+  | 'char_raikiri'
+  | 'char_kaze_rival'
+  | 'char_shibu'
+  | 'char_vanguard'
+  | 'char_fumiriya'
+  | 'char_kensei_mech'
+  | 'char_spirit_drone'
   | 'barrel'
   | 'hextile'
   | 'target';
@@ -164,6 +171,13 @@ const MODEL_PATHS: Record<ModelKey, string> = {
   robot: robotUrl,
   helmet: helmetUrl,
   brainstem: brainstemUrl,
+  char_raikiri: '/assets/models/characters/char_raikiri.glb',
+  char_kaze_rival: '/assets/models/characters/char_kaze_rival.glb',
+  char_shibu: '/assets/models/characters/char_shibu.glb',
+  char_vanguard: '/assets/models/characters/char_vanguard.glb',
+  char_fumiriya: '/assets/models/characters/char_fumiriya.glb',
+  char_kensei_mech: '/assets/models/characters/char_kensei_mech.glb',
+  char_spirit_drone: '/assets/models/characters/char_spirit_drone.glb',
   barrel: barrelUrl,
   hextile: hextileUrl,
   target: targetUrl,
@@ -175,6 +189,13 @@ const MODEL_FALLBACK_URLS: Record<ModelKey, string> = {
   robot: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb',
   helmet: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb',
   brainstem: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BrainStem/glTF-Binary/BrainStem.glb',
+  char_raikiri: soldierUrl,
+  char_kaze_rival: soldierUrl,
+  char_shibu: soldierUrl,
+  char_vanguard: soldierUrl,
+  char_fumiriya: soldierUrl,
+  char_kensei_mech: robotUrl,
+  char_spirit_drone: helmetUrl,
   barrel: 'https://raw.githubusercontent.com/BabylonJS/Assets/master/meshes/ExplodingBarrel.glb',
   hextile: 'https://raw.githubusercontent.com/BabylonJS/Assets/master/meshes/hexTile.glb',
   target: 'https://raw.githubusercontent.com/BabylonJS/Assets/master/meshes/target.glb',
@@ -186,6 +207,13 @@ const MODEL_LABELS: Record<ModelKey, string> = {
   robot: 'Enforcer & Titan Mech (RobotExpressive.glb)',
   helmet: 'Sky Sentinel Chassis (DamagedHelmet.glb)',
   brainstem: 'Rift Overlord Construct (BrainStem.glb)',
+  char_raikiri: 'Raikiri-01 Bespoke Rig (char_raikiri.glb)',
+  char_kaze_rival: 'Kaze-Zero Rival Rig (char_kaze_rival.glb)',
+  char_shibu: 'Shibu-X Bespoke Rig (char_shibu.glb)',
+  char_vanguard: 'Vanguard-7 Bespoke Rig (char_vanguard.glb)',
+  char_fumiriya: 'Fumiriya Bespoke Rig (char_fumiriya.glb)',
+  char_kensei_mech: 'Kensei Samurai Mech (char_kensei_mech.glb)',
+  char_spirit_drone: 'Spirit Sentinel Drone (char_spirit_drone.glb)',
   barrel: 'Hazard Barrels (ExplodingBarrel.glb)',
   hextile: 'Cyber Hex Platforms (hexTile.glb)',
   target: 'Tactical Beacons (target.glb)',
@@ -365,14 +393,28 @@ function collectRigBones(root: THREE.Object3D): ActorRigBones {
       norm.includes('righthandindex') ||
       norm.includes('righthandmiddle') ||
       norm.includes('righthandring') ||
-      norm.includes('righthandpinky')
+      norm.includes('righthandpinky') ||
+      norm.startsWith('jbiprindex') ||
+      norm.startsWith('jbiprmiddle') ||
+      norm.startsWith('jbiprring') ||
+      norm.startsWith('jbiprlittle')
     ) {
       if (norm.endsWith('1') || norm.endsWith('2') || norm.endsWith('3')) {
         rightFingers.push(obj);
       }
     } else if (norm === 'indexr' || norm === 'index2r') {
       rightFingers.push(obj);
-    } else if (norm === 'mixamorigrighthandthumb1' || norm === 'mixamorigrighthandthumb2' || norm === 'righthandthumb1' || norm === 'righthandthumb2' || norm === 'thumbr' || norm === 'thumb2r') {
+    } else if (
+      norm === 'mixamorigrighthandthumb1' ||
+      norm === 'mixamorigrighthandthumb2' ||
+      norm === 'righthandthumb1' ||
+      norm === 'righthandthumb2' ||
+      norm === 'thumbr' ||
+      norm === 'thumb2r' ||
+      norm === 'jbiprthumb1' ||
+      norm === 'jbiprthumb2' ||
+      norm === 'jbiprthumb3'
+    ) {
       rightThumb.push(obj);
     }
 
@@ -380,14 +422,28 @@ function collectRigBones(root: THREE.Object3D): ActorRigBones {
       norm.includes('lefthandindex') ||
       norm.includes('lefthandmiddle') ||
       norm.includes('lefthandring') ||
-      norm.includes('lefthandpinky')
+      norm.includes('lefthandpinky') ||
+      norm.startsWith('jbiplindex') ||
+      norm.startsWith('jbiplmiddle') ||
+      norm.startsWith('jbiplring') ||
+      norm.startsWith('jbipllittle')
     ) {
       if (norm.endsWith('1') || norm.endsWith('2') || norm.endsWith('3')) {
         leftFingers.push(obj);
       }
     } else if (norm === 'indexl' || norm === 'index2l') {
       leftFingers.push(obj);
-    } else if (norm === 'mixamoriglefthandthumb1' || norm === 'mixamoriglefthandthumb2' || norm === 'lefthandthumb1' || norm === 'lefthandthumb2' || norm === 'thumbl' || norm === 'thumb2l') {
+    } else if (
+      norm === 'mixamoriglefthandthumb1' ||
+      norm === 'mixamoriglefthandthumb2' ||
+      norm === 'lefthandthumb1' ||
+      norm === 'lefthandthumb2' ||
+      norm === 'thumbl' ||
+      norm === 'thumb2l' ||
+      norm === 'jbiplthumb1' ||
+      norm === 'jbiplthumb2' ||
+      norm === 'jbiplthumb3'
+    ) {
       leftThumb.push(obj);
     }
   });
@@ -401,28 +457,28 @@ function collectRigBones(root: THREE.Object3D): ActorRigBones {
   };
 
   return {
-    hips: pick('mixamorigHips', 'Hips'),
-    spine: pick('mixamorigSpine', 'Torso', 'Spine'),
-    spine1: pick('mixamorigSpine1', 'Spine1'),
-    spine2: pick('mixamorigSpine2', 'Spine2'),
-    neck: pick('mixamorigNeck', 'Neck'),
-    head: pick('mixamorigHead', 'Head'),
-    rightShoulder: pick('mixamorigRightShoulder', 'ShoulderR'),
-    rightArm: pick('mixamorigRightArm', 'UpperArmR'),
-    rightForeArm: pick('mixamorigRightForeArm', 'LowerArmR'),
-    rightHand: pick('mixamorigRightHand', 'Palm2R', 'HandR'),
-    leftShoulder: pick('mixamorigLeftShoulder', 'ShoulderL'),
-    leftArm: pick('mixamorigLeftArm', 'UpperArmL'),
-    leftForeArm: pick('mixamorigLeftForeArm', 'LowerArmL'),
-    leftHand: pick('mixamorigLeftHand', 'Palm2L', 'HandL'),
-    leftUpLeg: pick('mixamorigLeftUpLeg', 'UpperLegL'),
-    leftLeg: pick('mixamorigLeftLeg', 'LowerLegL'),
-    leftFoot: pick('mixamorigLeftFoot', 'FootL'),
-    leftToeBase: pick('mixamorigLeftToeBase', 'ToeL'),
-    rightUpLeg: pick('mixamorigRightUpLeg', 'UpperLegR'),
-    rightLeg: pick('mixamorigRightLeg', 'LowerLegR'),
-    rightFoot: pick('mixamorigRightFoot', 'FootR'),
-    rightToeBase: pick('mixamorigRightToeBase', 'ToeR'),
+    hips: pick('J_Bip_C_Hips', 'mixamorigHips', 'Hips'),
+    spine: pick('J_Bip_C_Spine', 'mixamorigSpine', 'Torso', 'Spine'),
+    spine1: pick('J_Bip_C_Chest', 'mixamorigSpine1', 'Spine1'),
+    spine2: pick('J_Bip_C_UpperChest', 'mixamorigSpine2', 'Spine2'),
+    neck: pick('J_Bip_C_Neck', 'mixamorigNeck', 'Neck'),
+    head: pick('J_Bip_C_Head', 'mixamorigHead', 'Head'),
+    rightShoulder: pick('J_Bip_R_Shoulder', 'mixamorigRightShoulder', 'RightShoulder', 'ShoulderR'),
+    rightArm: pick('J_Bip_R_UpperArm', 'mixamorigRightArm', 'RightUpperArm', 'UpperArmR'),
+    rightForeArm: pick('J_Bip_R_LowerArm', 'mixamorigRightForeArm', 'RightLowerArm', 'LowerArmR'),
+    rightHand: pick('J_Bip_R_Hand', 'mixamorigRightHand', 'RightHand', 'Palm2R', 'HandR'),
+    leftShoulder: pick('J_Bip_L_Shoulder', 'mixamorigLeftShoulder', 'LeftShoulder', 'ShoulderL'),
+    leftArm: pick('J_Bip_L_UpperArm', 'mixamorigLeftArm', 'LeftUpperArm', 'UpperArmL'),
+    leftForeArm: pick('J_Bip_L_LowerArm', 'mixamorigLeftForeArm', 'LeftLowerArm', 'LowerArmL'),
+    leftHand: pick('J_Bip_L_Hand', 'mixamorigLeftHand', 'LeftHand', 'Palm2L', 'HandL'),
+    leftUpLeg: pick('J_Bip_L_UpperLeg', 'mixamorigLeftUpLeg', 'LeftUpperLeg', 'UpperLegL'),
+    leftLeg: pick('J_Bip_L_LowerLeg', 'mixamorigLeftLeg', 'LeftLowerLeg', 'LowerLegL'),
+    leftFoot: pick('J_Bip_L_Foot', 'mixamorigLeftFoot', 'LeftFoot', 'FootL'),
+    leftToeBase: pick('J_Bip_L_ToeBase', 'mixamorigLeftToeBase', 'LeftToes', 'ToeL'),
+    rightUpLeg: pick('J_Bip_R_UpperLeg', 'mixamorigRightUpLeg', 'RightUpperLeg', 'UpperLegR'),
+    rightLeg: pick('J_Bip_R_LowerLeg', 'mixamorigRightLeg', 'RightLowerLeg', 'LowerLegR'),
+    rightFoot: pick('J_Bip_R_Foot', 'mixamorigRightFoot', 'RightFoot', 'FootR'),
+    rightToeBase: pick('J_Bip_R_ToeBase', 'mixamorigRightToeBase', 'RightToes', 'ToeR'),
     rightFingers,
     rightThumb,
     leftFingers,
@@ -1799,7 +1855,19 @@ export class ModelCatalog {
   }
 
   spawnActor(
-    key: 'xbot' | 'soldier' | 'robot' | 'helmet' | 'brainstem',
+    key:
+      | 'xbot'
+      | 'soldier'
+      | 'robot'
+      | 'helmet'
+      | 'brainstem'
+      | 'char_raikiri'
+      | 'char_kaze_rival'
+      | 'char_shibu'
+      | 'char_vanguard'
+      | 'char_fumiriya'
+      | 'char_kensei_mech'
+      | 'char_spirit_drone',
     opts: {
       targetHeight: number;
       tintHex?: number;
@@ -1917,9 +1985,15 @@ export class ModelCatalog {
     const clone = SkeletonUtils.clone(gltf.scene);
 
     // Normalize facing direction so every model faces +Z
+    const isVrmChar =
+      key === 'char_raikiri' ||
+      key === 'char_kaze_rival' ||
+      key === 'char_shibu' ||
+      key === 'char_vanguard' ||
+      key === 'char_fumiriya';
     const orientationHolder = new THREE.Group();
     orientationHolder.add(clone);
-    if (key === 'soldier') {
+    if (key === 'soldier' || isVrmChar) {
       clone.rotation.y = Math.PI;
     }
 
@@ -1970,8 +2044,93 @@ export class ModelCatalog {
         let rimColorHex = accentHex;
         let rimStrength = 0.72;
         let preserveMap: THREE.Texture | null = null;
+        let matSide: THREE.Side = THREE.FrontSide;
+        let alphaTestVal = 0;
+        let isTransparentOverlay = false;
 
-        if (key === 'soldier') {
+        if (isVrmChar) {
+          preserveMap = std.map ?? null;
+          colorHex =
+            key === 'char_shibu' && std.color
+              ? std.color.getHex()
+              : preserveMap
+                ? 0xffffff
+                : std.color
+                  ? std.color.getHex()
+                  : 0xe8f0ff;
+          emissiveHex = accentHex;
+          emissiveInt = nameLower.includes('armortrim') ? 0.25 : 0.06;
+          rimColorHex = accentHex;
+          const isFaceSkin = nameLower.includes('face_00_skin') || nameLower.includes('body_00_skin');
+          rimStrength = isFaceSkin ? 0.22 : 0.56;
+          isTransparentOverlay =
+            nameLower.includes('faceeyeline') ||
+            nameLower.includes('faceeyelash') ||
+            nameLower.includes('facebrow') ||
+            nameLower.includes('eyehighlight') ||
+            nameLower.includes('eyeextra');
+          if (isTransparentOverlay) {
+            matSide = THREE.DoubleSide;
+            rimStrength = 0;
+            emissiveInt = 0;
+          } else if (
+            nameLower.includes('hair') ||
+            nameLower.includes('tops') ||
+            nameLower.includes('bottoms') ||
+            nameLower.includes('shoes') ||
+            nameLower.includes('accessory') ||
+            nameLower.includes('body_00_skin')
+          ) {
+            matSide = THREE.DoubleSide;
+            alphaTestVal = 0.45;
+          }
+        } else if (key === 'char_kensei_mech') {
+          if (nameLower.includes('coreglow')) {
+            colorHex = accentHex;
+            emissiveHex = accentHex;
+            emissiveInt = 2.2;
+            rimColorHex = 0xffffff;
+            rimStrength = 0.85;
+          } else if (nameLower.includes('trimgold')) {
+            colorHex = accentHex;
+            emissiveHex = accentHex;
+            emissiveInt = 0.22;
+            rimColorHex = 0xffffff;
+            rimStrength = 0.86;
+          } else if (nameLower.includes('armordark')) {
+            colorHex = opts.attachKatana ? 0x1c2238 : 0x181c2b;
+            emissiveHex = accentHex;
+            emissiveInt = 0.14;
+            rimColorHex = accentHex;
+            rimStrength = 0.72;
+          } else {
+            colorHex = opts.attachKatana ? 0xf2eee4 : opts.emissiveHex === 0x38f8b2 ? 0xd8eae4 : 0x2c3246;
+            emissiveHex = accentHex;
+            emissiveInt = 0.16;
+            rimColorHex = accentHex;
+            rimStrength = 0.88;
+          }
+        } else if (key === 'char_spirit_drone') {
+          if (nameLower.includes('core')) {
+            colorHex = 0xffffff;
+            emissiveHex = accentHex;
+            emissiveInt = 2.4;
+            rimColorHex = 0xffffff;
+            rimStrength = 0.9;
+          } else if (nameLower.includes('trim')) {
+            colorHex = accentHex;
+            emissiveHex = accentHex;
+            emissiveInt = 0.32;
+            rimColorHex = 0xffffff;
+            rimStrength = 0.86;
+          } else {
+            colorHex = 0x1e2438;
+            emissiveHex = accentHex;
+            emissiveInt = 0.22;
+            rimColorHex = accentHex;
+            rimStrength = 0.85;
+          }
+        } else if (key === 'soldier') {
           const isVisor = nameLower.includes('visor');
           if (isVisor) {
             colorHex = 0xffffff;
@@ -2073,7 +2232,14 @@ export class ModelCatalog {
           map: preserveMap,
           rimColor: rimColorHex,
           rimStrength,
+          side: matSide,
         });
+        if (isTransparentOverlay) {
+          toonMat.transparent = true;
+          toonMat.depthWrite = false;
+        } else if (alphaTestVal > 0) {
+          toonMat.alphaTest = alphaTestVal;
+        }
 
         materials.push(toonMat);
         baseEmissive.push(toonMat.emissive.clone());
@@ -2106,16 +2272,30 @@ export class ModelCatalog {
 
     root.updateMatrixWorld(true);
 
-    // Attach crisp skinned inverted-hull anime ink lineart outlines around every actor mesh!
-    const outlineThickness = opts.bossVariant ? 0.024 : opts.attachKatana ? 0.015 : 0.018;
+    // Attach crisp skinned inverted-hull anime ink lineart outlines around solid opaque actor meshes!
+    const isCustomVrmChar =
+      key === 'char_raikiri' ||
+      key === 'char_kaze_rival' ||
+      key === 'char_shibu' ||
+      key === 'char_vanguard' ||
+      key === 'char_fumiriya';
+    const isCustomChar = key.startsWith('char_');
+    const outlineThickness = opts.bossVariant ? 0.024 : opts.attachKatana ? 0.014 : 0.017;
     for (const mesh of actorMeshes) {
-      if (mesh.name.toLowerCase().includes('visor')) continue;
+      const mLow = mesh.name.toLowerCase();
+      if (mLow.includes('visor') || mLow.includes('face') || mLow.includes('eye') || mLow.includes('core')) continue;
+      if (isCustomVrmChar && (mLow.includes('hair') || mLow.includes('top') || mLow.includes('bottom') || mLow.includes('shoe'))) continue;
       attachInkOutline(mesh, outlineThickness, 0x05070f);
     }
 
     const bones = collectRigBones(clone);
-    const rigKind: SpawnedActorModel['rigKind'] =
-      key === 'xbot' || key === 'soldier' || key === 'robot' ? key : 'other';
+    const rigKind: SpawnedActorModel['rigKind'] = isCustomVrmChar
+      ? 'vrm'
+      : key === 'char_kensei_mech'
+        ? 'robot'
+        : key === 'xbot' || key === 'soldier' || key === 'robot'
+          ? key
+          : 'other';
 
     let scarfChains: THREE.Object3D[][] = [];
     let haloGroup: THREE.Object3D | null = null;
@@ -2124,10 +2304,10 @@ export class ModelCatalog {
     const sayaBasePos = new THREE.Vector3();
     const sayaBaseRot = new THREE.Euler();
 
-    // Mount 5-Star Gacha Anime Hero Accessories (Flowing Scarf Ribbons, Celestial Halo, Pauldrons, Head Crest, Saya)
+    // Mount 5-Star Gacha Anime Hero Accessories ONLY on legacy placeholder rigs (char_* GLBs have bespoke Blender armor/saya/crests!)
     const torsoAnchor = bones.spine2 ?? bones.spine;
     const weaponType: WeaponType = opts.weaponType ?? 'raikiri_katana';
-    if (opts.attachKatana && torsoAnchor) {
+    if (opts.attachKatana && torsoAnchor && !isCustomChar) {
       // 1. Dynamic Katana Scabbard (saya) + cyber-samurai pauldrons for humanoid operatives
       if (key === 'soldier' || key === 'xbot') {
         const builtSaya = createKatanaScabbard(accentHex, weaponType);
@@ -2196,8 +2376,8 @@ export class ModelCatalog {
       torsoAnchor.attach(haloGroup);
     }
 
-    // 4. Sculpted Anime Gacha Headpiece (Kitsune Ear-Fins / Valkyrie Wing-Crown / Shogun V-Crest)
-    if (opts.attachKatana && bones.head) {
+    // 4. Sculpted Anime Gacha Headpiece (Kitsune Ear-Fins / Valkyrie Wing-Crown / Shogun V-Crest) — legacy rigs only
+    if (opts.attachKatana && bones.head && !isCustomChar) {
       if (key === 'robot') {
         const crestMat = createAnimeToonMaterial({
           color: 0xffd74a,
@@ -2375,6 +2555,17 @@ export class ModelCatalog {
       root.add(crownRing);
     }
 
+    const restPoseBones: THREE.Object3D[] = [];
+    const restPoseQuats: THREE.Quaternion[] = [];
+    if (!mixer) {
+      clone.traverse((obj) => {
+        if ((obj as THREE.Bone).isBone === true || obj.type === 'Bone') {
+          restPoseBones.push(obj);
+          restPoseQuats.push(obj.quaternion.clone());
+        }
+      });
+    }
+
     return {
       root,
       visual: orientationHolder,
@@ -2411,8 +2602,8 @@ export class ModelCatalog {
         isDistalArmBone: [],
       },
       vrm: null,
-      restPoseBones: [],
-      restPoseQuats: [],
+      restPoseBones,
+      restPoseQuats,
       mixer,
       actions,
       currentAction: actions.has('idle') ? 'idle' : actions.has('standing') ? 'standing' : null,

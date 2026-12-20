@@ -1344,7 +1344,12 @@ export class NeonRiftEngine {
         castShadow: !this.isSoftwareGl,
       });
     } else {
-      const key = this.skinId === 'automaton' ? 'robot' : 'soldier';
+      const key =
+        this.skinId === 'automaton'
+          ? 'char_kensei_mech'
+          : this.skinId === 'vanguard'
+            ? 'char_vanguard'
+            : 'char_raikiri';
       const armorPalette =
         this.skinId === 'raikiri'
           ? 'cyber_cyan'
@@ -1394,7 +1399,7 @@ export class NeonRiftEngine {
       this.spawnEnemy('martial_rival', 1.55, -1.45, true);
       return;
     }
-    // Spawn 2 ambient orbiting DamagedHelmet drones in the skyline background for live world motion
+    // Spawn 2 ambient orbiting spirit sentinel drones in the skyline background for live world motion
     for (let i = 0; i < 2; i++) {
       const ang = i * Math.PI + 0.85;
       this.spawnEnemy('drone', Math.sin(ang) * 8.2, Math.cos(ang) * 8.2, true);
@@ -1446,7 +1451,19 @@ export class NeonRiftEngine {
     isTitleAmbient = false,
   ): void {
     const id = `enemy_${++this.enemyIdCounter}`;
-    let modelKey: 'xbot' | 'robot' | 'soldier' | 'helmet' | 'brainstem' = 'robot';
+    let modelKey:
+      | 'xbot'
+      | 'robot'
+      | 'soldier'
+      | 'helmet'
+      | 'brainstem'
+      | 'char_raikiri'
+      | 'char_kaze_rival'
+      | 'char_shibu'
+      | 'char_vanguard'
+      | 'char_fumiriya'
+      | 'char_kensei_mech'
+      | 'char_spirit_drone' = 'char_kensei_mech';
     let targetHeight = 2.05;
     let tintHex = 0x3b1a22;
     let emissiveHex = 0xff4055;
@@ -1461,7 +1478,7 @@ export class NeonRiftEngine {
 
     switch (archetype) {
       case 'enforcer':
-        modelKey = 'robot';
+        modelKey = 'char_kensei_mech';
         targetHeight = 2.1;
         tintHex = 0x101320;
         emissiveHex = 0xff2f6d;
@@ -1471,7 +1488,7 @@ export class NeonRiftEngine {
         radius = 0.95;
         break;
       case 'trooper':
-        modelKey = 'soldier';
+        modelKey = 'char_kaze_rival';
         targetHeight = 1.95;
         tintHex = 0x121626;
         emissiveHex = 0xc8ff00;
@@ -1481,8 +1498,8 @@ export class NeonRiftEngine {
         radius = 0.8;
         break;
       case 'drone':
-        modelKey = 'helmet';
-        targetHeight = 1.35;
+        modelKey = 'char_spirit_drone';
+        targetHeight = 1.05;
         tintHex = 0x10182b;
         emissiveHex = 0x00f0ff;
         hp = 75;
@@ -1492,7 +1509,7 @@ export class NeonRiftEngine {
         hoverHeight = 2.4;
         break;
       case 'stalker':
-        modelKey = 'brainstem';
+        modelKey = 'char_kaze_rival';
         targetHeight = 2.2;
         tintHex = 0x140f26;
         emissiveHex = 0xc95cff;
@@ -1502,7 +1519,7 @@ export class NeonRiftEngine {
         radius = 0.95;
         break;
       case 'boss_sentinel':
-        modelKey = 'helmet';
+        modelKey = 'char_kensei_mech';
         targetHeight = 2.8;
         tintHex = 0x0e1424;
         emissiveHex = 0x00f0ff;
@@ -1510,13 +1527,13 @@ export class NeonRiftEngine {
         speed = 7.4;
         damage = 22;
         radius = 1.85;
-        hoverHeight = 2.8;
+        hoverHeight = 0;
         isBoss = true;
         bossVariant = 'sentinel';
         break;
       case 'boss_titan':
-        modelKey = 'robot';
-        targetHeight = 4.0;
+        modelKey = 'char_kensei_mech';
+        targetHeight = 3.2;
         tintHex = 0x14101c;
         emissiveHex = 0xff7b29;
         hp = 540;
@@ -1527,20 +1544,20 @@ export class NeonRiftEngine {
         bossVariant = 'titan';
         break;
       case 'boss_overlord':
-        modelKey = 'brainstem';
-        targetHeight = 3.7;
+        modelKey = 'char_kaze_rival';
+        targetHeight = 2.5;
         tintHex = 0x120a24;
         emissiveHex = 0xc95cff;
         hp = 580;
         speed = 6.2;
         damage = 24;
         radius = 1.85;
-        hoverHeight = 1.4;
+        hoverHeight = 0;
         isBoss = true;
         bossVariant = 'overlord';
         break;
       case 'martial_rival':
-        modelKey = 'soldier';
+        modelKey = 'char_kaze_rival';
         targetHeight = 2.02;
         tintHex = 0x260d18;
         emissiveHex = 0xff2f6d;
@@ -1551,7 +1568,7 @@ export class NeonRiftEngine {
         isBoss = true;
         break;
       case 'dojo_dummy':
-        modelKey = 'robot';
+        modelKey = 'char_kensei_mech';
         targetHeight = 2.15;
         tintHex = 0x101c26;
         emissiveHex = 0xc8ff00;

@@ -416,6 +416,65 @@ func _run_tests() -> void:
 		main_inst.player._execute_attack("light")
 		_assert(main_inst.player.last_move_name == "SHUNSHIN DODGE COUNTER" and main_inst.player.combo_step == 2, "Just-Frame Evade -> Light triggers SHUNSHIN DODGE COUNTER & chains into Hit 3")
 
+		# v3.0.0 Blender + Trimesh Anime Character Models, Rigging & Shaders Verification
+		for sh_p in [
+			"res://shaders/anime_outline.gdshader",
+			"res://shaders/anime_character_ds.gdshader",
+			"res://shaders/anime_character_alpha.gdshader",
+		]:
+			var sh_c := load(sh_p)
+			_assert(sh_c is Shader, "v3.0.0 character shader compiles & loads: " + sh_p.get_file())
+
+		for c_glb in [
+			"res://assets/models/actors/char_raikiri.glb",
+			"res://assets/models/actors/char_kaze_rival.glb",
+			"res://assets/models/actors/char_shibu.glb",
+			"res://assets/models/actors/char_vanguard.glb",
+			"res://assets/models/actors/char_fumiriya.glb",
+			"res://assets/models/actors/char_kensei_mech.glb",
+			"res://assets/models/actors/char_spirit_drone.glb",
+		]:
+			var c_res := load(c_glb)
+			_assert(c_res is PackedScene, "v3.0.0 bespoke character GLB loads: " + c_glb.get_file())
+
+		var req_bones := ["hips", "spine", "head", "r_hand", "l_hand", "l_up_leg", "r_up_leg"]
+		var raikiri_ok := true
+		for bk in req_bones:
+			if not main_inst.player.rig._bones.has(bk):
+				raikiri_ok = false
+		_assert(raikiri_ok and main_inst.player.rig._face_mesh != null, "Raikiri-01 rig maps core bones & caches Face blendshapes")
+
+		main_inst.start_sector("duel_1v1")
+		await process_frame
+		var rival_v3: Node3D = main_inst.enemies[0]
+		var rival_ok := true
+		for bk in req_bones:
+			if not rival_v3.rig._bones.has(bk):
+				rival_ok = false
+		_assert(rival_ok and rival_v3.rig._face_mesh != null, "Kaze-Zero rival rig maps core bones & caches Face blendshapes")
+
+		main_inst.player.apply_operative("shibu")
+		_assert(main_inst.player.rig._spring_bones.size() > 0, "Shibu-X rig captures J_Sec_* spring bones (%d)" % main_inst.player.rig._spring_bones.size())
+
+		main_inst.player.apply_operative("raikiri")
+		var sk_run: Skeleton3D = main_inst.player.rig.skeleton
+		var l_hip_i: int = int(main_inst.player.rig._bones["l_up_leg"])
+		var r_hip_i: int = int(main_inst.player.rig._bones["r_up_leg"])
+		var l_knee_i: int = int(main_inst.player.rig._bones["l_leg"])
+		var r_knee_i: int = int(main_inst.player.rig._bones["r_leg"])
+		var init_l_hip: Quaternion = sk_run.get_bone_pose_rotation(l_hip_i)
+		var max_leg_delta := 0.0
+		var legs_finite := true
+		for _rf in range(10):
+			main_inst.player.rig.update_combat_pose({"delta": 0.04, "mode": "run", "move_speed_ratio": 1.0, "is_hand_to_hand": false, "stance": "iaido"})
+			main_inst.player.rig._process(0.04)
+			for bi_chk in [l_hip_i, r_hip_i, l_knee_i, r_knee_i]:
+				var q_chk := sk_run.get_bone_pose_rotation(bi_chk)
+				if not (is_finite(q_chk.x) and is_finite(q_chk.y) and is_finite(q_chk.z) and is_finite(q_chk.w) and absf(q_chk.length() - 1.0) < 0.05):
+					legs_finite = false
+			max_leg_delta = maxf(max_leg_delta, init_l_hip.angle_to(sk_run.get_bone_pose_rotation(l_hip_i)))
+		_assert(legs_finite and max_leg_delta > 0.15, "10-frame procedural sprint stride moves thighs/knees smoothly & stably (max_angle=%.2f)" % max_leg_delta)
+
 		main_inst.queue_free()
 
 	print("=== Tests complete. Failures: %d ===" % _failures)

@@ -157,14 +157,14 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			display_name = "CALIBRATION RIG"
 			is_dummy = true
 			max_hp = 9999.0
-			rig.setup("res://assets/models/actors/Xbot.glb", "", 1.92, Color(0.24, 0.90, 0.66), false, "iaido", "dojo_dummy")
+			rig.setup("res://assets/models/actors/char_kensei_mech.glb", "", 2.02, Color(0.24, 0.90, 0.66), false, "iaido", "dojo_dummy")
 		"drone":
 			display_name = "SKY SENTINEL DRONE"
 			is_drone = true
 			max_hp = 105.0
 			position.y = 1.65
 			attack_cooldown = 0.55
-			rig.setup("res://assets/models/actors/DamagedHelmet.glb", "", 0.95, Color(0.26, 0.84, 0.96), true, "iaido", "drone")
+			rig.setup("res://assets/models/actors/char_spirit_drone.glb", "", 0.92, Color(0.26, 0.84, 0.96), true, "iaido", "drone")
 		"martial_rival":
 			# Over 7x Player HP even vs 150 HP Automaton (1,080 base + 150 Awakening surge = 1,230 effective HP!)
 			display_name = "KAZE-ZERO · MARTIAL RIVAL"
@@ -177,7 +177,7 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			energy = 100.0
 			attack_cooldown = 0.10
 			decision_cooldown = 0.05
-			rig.setup("res://assets/models/actors/Soldier.glb", "res://assets/models/weapons/katana_sasuke.glb", 1.95, Color(0.96, 0.22, 0.38), true, "phantom", "martial_rival")
+			rig.setup("res://assets/models/actors/char_kaze_rival.glb", "res://assets/models/weapons/katana_sasuke.glb", 2.02, Color(0.96, 0.22, 0.38), true, "phantom", "martial_rival")
 		"boss_sentinel":
 			display_name = "IRON WARDEN"
 			is_boss = true
@@ -188,7 +188,7 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			guard_meter = max_guard_meter
 			energy = 90.0
 			attack_cooldown = 0.28
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/greatsword.glb", 2.45, Color(0.26, 0.86, 0.98), true, "greatsword", "boss_sentinel")
+			rig.setup("res://assets/models/actors/char_kensei_mech.glb", "res://assets/models/weapons/greatsword.glb", 2.45, Color(0.26, 0.86, 0.98), true, "greatsword", "boss_sentinel")
 		"boss_titan":
 			display_name = "FORGE TITAN"
 			is_boss = true
@@ -199,7 +199,7 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			guard_meter = max_guard_meter
 			energy = 90.0
 			attack_cooldown = 0.30
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "res://assets/models/weapons/kanabo_mace.glb", 2.60, Color(1.0, 0.54, 0.22), true, "colossus", "boss_titan")
+			rig.setup("res://assets/models/actors/char_kensei_mech.glb", "res://assets/models/weapons/kanabo_mace.glb", 2.60, Color(1.0, 0.54, 0.22), true, "colossus", "boss_titan")
 		"boss_overlord":
 			display_name = "APEX OVERLORD"
 			is_boss = true
@@ -210,7 +210,7 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			guard_meter = max_guard_meter
 			energy = 100.0
 			attack_cooldown = 0.22
-			rig.setup("res://assets/models/actors/BrainStem.glb", "res://assets/models/weapons/halberd.glb", 2.50, Color(0.76, 0.42, 1.0), true, "valkyrie", "boss_overlord")
+			rig.setup("res://assets/models/actors/char_kaze_rival.glb", "res://assets/models/weapons/halberd.glb", 2.38, Color(0.76, 0.42, 1.0), true, "valkyrie", "boss_overlord")
 		"trooper":
 			display_name = "CYBER TROOPER"
 			rival_stance = "iaido"
@@ -218,14 +218,14 @@ func setup_archetype(arch: String, spawn_pos: Vector3, radius: float, difficulty
 			max_guard_meter = 110.0
 			guard_meter = max_guard_meter
 			attack_cooldown = 0.42
-			rig.setup("res://assets/models/actors/Xbot.glb", "res://assets/models/weapons/katana_boruto.glb", 1.88, Color(0.26, 0.86, 0.98), true, "iaido", "trooper")
+			rig.setup("res://assets/models/actors/char_kaze_rival.glb", "res://assets/models/weapons/katana_boruto.glb", 1.90, Color(0.26, 0.86, 0.98), true, "iaido", "trooper")
 		_:
 			display_name = "ENFORCER MECH"
 			rival_stance = "iaido"
 			max_hp = 185.0
 			armed = false
 			attack_cooldown = 0.46
-			rig.setup("res://assets/models/actors/RobotExpressive.glb", "", 2.02, Color(0.72, 0.42, 1.0), true, "iaido", "enforcer")
+			rig.setup("res://assets/models/actors/char_kensei_mech.glb", "", 2.08, Color(0.72, 0.42, 1.0), true, "iaido", "enforcer")
 
 	hp = max_hp
 
